@@ -52,14 +52,21 @@ These values end up in the browser and are not secrets. Security comes from the 
 
 `albums/{albumId}`
 - title, artist: string
+- filterArtists: string[], optional. Separate names for a CD by more than one artist, such as Chris Brown and Tyga. The artist filter and artist stats use these, or `artist` when there are none.
 - edition, label: string
 - explicitness: `explicit`, `clean`, or `na` (not applicable), set from my physical copy
-- myRating: number, whole 1 to 5, optional
+- myRating: number, 1 to 5 in half steps, optional
 - year: number
+- releaseDate: string, optional. Full date as `YYYY-MM-DD`. Filled in from Apple, then checked against Wikipedia.
 - genre: string
 - artworkUrl: string
 - itunesCollectionId: number, optional
 - spotifyAlbumId: string, optional
+- hiddenTrackIds: number[], optional. Apple track IDs that are not on my CD.
+- extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have.
+- discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
+- hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.
+- hasComputerExtras: boolean, optional. Saved only when a CD doubles as a CD-ROM.
 - myNotes: string
 - favorite: boolean
 - addedAt: timestamp
@@ -154,6 +161,8 @@ service cloud.firestore {
 Search when I add an album:
 `https://itunes.apple.com/search?term=ARTIST+ALBUM&entity=album&limit=5`
 
+Apple's album search returns no explicit albums, even with `explicit=Yes` (tested 2026-12-27). For those, paste an Apple Music album link into the Admin search box, which looks the album up by ID.
+
 Get tracks and `previewUrl` for a saved album:
 `https://itunes.apple.com/lookup?id=COLLECTION_ID&entity=song`
 
@@ -161,17 +170,22 @@ Test these from the browser first. Two open risks:
 - Browser cross-origin (CORS) behavior has not been verified.
 - One third-party source says Apple blocks data center IPs, so a serverless proxy may not work.
 
+Matching the track list to my CD:
+- In Admin, show Apple's tracks with a checkbox each, all ticked by default. Save only the unticked ones, in `hiddenTrackIds`.
+- In Admin, a text box takes missing tracks, one per line, saved in `extraTracks`. This also covers CDs Apple does not have at all.
+- On the album page, leave out hidden tracks and list extra tracks after Apple's, with "No preview for this track".
+
 If neither route works, use the Spotify embed for all albums. Check Apple's current terms and attribution rules before launch. Do not use Spotify's Web API for previews, since new apps lost access to preview links in November 2024.
 
 ## Pages
 
-- `/` Collection: album art grid, filter by artist, genre, and favorites
-- `/album/:id` Detail: artwork, my notes, my rating, visitor ratings, previews, plus-one, comments
+- `/` Collection: album art grid, filter by artist, genre, year, and favorites, sort by artist or release date
+- `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, previews, plus-one, comments
 - `/stats` Fun facts about the collection
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only: add and edit albums, approve comments, review suggestions
 
-Design: responsive, keyboard accessible, with loading, empty, and error states. Ask me about the look before styling.
+Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy pink and lime buttons, wide futuristic lettering, my crown in the logo, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as crowns out of 5 instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockup: https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g
 
 ## Milestones
 
@@ -179,7 +193,11 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
 2. **Scaffold:** Vite app, routing, Firebase connection, first Netlify deploy.
 3. **Sign-in and rules:** Google sign-in, owner check, rules, emulator tests.
 4. **Admin:** add, edit, and delete albums with Apple search autofill and my rating.
-5. **Public site:** collection grid and album page with previews. **The POC is complete here.**
+5. **Public site:** collection grid and album page with previews. **The POC is complete here.** Previews go in this order:
+   1. Get an album's tracks from Apple.
+   2. Show them on the album page with play buttons.
+   3. Add the track checkboxes to Admin.
+   4. Add the box for missing tracks to Admin.
 6. **Plus-ones and visitor ratings**
 7. **Stats and extras:** CDs by decade chart, most-collected artists and labels, oldest CD and newest addition, explicit versus clean split, a "Pick a CD for me" random button, and where visitors and I disagree most on ratings.
 8. **Comments** with my approval
@@ -193,5 +211,4 @@ Deployment reminders:
 ## Decisions I still need to make
 
 - Money (prices paid, collection value) is set aside for now. If it returns, keep it out of `albums`, because every field there is public.
-- Visual style.
 - Final web address.

@@ -1,32 +1,129 @@
-import { collection, getDocsFromServer, limit, query } from 'firebase/firestore'
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
+import { listAlbums, type Album } from '../albums.ts'
 import { db } from '../firebase.ts'
+import AlbumCard from '../components/AlbumCard.tsx'
+import FilterSelect from '../components/FilterSelect.tsx'
+import Logo from '../components/Logo.tsx'
+import styles from './Collection.module.css'
 
-// Temporary connection check. The real album grid arrives in Milestone 5.
+
+
+// The names a CD goes under in the artist filter. Most CDs have just one.
+function artistNames(album: Album) {
+  return album.filterArtists ?? [album.artist]
+}
+function dateOf(album: Album) {
+  return album.releaseDate ?? String(album.year)
+}
+
+
 export default function Collection() {
-  const [status, setStatus] = useState(
-    db ? 'Checking the database...' : 'Firebase is not configured.',
-  )
+  const [albums, setAlbums] = useState<Album[] | null>(null)
+  const [error, setError] = useState('')
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [genre, setGenre] = useState('')
+  const [year, setYear] = useState('')
+  const [artist, setArtist] = useState('')
+  const [sortBy, setSortBy] = useState('')
 
   useEffect(() => {
-    if (!db) return
-    getDocsFromServer(query(collection(db, 'albums'), limit(1)))
-      .then((snapshot) =>
-        setStatus(snapshot.empty ? 'Connected. No albums yet.' : 'Connected.'),
-      )
-      .catch((error: { code?: string }) => {
-        setStatus(
-          error.code === 'permission-denied'
-            ? 'Connected. The database rules do not allow reading yet.'
-            : `Could not reach the database (${error.code ?? 'unknown error'}).`,
-        )
-      })
+    const fetchAlbums = async () => {
+      if (!db) {
+        setError("Could not connect to database")
+        return
+      }
+      try {
+        const albumsList = await listAlbums(db)
+        setAlbums(albumsList)
+      } catch {
+        setError("Failed to fetch albums")
+      }
+    }
+
+    fetchAlbums()
   }, [])
 
+  const genres = [...new Set(albums?.map((album) => album.genre))].sort()
+  const years = [...new Set(albums?.map((album) => album.year))].sort()
+  const artists = [...new Set(albums?.flatMap((album) => artistNames(album)))].sort()
+
+
+  const visibleAlbums = albums?.filter((album) =>
+    (!favoritesOnly || album.favorite) &&
+    (genre === '' || album.genre === genre) &&
+    (year === '' || String(album.year) === year) &&
+    (artist === '' || artistNames(album).includes(artist))
+  ).sort((a, b) => {
+    if (sortBy === 'Newest first') return dateOf(b).localeCompare(dateOf(a))
+    if (sortBy === 'Oldest first') return dateOf(a).localeCompare(dateOf(b))
+    return 0
+    })
+    function clearFilters() {
+      setFavoritesOnly(false)
+      setGenre('')
+      setYear('')
+      setArtist('')
+  }
   return (
     <>
-      <h1>BriListens</h1>
-      <p role="status">{status}</p>
+      <h1><Logo /></h1>
+      {error && <p role="alert">{error}</p>}
+      {albums === null && !error && <p>Loading albums...</p>}
+      {albums?.length === 0 && <p> No albums yet.</p>}
+      {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
+
+      <div>
+        <label>
+          <input
+            type="checkbox"
+            checked={favoritesOnly}
+            onChange={(event) => setFavoritesOnly(event.target.checked)}
+          />
+          View Bri's Favorite Albums
+        </label>
+      </div>
+
+      <FilterSelect
+        label="Genre"
+        allLabel="All genres"
+        value={genre}
+        options={genres}
+        onChange={setGenre}
+      />
+      <FilterSelect
+        label="Year"
+        allLabel="All years"
+        value={year}
+        options={years}
+        onChange={setYear}
+      />
+      <FilterSelect
+        label="Artist"
+        allLabel="All artists"
+        value={artist}
+        options={artists}
+        onChange={setArtist}
+      />
+      <FilterSelect
+        label="Sort by"
+        allLabel="Artist"
+        value={sortBy}
+        options={['Newest first', 'Oldest first']}
+        onChange={setSortBy}
+      />
+      <button type="button" onClick={clearFilters}>
+        Clear filters
+      </button>
+
+      <ul className={styles.grid}>
+        {visibleAlbums?.map((album) => (
+
+          <li key={album.id}>
+            <AlbumCard album={album} />
+          </li>
+
+        ))}
+      </ul>
     </>
   )
 }

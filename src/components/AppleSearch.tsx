@@ -23,10 +23,11 @@ export default function AppleSearch({ onPick }: { onPick: (album: AppleAlbum) =>
     <>
       <form onSubmit={search}>
         <label>
-          Search Apple by artist and album <input required value={term} onChange={(e) => setTerm(e.target.value)} />
+          Search Apple by artist and album, or paste an Apple Music album link <input required value={term} onChange={(e) => setTerm(e.target.value)} />
         </label>{' '}
         <button>Search</button>
       </form>
+      <p>Apple's search leaves out explicit albums. For those, paste the link from music.apple.com.</p>
       <p role="status">{status}</p>
       <ul>
         {results.map((album) => (

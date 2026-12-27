@@ -8,10 +8,12 @@ function toFields(album?: Album) {
   return {
     title: album?.title ?? '',
     artist: album?.artist ?? '',
+    filterArtists: album?.filterArtists?.join('\n') ?? '',
     edition: album?.edition ?? '',
     label: album?.label ?? '',
     explicitness: album?.explicitness ?? ('' as Explicitness | ''),
     year: album ? String(album.year) : '',
+    releaseDate: album?.releaseDate ?? '',
     genre: album?.genre ?? '',
     artworkUrl: album?.artworkUrl ?? '',
     myNotes: album?.myNotes ?? '',
@@ -19,6 +21,9 @@ function toFields(album?: Album) {
     myRating: album?.myRating ? String(album.myRating) : '',
     itunesCollectionId: album?.itunesCollectionId,
     spotifyAlbumId: album?.spotifyAlbumId ?? '',
+    discCount: String(album?.discCount ?? 1),
+    hasDvd: album?.hasDvd ?? false,
+    hasComputerExtras: album?.hasComputerExtras ?? false,
   }
 }
 
@@ -43,6 +48,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       title: found.collectionName,
       artist: found.artistName,
       year: found.releaseDate?.slice(0, 4) ?? '',
+      releaseDate: found.releaseDate?.slice(0, 10) ?? '',
       genre: found.primaryGenreName ?? '',
       artworkUrl: found.artworkUrl100 ?? '',
       itunesCollectionId: found.collectionId,
@@ -52,6 +58,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!fields.explicitness) return
+    const filterArtists = fields.filterArtists.split('\n').map((name) => name.trim()).filter(Boolean)
     setSaving(true)
     setError('')
     try {
@@ -59,10 +66,12 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         ...fields,
         title: fields.title.trim(),
         artist: fields.artist.trim(),
+        filterArtists: filterArtists.length ? filterArtists : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
         spotifyAlbumId: fields.spotifyAlbumId.trim() || undefined,
+        discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
       })
     } catch (caught) {
       setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
@@ -86,7 +95,35 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       <form onSubmit={submit}>
         {text('title', 'Title', true)}
         {text('artist', 'Artist', true)}
+        <p>
+          <label>
+            Filter under these artists (one per line, only for CDs by more than one artist)
+            <br />
+            <textarea rows={3} cols={40} value={fields.filterArtists} onChange={(e) => set('filterArtists', e.target.value)} />
+          </label>
+        </p>
         {text('edition', 'Edition (optional)')}
+        <fieldset>
+          <legend>What's in the case</legend>
+          <p>
+            <label>
+              Number of music CDs
+              <br />
+              <input required type="number" min={1} max={20} value={fields.discCount} onChange={(e) => set('discCount', e.target.value)} />
+            </label>
+          </p>
+          <p>
+            <label>
+              <input type="checkbox" checked={fields.hasDvd} onChange={(e) => set('hasDvd', e.target.checked)} /> Comes with a DVD
+            </label>
+          </p>
+          <p>
+            <label>
+              <input type="checkbox" checked={fields.hasComputerExtras} onChange={(e) => set('hasComputerExtras', e.target.checked)} /> Has CD-ROM
+              extras for a computer
+            </label>
+          </p>
+        </fieldset>
         <p>
           <label>
             Explicit or clean
@@ -106,6 +143,22 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             <input required type="number" min={1900} max={2100} value={fields.year} onChange={(e) => set('year', e.target.value)} />
           </label>
         </p>
+        <p>
+          <label>
+            Full release date (optional, also fills in the year)
+            <br />
+            <input
+              type="date"
+              min="1900-01-01"
+              max="2100-12-31"
+              value={fields.releaseDate}
+              onChange={(e) => {
+                const date = e.target.value
+                setFields((current) => ({ ...current, releaseDate: date, year: date ? date.slice(0, 4) : current.year }))
+              }}
+            />
+          </label>
+        </p>
         {text('label', 'Label (optional)')}
         {text('genre', 'Genre', true)}
         <p>
@@ -114,9 +167,9 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             <br />
             <select value={fields.myRating} onChange={(e) => set('myRating', e.target.value)}>
               <option value="">Not rated</option>
-              {[1, 2, 3, 4, 5].map((stars) => (
-                <option key={stars} value={stars}>
-                  {stars} {stars === 1 ? 'star' : 'stars'}
+              {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((crowns) => (
+                <option key={crowns} value={crowns}>
+                  {crowns} {crowns === 1 ? 'crown' : 'crowns'}
                 </option>
               ))}
             </select>

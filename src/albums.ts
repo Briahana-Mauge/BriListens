@@ -4,6 +4,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   serverTimestamp,
   updateDoc,
@@ -23,22 +24,47 @@ export interface AlbumInput {
   artworkUrl: string
   myNotes: string
   favorite: boolean
+  // Separate names for a CD by more than one artist. Left out when `artist` is enough.
+  filterArtists?: string[]
   myRating?: number
+  // Full date as YYYY-MM-DD, so sorting it as text puts it in date order.
+  releaseDate?: string
   itunesCollectionId?: number
   spotifyAlbumId?: string
+  // Left out for an ordinary single CD.
+  discCount?: number
+  hasDvd?: boolean
+  hasComputerExtras?: boolean
 }
 
 export interface Album extends AlbumInput {
   id: string
 }
 
-const optional = ['myRating', 'itunesCollectionId', 'spotifyAlbumId'] as const
+const optional = [
+  'filterArtists',
+  'myRating',
+  'releaseDate',
+  'itunesCollectionId',
+  'spotifyAlbumId',
+  'discCount',
+  'hasDvd',
+  'hasComputerExtras',
+] as const
 
 export async function listAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))
   return snapshot.docs
     .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
     .sort((a, b) => a.artist.localeCompare(b.artist) || a.year - b.year)
+}
+
+export async function getAlbum(db:Firestore, id: string): Promise<Album | null> {
+  const docSnap = await getDoc(doc(db, 'albums', id))
+  if (!docSnap.exists()) {
+    return null
+  }
+  return { ...(docSnap.data() as AlbumInput), id }
 }
 
 // Firestore rejects undefined, so empty optional fields are left out or removed.

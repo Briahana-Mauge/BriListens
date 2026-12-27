@@ -1,0 +1,17 @@
+body {
+  margin: 0;
+  padding: 32px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  color: #141a26;
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(#fafcff, #b9c3d1 38%, #e9eef5 52%, #93a0b3) fixed;
+}
+:root {
+  --disc:
+    radial-gradient(circle, #dfe6ee 0 9%, #8793a5 9% 10%, #f4f7fa 10% 19%, transparent 85%),
+    conic-gradient(
+      #e8edf5, #ffb5de, #fff3a8, #a9f5d2, #a8d4ff, #e2b8ff,
+      #e8edf5, #ffb5de, #fff3a8, #a9f5d2, #a8d4ff, #e8edf5
+    );
+}
