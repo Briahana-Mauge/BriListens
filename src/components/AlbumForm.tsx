@@ -12,6 +12,7 @@ function toFields(album?: Album) {
     label: album?.label ?? '',
     explicitness: album?.explicitness ?? ('' as Explicitness | ''),
     year: album ? String(album.year) : '',
+    releaseDate: album?.releaseDate ?? '',
     genre: album?.genre ?? '',
     artworkUrl: album?.artworkUrl ?? '',
     myNotes: album?.myNotes ?? '',
@@ -46,6 +47,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       title: found.collectionName,
       artist: found.artistName,
       year: found.releaseDate?.slice(0, 4) ?? '',
+      releaseDate: found.releaseDate?.slice(0, 10) ?? '',
       genre: found.primaryGenreName ?? '',
       artworkUrl: found.artworkUrl100 ?? '',
       itunesCollectionId: found.collectionId,
@@ -129,6 +131,22 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             Year
             <br />
             <input required type="number" min={1900} max={2100} value={fields.year} onChange={(e) => set('year', e.target.value)} />
+          </label>
+        </p>
+        <p>
+          <label>
+            Full release date (optional, also fills in the year)
+            <br />
+            <input
+              type="date"
+              min="1900-01-01"
+              max="2100-12-31"
+              value={fields.releaseDate}
+              onChange={(e) => {
+                const date = e.target.value
+                setFields((current) => ({ ...current, releaseDate: date, year: date ? date.slice(0, 4) : current.year }))
+              }}
+            />
           </label>
         </p>
         {text('label', 'Label (optional)')}

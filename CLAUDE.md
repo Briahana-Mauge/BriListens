@@ -56,6 +56,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - explicitness: `explicit`, `clean`, or `na` (not applicable), set from my physical copy
 - myRating: number, whole 1 to 5, optional
 - year: number
+- releaseDate: string, optional. Full date as `YYYY-MM-DD`. Filled in from Apple, then checked against Wikipedia.
 - genre: string
 - artworkUrl: string
 - itunesCollectionId: number, optional
@@ -175,8 +176,8 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 
 ## Pages
 
-- `/` Collection: album art grid, filter by artist, genre, and favorites
-- `/album/:id` Detail: artwork, my notes, my rating, visitor ratings, previews, plus-one, comments
+- `/` Collection: album art grid, filter by artist, genre, year, and favorites, sort by artist or release date
+- `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, previews, plus-one, comments
 - `/stats` Fun facts about the collection
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only: add and edit albums, approve comments, review suggestions

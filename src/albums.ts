@@ -24,6 +24,8 @@ export interface AlbumInput {
   myNotes: string
   favorite: boolean
   myRating?: number
+  // Full date as YYYY-MM-DD, so sorting it as text puts it in date order.
+  releaseDate?: string
   itunesCollectionId?: number
   spotifyAlbumId?: string
   // Left out for an ordinary single CD.
@@ -38,6 +40,7 @@ export interface Album extends AlbumInput {
 
 const optional = [
   'myRating',
+  'releaseDate',
   'itunesCollectionId',
   'spotifyAlbumId',
   'discCount',
