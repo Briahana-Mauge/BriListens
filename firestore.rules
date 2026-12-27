@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner() {
+      return signedIn() && request.auth.uid in ['b6Fr52cshgS2uM4pHStvNR9KGlf1', '3754YY750DcHIdscvsKMOgzpUsT2', 'CvPCy2KqhChCQBgQuq484AppiuB2'];
+    }
+    function shortText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    match /albums/{albumId} {
+      allow read: if true;
+      allow write: if isOwner();
+
+      match /comments/{commentId} {
+        allow read: if isOwner() || resource.data.approved == true;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'text', 'approved', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.approved == false
+          && request.resource.data.createdAt == request.time
+          && shortText(request.resource.data.displayName, 80)
+          && shortText(request.resource.data.text, 1000);
+        allow update, delete: if isOwner();
+      }
+
+      match /plusOnes/{uid} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /suggestions/{id} {
+      allow read, update, delete: if isOwner();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'albumTitle', 'artist', 'reason', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time
+        && shortText(request.resource.data.displayName, 80)
+        && shortText(request.resource.data.albumTitle, 200)
+        && shortText(request.resource.data.artist, 200)
+        && shortText(request.resource.data.reason, 1000);
+    }
+  }
+}

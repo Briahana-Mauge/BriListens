@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router'
+import AccountControls from './components/AccountControls.tsx'
 import Admin from './pages/Admin.tsx'
 import Album from './pages/Album.tsx'
 import Collection from './pages/Collection.tsx'
@@ -12,6 +13,7 @@ export default function App() {
         <nav aria-label="Main">
           <Link to="/">Collection</Link> | <Link to="/suggest">Suggest a CD</Link>
         </nav>
+        <AccountControls />
       </header>
       <main>
         <Routes>

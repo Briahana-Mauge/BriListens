@@ -46,7 +46,7 @@ VITE_FB_APP_ID=
 VITE_OWNER_UID=
 ```
 
-These values end up in the browser and are not secrets. Security comes from the Firestore rules. `VITE_OWNER_UID` only controls whether admin screens are shown.
+These values end up in the browser and are not secrets. Security comes from the Firestore rules. `VITE_OWNER_UID` is a comma-separated list of my account UIDs. It only controls whether admin screens are shown.
 
 ## Data model
 
@@ -88,7 +88,7 @@ Get plus-one totals with Firestore's count aggregation. Do not store a counter o
 
 ## Firestore rules
 
-Save as `firestore.rules`. Replace `MY_UID` with my UID. This is a starting draft: write emulator tests for it before relying on it.
+Save as `firestore.rules`. The owner list holds the UIDs of my three accounts. This is a starting draft: write emulator tests for it before relying on it.
 
 ```
 rules_version = '2';
@@ -98,7 +98,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isOwner() {
-      return signedIn() && request.auth.uid == 'MY_UID';
+      return signedIn() && request.auth.uid in ['b6Fr52cshgS2uM4pHStvNR9KGlf1', '3754YY750DcHIdscvsKMOgzpUsT2', 'CvPCy2KqhChCQBgQuq484AppiuB2'];
     }
     function shortText(value, max) {
       return value is string && value.size() > 0 && value.size() <= max;
