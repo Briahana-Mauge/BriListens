@@ -46,12 +46,15 @@ VITE_FB_APP_ID=
 VITE_OWNER_UID=
 ```
 
-These values end up in the browser and are not secrets. Security comes from the Firestore rules. `VITE_OWNER_UID` only controls whether admin screens are shown.
+These values end up in the browser and are not secrets. Security comes from the Firestore rules. `VITE_OWNER_UID` is a comma-separated list of my account UIDs. It only controls whether admin screens are shown.
 
 ## Data model
 
 `albums/{albumId}`
 - title, artist: string
+- edition, label: string
+- explicitness: `explicit`, `clean`, or `na` (not applicable), set from my physical copy
+- myRating: number, whole 1 to 5, optional
 - year: number
 - genre: string
 - artworkUrl: string
@@ -70,6 +73,12 @@ These values end up in the browser and are not secrets. Security comes from the 
 - createdAt: timestamp
 - The document ID is the visitor's UID, so each person gets one plus-one per album.
 
+`albums/{albumId}/ratings/{uid}`
+- stars: number, whole 1 to 5
+- updatedAt: timestamp
+- The document ID is the visitor's UID, so each person gets one rating per album and can change it. Needs its own Firestore rules and tests.
+- Show the visitor average and count in a section separate from my rating, using Firestore aggregation.
+
 `suggestions/{id}`
 - uid, displayName, albumTitle, artist, reason: string
 - status: `new`, `listened`, `added`, or `passed`. Always `new` on create.
@@ -79,7 +88,7 @@ Get plus-one totals with Firestore's count aggregation. Do not store a counter o
 
 ## Firestore rules
 
-Save as `firestore.rules`. Replace `MY_UID` with my UID. This is a starting draft: write emulator tests for it before relying on it.
+Save as `firestore.rules`. The owner list holds the UIDs of my three accounts. This is a starting draft: write emulator tests for it before relying on it.
 
 ```
 rules_version = '2';
@@ -89,7 +98,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isOwner() {
-      return signedIn() && request.auth.uid == 'MY_UID';
+      return signedIn() && request.auth.uid in ['b6Fr52cshgS2uM4pHStvNR9KGlf1', '3754YY750DcHIdscvsKMOgzpUsT2', 'CvPCy2KqhChCQBgQuq484AppiuB2'];
     }
     function shortText(value, max) {
       return value is string && value.size() > 0 && value.size() <= max;
@@ -157,7 +166,8 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 ## Pages
 
 - `/` Collection: album art grid, filter by artist, genre, and favorites
-- `/album/:id` Detail: artwork, my notes, previews, plus-one, comments
+- `/album/:id` Detail: artwork, my notes, my rating, visitor ratings, previews, plus-one, comments
+- `/stats` Fun facts about the collection
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only: add and edit albums, approve comments, review suggestions
 
@@ -168,12 +178,13 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
 1. **Preview check:** small test proving Apple search and playback work in a browser.
 2. **Scaffold:** Vite app, routing, Firebase connection, first Netlify deploy.
 3. **Sign-in and rules:** Google sign-in, owner check, rules, emulator tests.
-4. **Admin:** add, edit, and delete albums with Apple search autofill.
+4. **Admin:** add, edit, and delete albums with Apple search autofill and my rating.
 5. **Public site:** collection grid and album page with previews. **The POC is complete here.**
-6. **Plus-ones**
-7. **Comments** with my approval
-8. **Suggestions**
-9. **Launch:** custom domain, accessibility pass, README for the portfolio
+6. **Plus-ones and visitor ratings**
+7. **Stats and extras:** CDs by decade chart, most-collected artists and labels, oldest CD and newest addition, explicit versus clean split, a "Pick a CD for me" random button, and where visitors and I disagree most on ratings.
+8. **Comments** with my approval
+9. **Suggestions**
+10. **Launch:** custom domain, accessibility pass, README for the portfolio
 
 Deployment reminders:
 - Add a Netlify single-page app redirect so direct links to album pages work.
@@ -181,6 +192,6 @@ Deployment reminders:
 
 ## Decisions I still need to make
 
-- Should prices and where I bought each CD be recorded? If so, keep them out of `albums`, because every field there is public.
+- Money (prices paid, collection value) is set aside for now. If it returns, keep it out of `albums`, because every field there is public.
 - Visual style.
 - Final web address.
