@@ -60,6 +60,11 @@ These values end up in the browser and are not secrets. Security comes from the 
 - artworkUrl: string
 - itunesCollectionId: number, optional
 - spotifyAlbumId: string, optional
+- hiddenTrackIds: number[], optional. Apple track IDs that are not on my CD.
+- extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have.
+- discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
+- hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.
+- hasComputerExtras: boolean, optional. Saved only when a CD doubles as a CD-ROM.
 - myNotes: string
 - favorite: boolean
 - addedAt: timestamp
@@ -161,6 +166,11 @@ Test these from the browser first. Two open risks:
 - Browser cross-origin (CORS) behavior has not been verified.
 - One third-party source says Apple blocks data center IPs, so a serverless proxy may not work.
 
+Matching the track list to my CD:
+- In Admin, show Apple's tracks with a checkbox each, all ticked by default. Save only the unticked ones, in `hiddenTrackIds`.
+- In Admin, a text box takes missing tracks, one per line, saved in `extraTracks`. This also covers CDs Apple does not have at all.
+- On the album page, leave out hidden tracks and list extra tracks after Apple's, with "No preview for this track".
+
 If neither route works, use the Spotify embed for all albums. Check Apple's current terms and attribution rules before launch. Do not use Spotify's Web API for previews, since new apps lost access to preview links in November 2024.
 
 ## Pages
@@ -179,7 +189,11 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
 2. **Scaffold:** Vite app, routing, Firebase connection, first Netlify deploy.
 3. **Sign-in and rules:** Google sign-in, owner check, rules, emulator tests.
 4. **Admin:** add, edit, and delete albums with Apple search autofill and my rating.
-5. **Public site:** collection grid and album page with previews. **The POC is complete here.**
+5. **Public site:** collection grid and album page with previews. **The POC is complete here.** Previews go in this order:
+   1. Get an album's tracks from Apple.
+   2. Show them on the album page with play buttons.
+   3. Add the track checkboxes to Admin.
+   4. Add the box for missing tracks to Admin.
 6. **Plus-ones and visitor ratings**
 7. **Stats and extras:** CDs by decade chart, most-collected artists and labels, oldest CD and newest addition, explicit versus clean split, a "Pick a CD for me" random button, and where visitors and I disagree most on ratings.
 8. **Comments** with my approval

@@ -26,13 +26,24 @@ export interface AlbumInput {
   myRating?: number
   itunesCollectionId?: number
   spotifyAlbumId?: string
+  // Left out for an ordinary single CD.
+  discCount?: number
+  hasDvd?: boolean
+  hasComputerExtras?: boolean
 }
 
 export interface Album extends AlbumInput {
   id: string
 }
 
-const optional = ['myRating', 'itunesCollectionId', 'spotifyAlbumId'] as const
+const optional = [
+  'myRating',
+  'itunesCollectionId',
+  'spotifyAlbumId',
+  'discCount',
+  'hasDvd',
+  'hasComputerExtras',
+] as const
 
 export async function listAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))

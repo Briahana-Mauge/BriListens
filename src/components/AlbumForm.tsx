@@ -19,6 +19,9 @@ function toFields(album?: Album) {
     myRating: album?.myRating ? String(album.myRating) : '',
     itunesCollectionId: album?.itunesCollectionId,
     spotifyAlbumId: album?.spotifyAlbumId ?? '',
+    discCount: String(album?.discCount ?? 1),
+    hasDvd: album?.hasDvd ?? false,
+    hasComputerExtras: album?.hasComputerExtras ?? false,
   }
 }
 
@@ -63,6 +66,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
         spotifyAlbumId: fields.spotifyAlbumId.trim() || undefined,
+        discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
       })
     } catch (caught) {
       setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
@@ -87,6 +91,27 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         {text('title', 'Title', true)}
         {text('artist', 'Artist', true)}
         {text('edition', 'Edition (optional)')}
+        <fieldset>
+          <legend>What's in the case</legend>
+          <p>
+            <label>
+              Number of music CDs
+              <br />
+              <input required type="number" min={1} max={20} value={fields.discCount} onChange={(e) => set('discCount', e.target.value)} />
+            </label>
+          </p>
+          <p>
+            <label>
+              <input type="checkbox" checked={fields.hasDvd} onChange={(e) => set('hasDvd', e.target.checked)} /> Comes with a DVD
+            </label>
+          </p>
+          <p>
+            <label>
+              <input type="checkbox" checked={fields.hasComputerExtras} onChange={(e) => set('hasComputerExtras', e.target.checked)} /> Has CD-ROM
+              extras for a computer
+            </label>
+          </p>
+        </fieldset>
         <p>
           <label>
             Explicit or clean
