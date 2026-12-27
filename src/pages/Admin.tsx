@@ -1,4 +1,6 @@
 import { useAuth } from '../auth.ts'
+import Catalogue from '../components/Catalogue.tsx'
+import { db } from '../firebase.ts'
 
 export default function Admin() {
   const { user, loading, isOwner } = useAuth()
@@ -16,7 +18,7 @@ export default function Admin() {
         </>
       )
     }
-    return <p>You are signed in as the owner. Catalogue tools are coming soon.</p>
+    return db ? <Catalogue db={db} /> : <p>Firebase is not configured.</p>
   }
 
   return (

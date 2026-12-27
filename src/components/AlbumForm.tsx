@@ -1,0 +1,156 @@
+import { useState, type FormEvent } from 'react'
+import type { Album, AlbumInput, Explicitness } from '../albums.ts'
+import type { AppleAlbum } from '../apple.ts'
+import AppleSearch from './AppleSearch.tsx'
+
+// Text versions of every field, as the inputs hold them.
+function toFields(album?: Album) {
+  return {
+    title: album?.title ?? '',
+    artist: album?.artist ?? '',
+    edition: album?.edition ?? '',
+    label: album?.label ?? '',
+    explicitness: album?.explicitness ?? ('' as Explicitness | ''),
+    year: album ? String(album.year) : '',
+    genre: album?.genre ?? '',
+    artworkUrl: album?.artworkUrl ?? '',
+    myNotes: album?.myNotes ?? '',
+    favorite: album?.favorite ?? false,
+    myRating: album?.myRating ? String(album.myRating) : '',
+    itunesCollectionId: album?.itunesCollectionId,
+    spotifyAlbumId: album?.spotifyAlbumId ?? '',
+  }
+}
+
+interface Props {
+  album?: Album
+  onSave: (input: AlbumInput) => Promise<void>
+  onCancel?: () => void
+}
+
+export default function AlbumForm({ album, onSave, onCancel }: Props) {
+  const [fields, setFields] = useState(() => toFields(album))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  type Fields = typeof fields
+  const set = <K extends keyof Fields>(key: K, value: Fields[K]) =>
+    setFields((current) => ({ ...current, [key]: value }))
+
+  function fill(found: AppleAlbum) {
+    setFields((current) => ({
+      ...current,
+      title: found.collectionName,
+      artist: found.artistName,
+      year: found.releaseDate?.slice(0, 4) ?? '',
+      genre: found.primaryGenreName ?? '',
+      artworkUrl: found.artworkUrl100 ?? '',
+      itunesCollectionId: found.collectionId,
+    }))
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!fields.explicitness) return
+    setSaving(true)
+    setError('')
+    try {
+      await onSave({
+        ...fields,
+        title: fields.title.trim(),
+        artist: fields.artist.trim(),
+        explicitness: fields.explicitness,
+        year: Number(fields.year),
+        myRating: fields.myRating ? Number(fields.myRating) : undefined,
+        spotifyAlbumId: fields.spotifyAlbumId.trim() || undefined,
+      })
+    } catch (caught) {
+      setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
+      setSaving(false)
+    }
+  }
+
+  const text = (key: 'title' | 'artist' | 'edition' | 'label' | 'genre' | 'spotifyAlbumId', label: string, required = false) => (
+    <p>
+      <label>
+        {label}
+        <br />
+        <input required={required} value={fields[key]} onChange={(e) => set(key, e.target.value)} />
+      </label>
+    </p>
+  )
+
+  return (
+    <>
+      <AppleSearch onPick={fill} />
+      <form onSubmit={submit}>
+        {text('title', 'Title', true)}
+        {text('artist', 'Artist', true)}
+        {text('edition', 'Edition (optional)')}
+        <p>
+          <label>
+            Explicit or clean
+            <br />
+            <select required value={fields.explicitness} onChange={(e) => set('explicitness', e.target.value as Explicitness | '')}>
+              <option value="">Choose one</option>
+              <option value="explicit">Explicit</option>
+              <option value="clean">Clean</option>
+              <option value="na">Not applicable</option>
+            </select>
+          </label>
+        </p>
+        <p>
+          <label>
+            Year
+            <br />
+            <input required type="number" min={1900} max={2100} value={fields.year} onChange={(e) => set('year', e.target.value)} />
+          </label>
+        </p>
+        {text('label', 'Label (optional)')}
+        {text('genre', 'Genre', true)}
+        <p>
+          <label>
+            My rating
+            <br />
+            <select value={fields.myRating} onChange={(e) => set('myRating', e.target.value)}>
+              <option value="">Not rated</option>
+              {[1, 2, 3, 4, 5].map((stars) => (
+                <option key={stars} value={stars}>
+                  {stars} {stars === 1 ? 'star' : 'stars'}
+                </option>
+              ))}
+            </select>
+          </label>
+        </p>
+        <p>
+          <label>
+            My notes (everyone can see these)
+            <br />
+            <textarea rows={4} cols={40} value={fields.myNotes} onChange={(e) => set('myNotes', e.target.value)} />
+          </label>
+        </p>
+        <p>
+          <label>
+            <input type="checkbox" checked={fields.favorite} onChange={(e) => set('favorite', e.target.checked)} /> Favorite
+          </label>
+        </p>
+        <p>
+          <label>
+            Artwork link
+            <br />
+            <input type="url" value={fields.artworkUrl} onChange={(e) => set('artworkUrl', e.target.value)} />
+          </label>
+        </p>
+        {fields.artworkUrl && <img src={fields.artworkUrl} alt="Artwork preview" width={100} height={100} />}
+        {text('spotifyAlbumId', 'Spotify album ID (optional)')}
+        {error && <p role="alert">{error}</p>}
+        <button disabled={saving}>{saving ? 'Saving...' : album ? 'Save changes' : 'Add CD'}</button>{' '}
+        {onCancel && (
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </form>
+    </>
+  )
+}
