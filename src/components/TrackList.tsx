@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import type { Explicitness } from '../albums.ts'
 import { getTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
-import { orderSongs } from '../trackOrder.ts'
+import { orderSongs, secretName } from '../trackOrder.ts'
 import ExplicitTitle from './ExplicitTitle.tsx'
 import Player from './Player.tsx'
 import styles from './TrackList.module.css'
@@ -18,6 +18,7 @@ interface Props {
     explicitTrackIds?: number[]
     trackNumbers?: Record<string, number>
     extraTracks?: string[]
+    secretSongs?: string[]
     discCount?: number
     discStarts?: number[]
 }
@@ -30,6 +31,7 @@ export default function TrackList({
     explicitTrackIds,
     trackNumbers,
     extraTracks,
+    secretSongs,
     discCount,
     discStarts,
 }: Props) {
@@ -95,6 +97,7 @@ export default function TrackList({
             {tracks && (
                 <Player
                     title={playing ? shown(playing.trackName) : undefined}
+                    isSecret={playing ? secretSongs?.includes(String(playing.trackId)) : false}
                     src={playing?.previewUrl}
                     cover={artworkUrl.replace('100x100bb', '200x200bb')}
                     onEnded={() => setPlaying(null)}
@@ -124,6 +127,9 @@ export default function TrackList({
                                     <span className={styles.number}>{number}</span>
                                     <span className={styles.name}>
                                         <ExplicitTitle title={shown(title)} isExplicit={track?.trackExplicitness === 'explicit'} />
+                                        {secretSongs?.includes(secretName({ title, track })) && (
+                                            <small className={styles.secret}>Hidden track</small>
+                                        )}
                                     </span>
                                     {track?.previewUrl ? (
                                         <button

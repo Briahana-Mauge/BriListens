@@ -17,6 +17,7 @@ export interface AlbumInput {
   title: string
   artist: string
   edition: string
+  // Commas separate several labels: "LaFace, Arista".
   label: string
   explicitness: Explicitness
   year: number
@@ -44,6 +45,9 @@ export interface AlbumInput {
   discStarts?: number[]
   // Songs on my CD that Apple does not have. "16. Rock With You" puts one at track 16.
   extraTracks?: string[]
+  // Hidden tracks, the secret songs that the back of the CD does not list. Holds Apple's
+  // track ID as text, or the title of a song I typed in. Not the same as hiddenTrackIds.
+  secretSongs?: string[]
   // Left out for an ordinary single CD.
   discCount?: number
   hasDvd?: boolean
@@ -51,6 +55,10 @@ export interface AlbumInput {
   // Which of the artist's albums this is: 1 is the debut. Compilations have no number.
   albumNumber?: number
   isCompilation?: boolean
+  // From a movie or show. A CD can be this and a compilation, or have an album number too.
+  isSoundtrack?: boolean
+  // A Christmas or other holiday CD. Works alongside the other types, like isSoundtrack.
+  isHoliday?: boolean
 }
 
 export interface Album extends AlbumInput {
@@ -69,12 +77,20 @@ const optional = [
   'trackNumbers',
   'discStarts',
   'extraTracks',
+  'secretSongs',
   'discCount',
   'hasDvd',
   'hasComputerExtras',
   'albumNumber',
   'isCompilation',
+  'isSoundtrack',
+  'isHoliday',
 ] as const
+
+// Each of a CD's labels on its own. Empty if I have not filled any in.
+export function labelNames(album: Album) {
+  return [...new Set(album.label.split(',').map((name) => name.trim()).filter(Boolean))]
+}
 
 // 1 is "Debut", 2 is "Sophomore", 3 is "3rd", and so on.
 export function albumNumberName(number: number) {
@@ -84,11 +100,16 @@ export function albumNumberName(number: number) {
   return number + endings[new Intl.PluralRules('en', { type: 'ordinal' }).select(number)]
 }
 
-// What the album type filter calls this CD, or undefined if I have not said.
-export function albumType(album: Album) {
-  if (album.isCompilation) return 'Compilation'
-  if (album.albumNumber) return albumNumberName(album.albumNumber)
-  if (album.filterArtists && album.filterArtists.length > 1) return 'Joint album'
+// What the album type filter calls this CD. Soundtracks and holiday CDs can have
+// other types too, and the list is empty if I have not said.
+export function albumTypes(album: Album) {
+  const types: string[] = []
+  if (album.isCompilation) types.push('Compilation')
+  else if (album.albumNumber) types.push(albumNumberName(album.albumNumber))
+  else if (album.filterArtists && album.filterArtists.length > 1) types.push('Joint album')
+  if (album.isSoundtrack) types.push('Soundtrack')
+  if (album.isHoliday) types.push('Holiday')
+  return types
 }
 
 export async function listAlbums(db: Firestore): Promise<Album[]> {

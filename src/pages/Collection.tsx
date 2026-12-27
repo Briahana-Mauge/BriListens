@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { albumNumberName, albumType, listAlbums, type Album } from '../albums.ts'
+import { albumNumberName, albumTypes, labelNames, listAlbums, type Album } from '../albums.ts'
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import FilterSelect from '../components/FilterSelect.tsx'
@@ -33,6 +33,7 @@ export default function Collection() {
   const [genre, setGenre] = useState('')
   const [year, setYear] = useState('')
   const [artist, setArtist] = useState('')
+  const [label, setLabel] = useState('')
   const [type, setType] = useState('')
   const [sortBy, setSortBy] = useState('')
   const [search, setSearch] = useState('')
@@ -58,13 +59,17 @@ export default function Collection() {
   const years = [...new Set(albums?.map((album) => album.year))].sort()
   const artists = [...new Set(albums?.flatMap((album) => artistNames(album)))].sort()
 
-  // Debut first, then Sophomore, 3rd, and so on, with Joint album and Compilation last.
-  const usedTypes = new Set(albums?.map(albumType))
+  const labels = [...new Set(albums?.flatMap(labelNames))].sort(compareNames)
+
+  // Debut first, then Sophomore, 3rd, and so on, with the other types last.
+  const usedTypes = new Set(albums?.flatMap(albumTypes))
   const highestNumber = Math.max(0, ...(albums?.map((album) => album.albumNumber ?? 0) ?? []))
   const types = [
     ...Array.from({ length: highestNumber }, (_, index) => albumNumberName(index + 1)),
     'Joint album',
     'Compilation',
+    'Soundtrack',
+    'Holiday',
   ].filter((name) => usedTypes.has(name))
 
   const visibleAlbums = albums?.filter((album) =>
@@ -72,7 +77,8 @@ export default function Collection() {
     (genre === '' || album.genre === genre) &&
     (year === '' || String(album.year) === year) &&
     (artist === '' || artistNames(album).includes(artist)) &&
-    (type === '' || albumType(album) === type) &&
+    (label === '' || labelNames(album).includes(label)) &&
+    (type === '' || albumTypes(album).includes(type)) &&
     matchesSearch(album, search)
   ).sort((a, b) => {
     if (sortBy === 'Newest release') return dateOf(b).localeCompare(dateOf(a))
@@ -87,6 +93,7 @@ export default function Collection() {
     setGenre('')
     setYear('')
     setArtist('')
+    setLabel('')
     setType('')
     setSearch('')
   }
@@ -135,6 +142,13 @@ export default function Collection() {
           value={artist}
           options={artists}
           onChange={setArtist}
+        />
+        <FilterSelect
+          label="Label"
+          allLabel="All labels"
+          value={label}
+          options={labels}
+          onChange={setLabel}
         />
         <FilterSelect
           label="Album type"

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { albumType, getAlbum, type Album as AlbumData } from '../albums.ts'
+import { albumNumberName, albumTypes, getAlbum, labelNames, type Album as AlbumData } from '../albums.ts'
 import CrownRating from '../components/CrownRating.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
@@ -77,15 +77,24 @@ export default function Album() {
               <p className={styles.artist}>{album.artist}</p>
               <h2 className={styles.groupTitle}>About the album</h2>
               <ul className={styles.tags}>
-                {albumType(album) && <li>{albumType(album)}{album.albumNumber && ' album'}</li>}
+                {albumTypes(album).map((type) => (
+                  <li key={type}>
+                    {album.albumNumber && type === albumNumberName(album.albumNumber) ? `${type} album` : type}
+                  </li>
+                ))}
                 <li>{album.releaseDate ? longDate(album.releaseDate) : album.year}</li>
-                {album.label && <li>{album.label}</li>}
+                {labelNames(album).map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
                 <li>{album.genre}</li>
               </ul>
               <h2 className={styles.groupTitle}>In Bri's collection</h2>
               <ul className={`${styles.tags} ${styles.owned}`}>
                 <li>{album.edition ? editionName(album.edition) : 'Edition not filled in'}</li>
                 <li>{inTheCase(album)}</li>
+                {album.secretSongs && (
+                  <li>{album.secretSongs.length > 1 ? `${album.secretSongs.length} hidden tracks` : 'Hidden track'}</li>
+                )}
                 {album.explicitness !== 'na' && <li>{lyrics[album.explicitness]}</li>}
               </ul>
               <p className={styles.rating}>
@@ -108,6 +117,7 @@ export default function Album() {
               explicitTrackIds={album.explicitTrackIds}
               trackNumbers={album.trackNumbers}
               extraTracks={album.extraTracks}
+              secretSongs={album.secretSongs}
               discCount={album.discCount}
               discStarts={album.discStarts}
             />

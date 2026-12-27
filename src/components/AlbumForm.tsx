@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { albumNumberName, type Album, type AlbumInput, type Explicitness } from '../albums.ts'
 import type { AppleAlbum } from '../apple.ts'
+import { readExtraSong } from '../trackOrder.ts'
 import AppleSearch from './AppleSearch.tsx'
 import TrackPicker from './TrackPicker.tsx'
 
@@ -28,11 +29,14 @@ function toFields(album?: Album) {
     explicitTrackIds: album?.explicitTrackIds,
     trackNumbers: album?.trackNumbers ?? {},
     discStarts: album?.discStarts ?? [],
+    secretSongs: album?.secretSongs ?? [],
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
     albumNumber: album?.albumNumber ? String(album.albumNumber) : '',
     isCompilation: album?.isCompilation ?? false,
+    isSoundtrack: album?.isSoundtrack ?? false,
+    isHoliday: album?.isHoliday ?? false,
   }
 }
 
@@ -66,6 +70,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       explicitTrackIds: undefined,
       trackNumbers: {},
       discStarts: [],
+      secretSongs: [],
     }))
   }
 
@@ -75,6 +80,11 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
     event.preventDefault()
     if (!fields.explicitness) return
     const filterArtists = fields.filterArtists.split('\n').map((name) => name.trim()).filter(Boolean)
+    // Forget hidden tracks I have since taken off the CD or retitled.
+    const typedTitles = extraTracks.map((line) => readExtraSong(line).title)
+    const secretSongs = fields.secretSongs.filter(
+      (name) => typedTitles.includes(name) || (/^\d+$/.test(name) && !fields.hiddenTrackIds.includes(Number(name))),
+    )
     setSaving(true)
     setError('')
     try {
@@ -86,6 +96,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         extraTracks: extraTracks.length ? extraTracks : undefined,
         trackNumbers: Object.keys(fields.trackNumbers).length ? fields.trackNumbers : undefined,
         discStarts: fields.discStarts.some(Boolean) ? fields.discStarts : undefined,
+        secretSongs: secretSongs.length ? secretSongs : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
@@ -129,6 +140,18 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
           <label>
             <input type="checkbox" checked={fields.isCompilation} onChange={(e) => set('isCompilation', e.target.checked)} /> Compilation, such as
             a greatest hits
+          </label>
+        </p>
+        <p>
+          <label>
+            <input type="checkbox" checked={fields.isSoundtrack} onChange={(e) => set('isSoundtrack', e.target.checked)} /> Soundtrack, from a
+            movie or show
+          </label>
+        </p>
+        <p>
+          <label>
+            <input type="checkbox" checked={fields.isHoliday} onChange={(e) => set('isHoliday', e.target.checked)} /> Holiday, such as a
+            Christmas album
           </label>
         </p>
         {!fields.isCompilation && (
@@ -203,7 +226,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             />
           </label>
         </p>
-        {text('label', 'Label (optional)')}
+        {text('label', 'Label (optional). For more than one, put a comma between them, like LaFace, Arista')}
         {text('upc', 'UPC, all the digits under the barcode (optional)')}
         {text('genre', 'Genre', true)}
         <p>
@@ -241,9 +264,9 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         </p>
         {fields.artworkUrl && <img src={fields.artworkUrl} alt="Artwork preview" width={100} height={100} />}
 
-        {fields.itunesCollectionId && (
+        {(fields.itunesCollectionId || extraTracks.length > 0) && (
           <TrackPicker
-            key={fields.itunesCollectionId}
+            key={fields.itunesCollectionId ?? 'typed'}
             collectionId={fields.itunesCollectionId}
             hidden={fields.hiddenTrackIds}
             onHiddenChange={(ids) => set('hiddenTrackIds', ids)}
@@ -252,6 +275,8 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             numbers={fields.trackNumbers}
             onNumbersChange={(numbers) => set('trackNumbers', numbers)}
             extraTracks={extraTracks}
+            secretSongs={fields.secretSongs}
+            onSecretSongsChange={(names) => set('secretSongs', names)}
             discCount={Number(fields.discCount) || 1}
             discStarts={fields.discStarts}
             onDiscStartsChange={(ids) => set('discStarts', ids)}

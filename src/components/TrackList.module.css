@@ -56,6 +56,13 @@
   min-width: 0;
 }
 
+.secret {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a48b0;
+}
+
 .noPreview {
   font-size: 14px;
   opacity: 0.75;

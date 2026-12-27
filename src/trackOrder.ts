@@ -10,6 +10,11 @@ export interface CdSong {
   track?: AppleTrack
 }
 
+// How a song is saved in an album's secretSongs.
+export function secretName({ title, track }: Pick<CdSong, 'title' | 'track'>) {
+  return track ? String(track.trackId) : title
+}
+
 type Waiting = Omit<CdSong, 'number' | 'disc'> & { wanted?: number }
 
 // "16. Rock With You" becomes number 16, and "2-3. Rock With You" is disc 2, number 3.

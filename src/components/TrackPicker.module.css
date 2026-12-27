@@ -1,6 +1,6 @@
 /* Doubled so it wins over the narrower fieldsets on the Admin page. */
 .picker.picker {
-  max-width: 680px;
+  max-width: 760px;
   /* Stops the page from scrolling when songs change places, which made clicks on Save miss. */
   overflow-anchor: none;
 }
@@ -13,7 +13,7 @@
 
 .songs li {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   gap: 4px 16px;
   align-items: center;
   margin: 0;
@@ -36,26 +36,24 @@
   padding-left: 13px;
 }
 
-.songs em {
-  grid-column: 3 / -1;
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 /* A song that is not on my CD. */
-.missing span {
+.missing > span:not(.boxes) {
   text-decoration: line-through;
   opacity: 0.6;
 }
 
 @media (max-width: 600px) {
   .songs li {
-    grid-template-columns: 64px auto 1fr;
+    grid-template-columns: 64px minmax(0, 1fr);
   }
 
-  .songs li > :nth-child(2) {
-    grid-column: 2 / -1;
-  }
-
-  .songs li > :nth-child(3) {
+  .songs .boxes {
     grid-column: 2;
   }
 }

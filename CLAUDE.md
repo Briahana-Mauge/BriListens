@@ -53,7 +53,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 `albums/{albumId}`
 - title, artist: string
 - filterArtists: string[], optional. Separate names for a CD by more than one artist, such as Chris Brown and Tyga. The artist filter and artist stats use these, or `artist` when there are none.
-- edition, label: string
+- edition, label: string. Several labels go in `label` with commas between, such as `LaFace, Arista`. The filter and album page split them.
 - explicitness: `explicit`, `clean`, or `na` (not applicable), set from my physical copy
 - myRating: number, 1 to 5 in half steps, optional
 - year: number
@@ -68,12 +68,15 @@ These values end up in the browser and are not secrets. Security comes from the 
 - trackNumbers: map of Apple track ID to number, optional. Only songs whose spot on my CD differs from Apple's. The other songs fill in around them. With one music CD (`discCount` unset), all songs are numbered together even when Apple splits them into discs.
 - discStarts: number[], optional. Apple track IDs of the first song on disc 2, disc 3, and so on. Only for CDs where Apple lists several discs as one, such as Heartbreak on a Full Moon.
 - extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have. A line like `16. Rock With You` puts it at track 16; without a number it goes last.
+- secretSongs: string[], optional. Hidden tracks, meaning secret songs not listed on the back of the CD. Each is an Apple track ID as text, or the title of a song from `extraTracks`. Not the same as `hiddenTrackIds`.
 - discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
 - hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.
 - hasComputerExtras: boolean, optional. Saved only when a CD doubles as a CD-ROM.
 - albumNumber: number, optional. Which of the artist's albums it is: 1 is the debut, 2 the sophomore.
 - isCompilation: boolean, optional. Saved only for compilations, which have no albumNumber.
-- Album type for the filter: Compilation if ticked, then the album number, then "Joint album" when `filterArtists` has two or more names. Joint albums need no number.
+- isSoundtrack: boolean, optional. Saved only for CDs from a movie or show. Can go with isCompilation or an albumNumber.
+- isHoliday: boolean, optional. Saved only for Christmas and other holiday CDs. Can go with any other type.
+- Album type for the filter: Compilation if ticked, then the album number, then "Joint album" when `filterArtists` has two or more names. Joint albums need no number. Soundtracks and holiday CDs also show under "Soundtrack" and "Holiday", so a CD can have several types.
 - myNotes: string
 - favorite: boolean
 - addedAt: timestamp
@@ -186,7 +189,7 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 
 ## Pages
 
-- `/` Collection: album art grid, filter by artist, genre, year, album type (debut, sophomore, joint album, compilation), and favorites, sort by artist or release date
+- `/` Collection: album art grid, filter by artist, genre, year, label, album type (debut, sophomore, joint album, compilation, soundtrack, holiday), and favorites, sort by artist or release date
 - `/about` My story and why I made the site. The main page has only the short "Take a look" paragraph.
 - `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, previews, plus-one, comments
 - `/stats` Fun facts about the collection
@@ -215,6 +218,20 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
 Deployment reminders:
 - Add a Netlify single-page app redirect so direct links to album pages work.
 - Add the Netlify address and final domain to Firebase Authentication's authorized domains, or sign-in will fail there.
+
+## Later ideas
+
+Not started. Do not build these until I ask.
+
+1. **Standout songs:** a "Standout" checkbox for each song in Admin, for my favorite songs on an album.
+   - Show a yellow crown next to those songs in the song list, and in the player while one plays. Leave room for it next to the title, along with the "Hidden track" label.
+   - Give the crown a text label for screen readers, such as "Bri's standout".
+   - Suggested field: `standoutSongs: string[]`, optional, saved the same way as `secretSongs`. Separate from `favorite`, which is for whole albums.
+2. **Bri's standouts page:** one page that plays the previews of all my standout songs in a row, using the same player. Needs standout songs first.
+   - Each song shows its album cover and artist, and links to its album page.
+   - Songs without a preview are listed but skipped.
+   - Apple allows about 20 requests a minute, so ask for many songs in one lookup (IDs separated by commas) instead of one per album.
+   - Still to decide: the page's name and address, and the song order.
 
 ## Decisions I still need to make
 
