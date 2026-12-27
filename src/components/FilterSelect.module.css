@@ -1,0 +1,47 @@
+.filter {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filter select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 36px 8px 16px;
+  color: #141a26;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23141a26' stroke-width='2'/%3E%3C/svg%3E")
+      right 14px center / 12px no-repeat,
+    var(--silver);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: var(--raised);
+  cursor: pointer;
+  appearance: none;
+}
+
+/* A filter that is in use turns blue. */
+.filter select.active {
+  color: white;
+  font-weight: 600;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E")
+      right 14px center / 12px no-repeat,
+    var(--blue);
+}
+
+/* Keeps the open list readable while the filter is blue. */
+.filter option {
+  color: #141a26;
+  background: white;
+}
+
+.filter select:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}

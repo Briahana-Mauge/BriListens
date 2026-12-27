@@ -1,0 +1,23 @@
+/* The silver button used around the site. */
+.silver {
+  min-height: 40px;
+  padding: 8px 18px;
+  color: #141a26;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--silver);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: var(--raised);
+  cursor: pointer;
+}
+
+.silver:hover {
+  filter: brightness(1.05);
+}
+
+.silver:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}

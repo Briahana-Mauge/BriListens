@@ -3,7 +3,7 @@ import { albumNumberName, albumType, listAlbums, type Album } from '../albums.ts
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import FilterSelect from '../components/FilterSelect.tsx'
-import Logo from '../components/Logo.tsx'
+import buttons from '../components/Button.module.css'
 import styles from './Collection.module.css'
 
 
@@ -78,18 +78,13 @@ export default function Collection() {
   }
   return (
     <>
-      <h1><Logo /></h1>
+      <h1 className={styles.hidden}>Bri's CD collection</h1>
       <p className={styles.intro}>
         Take a look through my ever-growing collection and play a few previews. You just might find your next favorite
         song, album, or artist!
       </p>
-      {error && <p role="alert">{error}</p>}
-      {albums === null && !error && <p>Loading albums...</p>}
-      {albums?.length === 0 && <p> No albums yet.</p>}
-      {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
-
-      <div>
-        <label>
+      <section className={styles.filters} aria-label="Filters">
+        <label className={favoritesOnly ? `${styles.favorites} ${styles.on}` : styles.favorites}>
           <input
             type="checkbox"
             checked={favoritesOnly}
@@ -97,7 +92,6 @@ export default function Collection() {
           />
           View Bri's Favorite Albums
         </label>
-      </div>
 
       <FilterSelect
         label="Genre"
@@ -134,9 +128,15 @@ export default function Collection() {
         options={['Newest first', 'Oldest first']}
         onChange={setSortBy}
       />
-      <button type="button" onClick={clearFilters}>
+      <button type="button" className={buttons.silver} onClick={clearFilters}>
         Clear filters
       </button>
+      </section>
+
+      {error && <p role="alert">{error}</p>}
+      {albums === null && !error && <p>Loading albums...</p>}
+      {albums?.length === 0 && <p> No albums yet.</p>}
+      {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
 
       <ul className={styles.grid}>
         {visibleAlbums?.map((album) => (

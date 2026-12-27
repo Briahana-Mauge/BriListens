@@ -1,6 +1,8 @@
-import { Link, Route, Routes } from 'react-router'
+import { Link, NavLink, Route, Routes } from 'react-router'
+import styles from './App.module.css'
 import { useAuth } from './auth.ts'
 import AccountControls from './components/AccountControls.tsx'
+import Logo from './components/Logo.tsx'
 import MotionNote from './components/MotionNote.tsx'
 import About from './pages/About.tsx'
 import Admin from './pages/Admin.tsx'
@@ -14,15 +16,17 @@ export default function App() {
 
   return (
     <>
-      <header>
-        <nav aria-label="Main">
-          <Link to="/">Collection</Link> | <Link to="/about">About</Link> | <Link to="/suggest">Suggest a CD</Link>
-          {isOwner && (
-            <>
-              {' '}
-              | <Link to="/admin">Admin</Link>
-            </>
-          )}
+      <header className={styles.header}>
+        <Link to="/" className={styles.home} aria-label="BriListens home">
+          <Logo />
+        </Link>
+        <nav className={styles.nav} aria-label="Main">
+          <NavLink to="/" end>
+            Collection
+          </NavLink>
+          <NavLink to="/about">About</NavLink>
+          <NavLink to="/suggest">Suggest</NavLink>
+          {isOwner && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <AccountControls />
       </header>

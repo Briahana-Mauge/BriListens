@@ -14,6 +14,9 @@ body {
   background: linear-gradient(#fafcff, #b9c3d1 38%, #e9eef5 52%, #93a0b3) fixed;
 }
 :root {
+  /* Glossy silver, for buttons and dropdowns. */
+  --silver: linear-gradient(#fff, #dfe6ef 50%, #cbd5e2 51%, #eef2f7);
+  --raised: 0 1px 4px rgb(0 0 0 / 35%), inset 0 1px #fff;
   /* Glossy version of the BriCoded blue, #245ce2. */
   --blue: linear-gradient(#7fa6ff, #245ce2 50%, #1747bd 51%, #4a7ff0);
   /* Glossy metallic gold, for buttons. */
@@ -26,4 +29,11 @@ body {
       #e8edf5, #ffb5de, #fff3a8, #a9f5d2, #a8d4ff, #e2b8ff,
       #e8edf5, #ffb5de, #fff3a8, #a9f5d2, #a8d4ff, #e8edf5
     );
+}
+
+h1 {
+  font-family: Michroma, sans-serif;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 400;
+  line-height: 1.25;
 }

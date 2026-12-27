@@ -1,6 +1,7 @@
 import { useAuth } from '../auth.ts'
 import Catalogue from '../components/Catalogue.tsx'
 import { db } from '../firebase.ts'
+import styles from './Admin.module.css'
 
 export default function Admin() {
   const { user, loading, isOwner } = useAuth()
@@ -22,9 +23,9 @@ export default function Admin() {
   }
 
   return (
-    <>
+    <div className={styles.admin}>
       <h1>Admin</h1>
       {body()}
-    </>
+    </div>
   )
 }
