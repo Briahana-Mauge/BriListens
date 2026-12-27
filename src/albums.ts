@@ -79,7 +79,7 @@ export async function listAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))
   return snapshot.docs
     .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
-    .sort((a, b) => a.artist.localeCompare(b.artist) || a.year - b.year)
+    .sort((a, b) => a.artist.localeCompare(b.artist, undefined, { numeric: true }) || b.year - a.year)
 }
 
 export async function getAlbum(db:Firestore, id: string): Promise<Album | null> {

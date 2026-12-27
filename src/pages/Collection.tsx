@@ -88,6 +88,7 @@ export default function Collection() {
     setYear('')
     setArtist('')
     setType('')
+    setSearch('')
   }
   return (
     <>
