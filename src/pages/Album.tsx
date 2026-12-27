@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { albumType, getAlbum, type Album as AlbumData } from '../albums.ts'
 import CrownRating from '../components/CrownRating.tsx'
+import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
 import TrackList from '../components/TrackList.tsx'
 import { db } from '../firebase.ts'
@@ -70,7 +71,9 @@ export default function Album() {
               </div>
             )}
             <div>
-              <h1 className={styles.title}>{album.title}</h1>
+              <h1 className={styles.title}>
+                <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'} />
+              </h1>
               <p className={styles.artist}>{album.artist}</p>
               <h2 className={styles.groupTitle}>About the album</h2>
               <ul className={styles.tags}>
@@ -96,11 +99,14 @@ export default function Album() {
               )}
             </div>
           </div>
-          {album.itunesCollectionId && (
+          {(album.itunesCollectionId || album.extraTracks) && (
             <TrackList
               collectionId={album.itunesCollectionId}
               explicitness={album.explicitness}
               artworkUrl={album.artworkUrl}
+              hiddenTrackIds={album.hiddenTrackIds}
+              explicitTrackIds={album.explicitTrackIds}
+              extraTracks={album.extraTracks}
             />
           )}
         </div>

@@ -33,6 +33,12 @@ export interface AlbumInput {
   spotifyAlbumId?: string
   // The number under the barcode, digits only. Text, because many start with 0.
   upc?: string
+  // Apple's IDs for songs that are not on my CD.
+  hiddenTrackIds?: number[]
+  // Apple's IDs for the explicit songs, saved only when I correct Apple's labels.
+  explicitTrackIds?: number[]
+  // Songs on my CD that Apple does not have.
+  extraTracks?: string[]
   // Left out for an ordinary single CD.
   discCount?: number
   hasDvd?: boolean
@@ -53,6 +59,9 @@ const optional = [
   'itunesCollectionId',
   'spotifyAlbumId',
   'upc',
+  'hiddenTrackIds',
+  'explicitTrackIds',
+  'extraTracks',
   'discCount',
   'hasDvd',
   'hasComputerExtras',
@@ -79,10 +88,10 @@ export async function listAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))
   return snapshot.docs
     .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
-    .sort((a, b) => a.artist.localeCompare(b.artist, undefined, { numeric: true }) || b.year - a.year)
+    .sort((a, b) => a.artist.localeCompare(b.artist, undefined, { numeric: true }) || a.year - b.year)
 }
 
-export async function getAlbum(db:Firestore, id: string): Promise<Album | null> {
+export async function getAlbum(db: Firestore, id: string): Promise<Album | null> {
   const docSnap = await getDoc(doc(db, 'albums', id))
   if (!docSnap.exists()) {
     return null

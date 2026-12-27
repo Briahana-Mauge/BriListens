@@ -64,6 +64,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - spotifyAlbumId: string, optional
 - upc: string, optional. Digits under the barcode, as text because many start with 0. Searchable, not displayed yet. Apple can look albums up by it: `https://itunes.apple.com/lookup?upc=UPC` (tested 2026-12-27).
 - hiddenTrackIds: number[], optional. Apple track IDs that are not on my CD.
+- explicitTrackIds: number[], optional. All the explicit songs, saved only when Apple's own labels are wrong. An empty list means none are explicit.
 - extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have.
 - discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
 - hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { albumNumberName, type Album, type AlbumInput, type Explicitness } from '../albums.ts'
 import type { AppleAlbum } from '../apple.ts'
 import AppleSearch from './AppleSearch.tsx'
+import TrackPicker from './TrackPicker.tsx'
 
 // Text versions of every field, as the inputs hold them.
 function toFields(album?: Album) {
@@ -9,6 +10,7 @@ function toFields(album?: Album) {
     title: album?.title ?? '',
     artist: album?.artist ?? '',
     filterArtists: album?.filterArtists?.join('\n') ?? '',
+    extraTracks: album?.extraTracks?.join('\n') ?? '',
     edition: album?.edition ?? '',
     label: album?.label ?? '',
     explicitness: album?.explicitness ?? ('' as Explicitness | ''),
@@ -22,6 +24,8 @@ function toFields(album?: Album) {
     itunesCollectionId: album?.itunesCollectionId,
     spotifyAlbumId: album?.spotifyAlbumId ?? '',
     upc: album?.upc ?? '',
+    hiddenTrackIds: album?.hiddenTrackIds ?? [],
+    explicitTrackIds: album?.explicitTrackIds,
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
@@ -55,6 +59,8 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       genre: found.primaryGenreName ?? '',
       artworkUrl: found.artworkUrl100 ?? '',
       itunesCollectionId: found.collectionId,
+      hiddenTrackIds: [],
+      explicitTrackIds: undefined,
     }))
   }
 
@@ -62,6 +68,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
     event.preventDefault()
     if (!fields.explicitness) return
     const filterArtists = fields.filterArtists.split('\n').map((name) => name.trim()).filter(Boolean)
+    const extraTracks = fields.extraTracks.split('\n').map((name) => name.trim()).filter(Boolean)
     setSaving(true)
     setError('')
     try {
@@ -70,11 +77,13 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         title: fields.title.trim(),
         artist: fields.artist.trim(),
         filterArtists: filterArtists.length ? filterArtists : undefined,
+        extraTracks: extraTracks.length ? extraTracks : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
         spotifyAlbumId: fields.spotifyAlbumId.trim() || undefined,
         upc: fields.upc.replace(/\D/g, '') || undefined,
+        hiddenTrackIds: fields.hiddenTrackIds.length ? fields.hiddenTrackIds : undefined,
         discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
         albumNumber: fields.albumNumber && !fields.isCompilation ? Number(fields.albumNumber) : undefined,
       })
@@ -223,6 +232,24 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
           </label>
         </p>
         {fields.artworkUrl && <img src={fields.artworkUrl} alt="Artwork preview" width={100} height={100} />}
+
+        {fields.itunesCollectionId && (
+          <TrackPicker
+            key={fields.itunesCollectionId}
+            collectionId={fields.itunesCollectionId}
+            hidden={fields.hiddenTrackIds}
+            onHiddenChange={(ids) => set('hiddenTrackIds', ids)}
+            explicit={fields.explicitTrackIds}
+            onExplicitChange={(ids) => set('explicitTrackIds', ids)}
+          />
+        )}
+        <p>
+          <label>
+            Songs on my CD that Apple doesn't have (one per line)
+            <br />
+            <textarea rows={4} cols={40} value={fields.extraTracks} onChange={(e) => set('extraTracks', e.target.value)} />
+          </label>
+        </p>
         {text('spotifyAlbumId', 'Spotify album ID (optional)')}
         {error && <p role="alert">{error}</p>}
         <button disabled={saving}>{saving ? 'Saving...' : album ? 'Save changes' : 'Add CD'}</button>{' '}

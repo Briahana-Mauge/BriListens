@@ -1,0 +1,36 @@
+/* Doubled so it wins over the narrower fieldsets on the Admin page. */
+.picker.picker {
+  max-width: 640px;
+}
+
+.songs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.songs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 20px;
+  align-items: center;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid rgb(20 26 38 / 15%);
+}
+
+/* A song that is not on my CD. */
+.missing > span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .songs li {
+    grid-template-columns: auto 1fr;
+  }
+
+  .songs li > span {
+    grid-column: 1 / -1;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Album } from '../albums.ts'
 import styles from './AlbumCard.module.css'
+import ExplicitTitle from './ExplicitTitle.tsx'
 
 export default function AlbumCard({ album }: { album: Album }) {
     const navigate = useNavigate()
@@ -45,7 +46,9 @@ export default function AlbumCard({ album }: { album: Album }) {
                     <img src={album.artworkUrl.replace('100x100bb', '400x400bb')} alt="" width={200} height={200} />
                 </span>
             )}
-            <span className={styles.title}>{album.title}</span>
+            <span className={styles.title}>
+                <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'} />
+            </span>
             <span className={styles.details}>
                 {album.artist}, {album.year}
             </span>

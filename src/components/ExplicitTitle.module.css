@@ -1,0 +1,18 @@
+/* The title and badge stay together, so the "E" never wraps onto a line by itself. */
+.lastWord {
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.4em;
+  color: white;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: min(0.75em, 18px);
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
+  background: #4a5568;
+  border-radius: 0.25em;
+}
