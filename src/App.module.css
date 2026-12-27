@@ -42,7 +42,7 @@
 
 .home:focus-visible,
 .nav a:focus-visible {
-  outline: 3px solid #eff885;
+  outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
 

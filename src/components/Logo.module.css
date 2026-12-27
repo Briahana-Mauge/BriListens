@@ -7,9 +7,19 @@
 }
 
 .crown {
+  aspect-ratio: 239 / 231;
   filter: var(--crown-outline);
   position: absolute;
   left: -0.40em;
   top: -0.08em;
   width: 0.90em;
+}
+
+/* The crown picture is a stencil, and the yellow shows through it. */
+.crown::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--yellow);
+  mask: url('../assets/crown_black.png') center / 100% 100% no-repeat;
 }

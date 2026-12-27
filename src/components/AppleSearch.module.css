@@ -47,5 +47,5 @@
 }
 
 .clean {
-  background: #eff885;
+  background: var(--yellow);
 }
