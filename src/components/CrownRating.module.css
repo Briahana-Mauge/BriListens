@@ -1,7 +1,12 @@
+/* Yellow crowns on the same glossy blue as the pills. */
 .crowns {
   display: inline-flex;
   gap: 6px;
+  padding: 8px 16px;
   vertical-align: middle;
+  background: var(--blue);
+  border-radius: 99px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%), inset 0 1px rgb(255 255 255 / 60%);
 }
 
 .spot {
@@ -10,24 +15,27 @@
   height: 18px;
 }
 
+.faded,
 .solid {
   position: absolute;
   inset: 0;
 }
 
-/* The picture is tilted. Standing it upright makes its two halves equal. */
-.spot img {
+/* The crown picture is a stencil, and the color shows through it.
+   The picture is tilted. Standing it upright makes its two halves equal. */
+.faded::before,
+.solid::before {
+  content: '';
   position: absolute;
   left: 1px;
   top: -8px;
   width: 30px;
+  height: 29px;
+  background: var(--yellow);
+  mask: url('../assets/crown_black.png') center / 100% 100% no-repeat;
   transform: rotate(45deg);
 }
 
-.solid img {
-  filter: var(--crown-outline);
-}
-
-.faded {
-  opacity: 0.2;
+.faded::before {
+  background: rgb(255 255 255 / 30%);
 }

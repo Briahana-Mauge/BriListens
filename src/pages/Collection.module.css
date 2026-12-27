@@ -62,7 +62,7 @@
 }
 
 .favorites.on {
-  background: #eff885;
+  background: var(--yellow);
 }
 
 .favorites:focus-within:has(:focus-visible) {

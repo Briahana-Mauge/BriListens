@@ -21,8 +21,10 @@ body {
   --blue: linear-gradient(#7fa6ff, #245ce2 50%, #1747bd 51%, #4a7ff0);
   /* Glossy metallic gold, for buttons. */
   --gold: linear-gradient(#fff3b8, #f0c33c 50%, #d19a1f 51%, #f7d774);
-  /* A thin dark edge, so the pale yellow crowns show up on silver. */
-  --crown-outline: drop-shadow(0 0 0.7px #141a26) drop-shadow(0 0 0.7px #141a26) drop-shadow(0 0 0.7px #141a26);
+  /* BriCoded yellow, the one yellow on the site: crowns, notes, and the favorites button. */
+  --yellow: #eff885;
+  /* A solid dark edge, so the logo's crown stands out on silver. */
+  --crown-outline: drop-shadow(1px 0 0 #141a26) drop-shadow(-1px 0 0 #141a26) drop-shadow(0 1px 0 #141a26) drop-shadow(0 -1px 0 #141a26);
   --disc:
     radial-gradient(circle, #dfe6ee 0 9%, #8793a5 9% 10%, #f4f7fa 10% 19%, transparent 85%),
     conic-gradient(
