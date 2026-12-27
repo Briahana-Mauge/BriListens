@@ -67,6 +67,9 @@ These values end up in the browser and are not secrets. Security comes from the 
 - discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
 - hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.
 - hasComputerExtras: boolean, optional. Saved only when a CD doubles as a CD-ROM.
+- albumNumber: number, optional. Which of the artist's albums it is: 1 is the debut, 2 the sophomore.
+- isCompilation: boolean, optional. Saved only for compilations, which have no albumNumber.
+- Album type for the filter: Compilation if ticked, then the album number, then "Joint album" when `filterArtists` has two or more names. Joint albums need no number.
 - myNotes: string
 - favorite: boolean
 - addedAt: timestamp
@@ -179,13 +182,13 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 
 ## Pages
 
-- `/` Collection: album art grid, filter by artist, genre, year, and favorites, sort by artist or release date
+- `/` Collection: album art grid, filter by artist, genre, year, album type (debut, sophomore, joint album, compilation), and favorites, sort by artist or release date
 - `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, previews, plus-one, comments
 - `/stats` Fun facts about the collection
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only: add and edit albums, approve comments, review suggestions
 
-Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy pink and lime buttons, wide futuristic lettering, my crown in the logo, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as crowns out of 5 instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockup: https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g
+Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy blue (BriCoded's `#245ce2`) and metallic gold buttons, wide futuristic lettering, my crown in the logo in BriCoded's yellow (`#eff885`) with a thin dark outline, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as the same yellow crowns out of 5 instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockups: collection https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g (drawn before pink became blue), album page https://claude.ai/artifact/G3CNEsuWq62ebvayAK1BH8
 
 ## Milestones
 

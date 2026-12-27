@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { listAlbums, type Album } from '../albums.ts'
+import { albumNumberName, albumType, listAlbums, type Album } from '../albums.ts'
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import FilterSelect from '../components/FilterSelect.tsx'
@@ -24,6 +24,7 @@ export default function Collection() {
   const [genre, setGenre] = useState('')
   const [year, setYear] = useState('')
   const [artist, setArtist] = useState('')
+  const [type, setType] = useState('')
   const [sortBy, setSortBy] = useState('')
 
   useEffect(() => {
@@ -48,11 +49,21 @@ export default function Collection() {
   const artists = [...new Set(albums?.flatMap((album) => artistNames(album)))].sort()
 
 
+  // Debut first, then Sophomore, 3rd, and so on, with Joint album and Compilation last.
+  const usedTypes = new Set(albums?.map(albumType))
+  const highestNumber = Math.max(0, ...(albums?.map((album) => album.albumNumber ?? 0) ?? []))
+  const types = [
+    ...Array.from({ length: highestNumber }, (_, index) => albumNumberName(index + 1)),
+    'Joint album',
+    'Compilation',
+  ].filter((name) => usedTypes.has(name))
+
   const visibleAlbums = albums?.filter((album) =>
     (!favoritesOnly || album.favorite) &&
     (genre === '' || album.genre === genre) &&
     (year === '' || String(album.year) === year) &&
-    (artist === '' || artistNames(album).includes(artist))
+    (artist === '' || artistNames(album).includes(artist)) &&
+    (type === '' || albumType(album) === type)
   ).sort((a, b) => {
     if (sortBy === 'Newest first') return dateOf(b).localeCompare(dateOf(a))
     if (sortBy === 'Oldest first') return dateOf(a).localeCompare(dateOf(b))
@@ -63,6 +74,7 @@ export default function Collection() {
       setGenre('')
       setYear('')
       setArtist('')
+      setType('')
   }
   return (
     <>
@@ -103,6 +115,13 @@ export default function Collection() {
         value={artist}
         options={artists}
         onChange={setArtist}
+      />
+      <FilterSelect
+        label="Album type"
+        allLabel="All types"
+        value={type}
+        options={types}
+        onChange={setType}
       />
       <FilterSelect
         label="Sort by"

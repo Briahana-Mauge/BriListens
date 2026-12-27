@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Album, AlbumInput, Explicitness } from '../albums.ts'
+import { albumNumberName, type Album, type AlbumInput, type Explicitness } from '../albums.ts'
 import type { AppleAlbum } from '../apple.ts'
 import AppleSearch from './AppleSearch.tsx'
 
@@ -24,6 +24,8 @@ function toFields(album?: Album) {
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
+    albumNumber: album?.albumNumber ? String(album.albumNumber) : '',
+    isCompilation: album?.isCompilation ?? false,
   }
 }
 
@@ -72,6 +74,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
         spotifyAlbumId: fields.spotifyAlbumId.trim() || undefined,
         discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
+        albumNumber: fields.albumNumber && !fields.isCompilation ? Number(fields.albumNumber) : undefined,
       })
     } catch (caught) {
       setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
@@ -103,6 +106,28 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
           </label>
         </p>
         {text('edition', 'Edition (optional)')}
+        <p>
+          <label>
+            <input type="checkbox" checked={fields.isCompilation} onChange={(e) => set('isCompilation', e.target.checked)} /> Compilation, such as
+            a greatest hits
+          </label>
+        </p>
+        {!fields.isCompilation && (
+          <p>
+            <label>
+              Which album is it for this artist? (optional)
+              <br />
+              <select value={fields.albumNumber} onChange={(e) => set('albumNumber', e.target.value)}>
+                <option value="">Not set</option>
+                {Array.from({ length: 40 }, (_, index) => index + 1).map((number) => (
+                  <option key={number} value={number}>
+                    {albumNumberName(number)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
+        )}
         <fieldset>
           <legend>What's in the case</legend>
           <p>

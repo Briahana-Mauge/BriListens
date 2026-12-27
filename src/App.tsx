@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router'
 import { useAuth } from './auth.ts'
 import AccountControls from './components/AccountControls.tsx'
+import MotionNote from './components/MotionNote.tsx'
 import Admin from './pages/Admin.tsx'
 import Album from './pages/Album.tsx'
 import Collection from './pages/Collection.tsx'
@@ -33,6 +34,9 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <footer>
+        <MotionNote />
+      </footer>
     </>
   )
 }

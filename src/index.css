@@ -1,13 +1,25 @@
+/* Sliding discs must not make the page scroll sideways. It takes both to work everywhere. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   padding: 32px;
   min-height: 100vh;
   box-sizing: border-box;
   color: #141a26;
-  font-family: system-ui, sans-serif;
+  font-family: Outfit, system-ui, sans-serif;
   background: linear-gradient(#fafcff, #b9c3d1 38%, #e9eef5 52%, #93a0b3) fixed;
 }
 :root {
+  /* Glossy version of the BriCoded blue, #245ce2. */
+  --blue: linear-gradient(#7fa6ff, #245ce2 50%, #1747bd 51%, #4a7ff0);
+  /* Glossy metallic gold, for buttons. */
+  --gold: linear-gradient(#fff3b8, #f0c33c 50%, #d19a1f 51%, #f7d774);
+  /* A thin dark edge, so the pale yellow crowns show up on silver. */
+  --crown-outline: drop-shadow(0 0 0.7px #141a26) drop-shadow(0 0 0.7px #141a26) drop-shadow(0 0 0.7px #141a26);
   --disc:
     radial-gradient(circle, #dfe6ee 0 9%, #8793a5 9% 10%, #f4f7fa 10% 19%, transparent 85%),
     conic-gradient(
