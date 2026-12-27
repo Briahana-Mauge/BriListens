@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { Explicitness } from '../albums.ts'
 import { getTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
+import { orderSongs } from '../trackOrder.ts'
 import ExplicitTitle from './ExplicitTitle.tsx'
 import Player from './Player.tsx'
 import styles from './TrackList.module.css'
@@ -15,7 +16,10 @@ interface Props {
     // My corrections to Apple's list, made in Admin.
     hiddenTrackIds?: number[]
     explicitTrackIds?: number[]
+    trackNumbers?: Record<string, number>
     extraTracks?: string[]
+    discCount?: number
+    discStarts?: number[]
 }
 
 export default function TrackList({
@@ -24,7 +28,10 @@ export default function TrackList({
     artworkUrl,
     hiddenTrackIds,
     explicitTrackIds,
-    extraTracks = [],
+    trackNumbers,
+    extraTracks,
+    discCount,
+    discStarts,
 }: Props) {
     const [allTracks, setAllTracks] = useState<AppleTrack[] | null>(null)
     const [error, setError] = useState('')
@@ -56,15 +63,13 @@ export default function TrackList({
         )
 
     const isLoading = Boolean(collectionId) && allTracks === null && !error
-    // Extra songs carry on from the number of Apple's last one.
-    const lastNumber = tracks?.at(-1)?.trackNumber ?? 0
+    const songs = orderSongs(tracks ?? [], { trackNumbers, extraTracks, discCount, discStarts })
+    const hasDiscs = songs.some(({ disc }) => disc !== songs[0].disc)
 
     const hasExplicit = tracks?.some((track) => track.trackExplicitness === 'explicit')
     const hasClean = tracks?.some((track) => track.trackExplicitness === 'cleaned')
-    const allTitles = [...(tracks ?? []).map((track) => track.trackName), ...extraTracks]
-    const hasSwearing = allTitles.some((title) => censor(title) !== title)
+    const hasSwearing = songs.some(({ title }) => censor(title) !== title)
     const shown = (title: string) => (showUncensored ? title : censor(title))
-    const titleOf = (track: AppleTrack) => shown(track.trackName)
 
     function playRandom() {
         // Leave out the current song, so every click plays something new.
@@ -89,7 +94,7 @@ export default function TrackList({
             )}
             {tracks && (
                 <Player
-                    title={playing ? titleOf(playing) : undefined}
+                    title={playing ? shown(playing.trackName) : undefined}
                     src={playing?.previewUrl}
                     cover={artworkUrl.replace('100x100bb', '200x200bb')}
                     onEnded={() => setPlaying(null)}
@@ -110,35 +115,34 @@ export default function TrackList({
             )}
             {!isLoading && (
                 <ul className={styles.songs}>
-                    {tracks?.map((track) => (
-                        <li key={track.trackId} className={playing?.trackId === track.trackId ? styles.current : undefined}>
-                            <span className={styles.number}>{track.trackNumber}</span>
-                            <span className={styles.name}>
-                                <ExplicitTitle title={titleOf(track)} isExplicit={track.trackExplicitness === 'explicit'} />
-                            </span>
-                            {track.previewUrl ? (
-                                <button
-                                    type="button"
-                                    className={styles.play}
-                                    aria-label={`${playing?.trackId === track.trackId ? 'Stop' : 'Play'} ${titleOf(track)}`}
-                                    onClick={() => setPlaying(playing?.trackId === track.trackId ? null : track)}
-                                >
-                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                                        <path d={playing?.trackId === track.trackId ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
-                                    </svg>
-                                </button>
-                            ) : (
-                                <span className={styles.noPreview}>No preview for this track</span>
-                            )}
-                        </li>
-                    ))}
-                    {extraTracks.map((title, index) => (
-                        <li key={`${index}-${title}`}>
-                            <span className={styles.number}>{lastNumber + index + 1}</span>
-                            <span className={styles.name}>{shown(title)}</span>
-                            <span className={styles.noPreview}>No preview for this track</span>
-                        </li>
-                    ))}
+                    {songs.map(({ key, title, disc, number, track }) => {
+                        const isPlaying = track !== undefined && playing?.trackId === track.trackId
+                        return (
+                            <Fragment key={key}>
+                                {hasDiscs && number === 1 && <li className={styles.disc}>Disc {disc}</li>}
+                                <li className={isPlaying ? styles.current : undefined}>
+                                    <span className={styles.number}>{number}</span>
+                                    <span className={styles.name}>
+                                        <ExplicitTitle title={shown(title)} isExplicit={track?.trackExplicitness === 'explicit'} />
+                                    </span>
+                                    {track?.previewUrl ? (
+                                        <button
+                                            type="button"
+                                            className={styles.play}
+                                            aria-label={`${isPlaying ? 'Stop' : 'Play'} ${shown(title)}`}
+                                            onClick={() => setPlaying(isPlaying ? null : track)}
+                                        >
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                                                <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
+                                            </svg>
+                                        </button>
+                                    ) : (
+                                        <span className={styles.noPreview}>No preview for this track</span>
+                                    )}
+                                </li>
+                            </Fragment>
+                        )
+                    })}
                 </ul>
             )}
             {tracks && (

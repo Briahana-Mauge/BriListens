@@ -42,7 +42,7 @@ export default function AlbumCard({ album }: { album: Album }) {
             onClick={openAlbum}
         >
             {album.artworkUrl && (
-                <span className={styles.case}>
+                <span className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
                     <img src={album.artworkUrl.replace('100x100bb', '400x400bb')} alt="" width={200} height={200} />
                 </span>
             )}
@@ -51,6 +51,8 @@ export default function AlbumCard({ album }: { album: Album }) {
             </span>
             <span className={styles.details}>
                 {album.artist}, {album.year}
+                {album.discCount && ` · ${album.discCount} disc set`}
+                {album.hasDvd && (album.discCount ? ' + DVD' : ' · CD + DVD')}
             </span>
         </Link>
     )

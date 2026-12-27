@@ -37,7 +37,12 @@ export interface AlbumInput {
   hiddenTrackIds?: number[]
   // Apple's IDs for the explicit songs, saved only when I correct Apple's labels.
   explicitTrackIds?: number[]
-  // Songs on my CD that Apple does not have.
+  // Track numbers for songs Apple has in a different spot, by Apple's track ID.
+  trackNumbers?: Record<string, number>
+  // The first song of disc 2, disc 3, and so on, by Apple's track ID. 0 means not set.
+  // Only needed when Apple lists several discs as one.
+  discStarts?: number[]
+  // Songs on my CD that Apple does not have. "16. Rock With You" puts one at track 16.
   extraTracks?: string[]
   // Left out for an ordinary single CD.
   discCount?: number
@@ -61,6 +66,8 @@ const optional = [
   'upc',
   'hiddenTrackIds',
   'explicitTrackIds',
+  'trackNumbers',
+  'discStarts',
   'extraTracks',
   'discCount',
   'hasDvd',

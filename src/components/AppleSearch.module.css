@@ -1,0 +1,51 @@
+.results {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Doubled so it wins over the plain Admin buttons. */
+.results li .result.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 14px 8px 8px;
+  text-align: left;
+}
+
+.result img {
+  flex: none;
+  border-radius: 10px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.name small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.explicit,
+.clean {
+  flex: none;
+  padding: 3px 10px;
+  font-size: 13px;
+  border-radius: 99px;
+}
+
+.explicit {
+  color: white;
+  background: #4a5568;
+}
+
+.clean {
+  background: #eff885;
+}

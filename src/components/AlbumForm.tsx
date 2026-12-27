@@ -26,6 +26,8 @@ function toFields(album?: Album) {
     upc: album?.upc ?? '',
     hiddenTrackIds: album?.hiddenTrackIds ?? [],
     explicitTrackIds: album?.explicitTrackIds,
+    trackNumbers: album?.trackNumbers ?? {},
+    discStarts: album?.discStarts ?? [],
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
@@ -59,16 +61,20 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       genre: found.primaryGenreName ?? '',
       artworkUrl: found.artworkUrl100 ?? '',
       itunesCollectionId: found.collectionId,
+      upc: found.upc ?? current.upc,
       hiddenTrackIds: [],
       explicitTrackIds: undefined,
+      trackNumbers: {},
+      discStarts: [],
     }))
   }
+
+  const extraTracks = fields.extraTracks.split('\n').map((name) => name.trim()).filter(Boolean)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!fields.explicitness) return
     const filterArtists = fields.filterArtists.split('\n').map((name) => name.trim()).filter(Boolean)
-    const extraTracks = fields.extraTracks.split('\n').map((name) => name.trim()).filter(Boolean)
     setSaving(true)
     setError('')
     try {
@@ -78,6 +84,8 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         artist: fields.artist.trim(),
         filterArtists: filterArtists.length ? filterArtists : undefined,
         extraTracks: extraTracks.length ? extraTracks : undefined,
+        trackNumbers: Object.keys(fields.trackNumbers).length ? fields.trackNumbers : undefined,
+        discStarts: fields.discStarts.some(Boolean) ? fields.discStarts : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
@@ -241,11 +249,17 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             onHiddenChange={(ids) => set('hiddenTrackIds', ids)}
             explicit={fields.explicitTrackIds}
             onExplicitChange={(ids) => set('explicitTrackIds', ids)}
+            numbers={fields.trackNumbers}
+            onNumbersChange={(numbers) => set('trackNumbers', numbers)}
+            extraTracks={extraTracks}
+            discCount={Number(fields.discCount) || 1}
+            discStarts={fields.discStarts}
+            onDiscStartsChange={(ids) => set('discStarts', ids)}
           />
         )}
         <p>
           <label>
-            Songs on my CD that Apple doesn't have (one per line)
+            Songs on my CD that Apple doesn't have (one per line). Start with the track number and a dot, like 16. Rock With You
             <br />
             <textarea rows={4} cols={40} value={fields.extraTracks} onChange={(e) => set('extraTracks', e.target.value)} />
           </label>

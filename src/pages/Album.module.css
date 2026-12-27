@@ -38,6 +38,23 @@
   animation: slide-out 0.8s ease-out;
 }
 
+/* A second disc behind the first, for albums with more than one CD. */
+.double {
+  isolation: isolate;
+}
+
+.double::after {
+  content: '';
+  position: absolute;
+  inset: 4% -41% 4% 49%;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--disc);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+  rotate: 140deg;
+  animation: slide-out 1s ease-out;
+}
+
 @keyframes slide-out {
   from {
     transform: translateX(-36%) rotate(-120deg);
@@ -120,6 +137,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .double::after,
   .case::before {
     animation: none;
   }

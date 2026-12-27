@@ -77,7 +77,47 @@
   }
 }
 
+/* A second disc behind the first, for albums with more than one CD. It follows the same moves. */
+.double {
+  isolation: isolate;
+}
+
+.double::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 62px;
+  z-index: -1;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  background: var(--disc);
+  box-shadow: 0 3px 9px rgb(0 0 0 / 40%);
+  transform: rotate(140deg);
+  transition: transform 0.5s;
+}
+
+.card:hover .double::after,
+.card.peeking .double::after {
+  transform: translateX(40px) rotate(200deg);
+}
+
+.card.opening .double::after {
+  transform: translateX(110px) rotate(320deg);
+}
+
+@media (max-width: 600px) {
+  .card.peeking .double::after {
+    transform: translateX(min(94px, calc(100vw - 284px))) rotate(260deg);
+  }
+
+  .card.opening .double::after {
+    transform: translateX(min(110px, calc(100vw - 284px))) rotate(380deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .double::after,
   .case::before {
     transition: none;
   }

@@ -5,6 +5,11 @@ export interface AppleAlbum {
   releaseDate?: string
   primaryGenreName?: string
   artworkUrl100?: string
+  // explicit, cleaned, or notExplicit
+  collectionExplicitness?: string
+  trackCount?: number
+  // Filled in only when the album was found by its UPC.
+  upc?: string
 }
 
 // Reads the album ID from a link such as https://music.apple.com/us/album/album-name/964294743
@@ -12,17 +17,63 @@ function albumIdFromLink(text: string) {
   return text.match(/(?:music|itunes)\.apple\.com\/\S*?album\/(?:[^/\s?]+\/)?(?:id)?(\d+)/)?.[1]
 }
 
-// Apple's album search leaves out explicit albums, so an Apple Music link works here too.
+type AppleResult = AppleAlbum & { wrapperType?: string; artistId?: number }
+
+async function ask(path: string): Promise<AppleResult[]> {
+  const response = await fetch(`https://itunes.apple.com/${path}`)
+  if (!response.ok) throw new Error(`Apple answered with HTTP ${response.status}`)
+  return (await response.json()).results
+}
+
+const onlyAlbums = (results: AppleResult[]) => results.filter((result) => result.wrapperType === 'collection')
+
+const wordsIn = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/['’.]/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+
+// Finds albums by artist and title, by UPC, or by an Apple Music link.
 export async function searchAlbums(term: string): Promise<AppleAlbum[]> {
   const id = albumIdFromLink(term)
-  const url = id
-    ? `https://itunes.apple.com/lookup?id=${id}`
-    : `https://itunes.apple.com/search?${new URLSearchParams({ term, entity: 'album', limit: '5' })}`
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Apple answered with HTTP ${response.status}`)
-  const results: (AppleAlbum & { wrapperType?: string })[] = (await response.json()).results
-  return results.filter((result) => result.wrapperType === 'collection')
+  if (id) return onlyAlbums(await ask(`lookup?id=${id}`))
+
+  const upc = term.replace(/[\s-]/g, '')
+  if (/^\d{11,14}$/.test(upc)) {
+    return onlyAlbums(await ask(`lookup?upc=${upc}`)).map((album) => ({ ...album, upc }))
+  }
+
+  // Apple's album search leaves out explicit albums. Its song search and each artist's
+  // own album list include them, so all three are combined. The extras may fail quietly.
+  const search = (entity: string, limit: number) =>
+    ask(`search?${new URLSearchParams({ term, entity, limit: String(limit) })}`)
+  const [albums, songs] = await Promise.all([search('album', 25), search('song', 50).catch(() => [])])
+
+  const wanted = wordsIn(term)
+  const artistIds = new Set<number>()
+  for (const { artistId, artistName } of [...songs, ...albums]) {
+    if (artistId && wordsIn(artistName).some((word) => word.length > 2 && wanted.includes(word))) artistIds.add(artistId)
+  }
+  const explicitIds = songs
+    .filter((song) => song.collectionExplicitness === 'explicit')
+    .map((song) => song.collectionId)
+  const extras = await Promise.all([
+    explicitIds.length ? ask(`lookup?id=${[...new Set(explicitIds)].slice(0, 20).join(',')}`).catch(() => []) : [],
+    ...[...artistIds].slice(0, 3).map((artistId) => ask(`lookup?id=${artistId}&entity=album&limit=200`).catch(() => [])),
+  ])
+
+  // Best matches first: albums whose title and artist contain the most of the typed words.
+  const found = new Map(onlyAlbums([...albums, ...extras.flat()]).map((album) => [album.collectionId, album]))
+  const score = (album: AppleAlbum) => {
+    const words = wordsIn(`${album.collectionName} ${album.artistName}`)
+    const matched = wanted.filter((word) => words.includes(word)).length
+    const isShort = / - (Single|EP)$/.test(album.collectionName)
+    return matched - (isShort ? 0.5 : 0) - words.length / 100
+  }
+  return [...found.values()].sort((a, b) => score(b) - score(a)).slice(0, 10)
 }
+
 export interface AppleTrack {
   trackId: number
   trackName: string
@@ -36,7 +87,7 @@ export interface AppleTrack {
 }
 
 export async function getTracks(albumId: number): Promise<AppleTrack[]>{
-  const response = await fetch(`https://itunes.apple.com/lookup?id=${albumId}&entity=song`)
+  const response = await fetch(`https://itunes.apple.com/lookup?id=${albumId}&entity=song&limit=200`)
   if(!response.ok) throw new Error(`Apple answered with HTTP ${response.status}`)
   const results:(AppleTrack & { wrapperType?: string })[] = (await response.json()).results
   return results.filter((result) => result.wrapperType === 'track')

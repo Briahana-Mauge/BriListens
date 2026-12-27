@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { getTracks, type AppleTrack } from '../apple.ts'
+import { orderSongs } from '../trackOrder.ts'
 import styles from './TrackPicker.module.css'
 
 interface Props {
@@ -9,9 +10,54 @@ interface Props {
   // Undefined means Apple's own labels are right.
   explicit?: number[]
   onExplicitChange: (ids?: number[]) => void
+  // Only the songs I moved, by Apple's track ID.
+  numbers: Record<string, number>
+  onNumbersChange: (numbers: Record<string, number>) => void
+  extraTracks: string[]
+  discCount: number
+  discStarts: number[]
+  onDiscStartsChange: (ids: number[]) => void
 }
 
-export default function TrackPicker({ collectionId, hidden, onHiddenChange, explicit, onExplicitChange }: Props) {
+// Waits until I leave the box or press Enter, so the list does not jump around while I type.
+function NumberBox({ value, label, onChange }: { value: number; label: string; onChange: (value?: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function finish() {
+    if (draft !== null && draft !== String(value)) onChange(Number(draft) > 0 ? Math.floor(Number(draft)) : undefined)
+    setDraft(null)
+  }
+
+  return (
+    <input
+      type="number"
+      min={1}
+      aria-label={label}
+      value={draft ?? value}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={finish}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return
+        event.preventDefault()
+        finish()
+      }}
+    />
+  )
+}
+
+export default function TrackPicker({
+  collectionId,
+  hidden,
+  onHiddenChange,
+  explicit,
+  onExplicitChange,
+  numbers,
+  onNumbersChange,
+  extraTracks,
+  discCount,
+  discStarts,
+  onDiscStartsChange,
+}: Props) {
   const [tracks, setTracks] = useState<AppleTrack[] | null>(null)
   const [error, setError] = useState('')
 
@@ -30,6 +76,18 @@ export default function TrackPicker({ collectionId, hidden, onHiddenChange, expl
 
   const appleExplicit = (tracks ?? []).filter((track) => track.trackExplicitness === 'explicit').map((track) => track.trackId)
   const currentExplicit = explicit ?? appleExplicit
+  const onMyCd = (tracks ?? []).filter((track) => !hidden.includes(track.trackId))
+  const songs = orderSongs(onMyCd, { trackNumbers: numbers, extraTracks, discCount, discStarts })
+  const hasDiscs = songs.some(({ disc }) => disc !== songs[0].disc)
+  const notOnMyCd = (tracks ?? []).filter((track) => hidden.includes(track.trackId))
+
+  // Apple already splits most double albums. Ask only when it lists too few discs.
+  const appleDiscs = new Set(tracks?.map((track) => track.discNumber)).size
+  const discsToMark = tracks && appleDiscs < discCount ? Array.from({ length: discCount - 1 }, (_, index) => index) : []
+
+  function changeDiscStart(index: number, id: number) {
+    onDiscStartsChange(discsToMark.map((other) => (other === index ? id : (discStarts[other] ?? 0))))
+  }
 
   function changeExplicit(id: number, isExplicit: boolean) {
     const next = isExplicit ? [...currentExplicit, id] : currentExplicit.filter((other) => other !== id)
@@ -38,46 +96,91 @@ export default function TrackPicker({ collectionId, hidden, onHiddenChange, expl
     onExplicitChange(sameAsApple ? undefined : next)
   }
 
+  function changeNumber(id: number, number?: number) {
+    const next = { ...numbers }
+    if (number) next[id] = number
+    else delete next[id]
+    onNumbersChange(next)
+  }
+
+  const boxes = (track: AppleTrack) => (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          aria-label={`${track.trackName}: on my CD`}
+          checked={!hidden.includes(track.trackId)}
+          onChange={(event) =>
+            onHiddenChange(event.target.checked ? hidden.filter((id) => id !== track.trackId) : [...hidden, track.trackId])
+          }
+        />{' '}
+        On my CD
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          aria-label={`${track.trackName}: explicit`}
+          checked={currentExplicit.includes(track.trackId)}
+          onChange={(event) => changeExplicit(track.trackId, event.target.checked)}
+        />{' '}
+        Explicit
+      </label>
+    </>
+  )
+
   return (
     <fieldset className={styles.picker}>
       <legend>Songs</legend>
       <p>
-        Untick any song that isn't on your copy. Apple's explicit labels are filled in for you, so fix any that are
-        wrong.
+        Untick any song that isn't on your copy, and fix any explicit labels Apple got wrong. If a song is in the wrong
+        spot, type its track number and the others will move around it. Clear the number to undo that.
       </p>
       {error && <p role="alert">{error}</p>}
       {tracks === null && !error && <p>Loading songs...</p>}
-      <ul className={styles.songs}>
-        {tracks?.map((track) => (
-          <li key={track.trackId} className={hidden.includes(track.trackId) ? styles.missing : undefined}>
-            <span>
-              {track.trackNumber}. {track.trackName}
-            </span>
-            <label>
-              <input
-                type="checkbox"
-                aria-label={`${track.trackName}: on my CD`}
-                checked={!hidden.includes(track.trackId)}
-                onChange={(event) =>
-                  onHiddenChange(
-                    event.target.checked ? hidden.filter((id) => id !== track.trackId) : [...hidden, track.trackId],
-                  )
-                }
-              />{' '}
-              On my CD
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                aria-label={`${track.trackName}: explicit`}
-                checked={currentExplicit.includes(track.trackId)}
-                onChange={(event) => changeExplicit(track.trackId, event.target.checked)}
-              />{' '}
-              Explicit
-            </label>
-          </li>
-        ))}
-      </ul>
+      {discsToMark.map((index) => (
+        <p key={index}>
+          <label>
+            Disc {index + 2} starts with{' '}
+            <select value={discStarts[index] ?? 0} onChange={(event) => changeDiscStart(index, Number(event.target.value))}>
+              <option value={0}>Choose a song</option>
+              {onMyCd.slice(1).map((track) => (
+                <option key={track.trackId} value={track.trackId}>
+                  {track.trackName}
+                </option>
+              ))}
+            </select>
+          </label>
+        </p>
+      ))}
+      {tracks && (
+        <ul className={styles.songs}>
+          {songs.map(({ key, title, disc, number, track }) => (
+            <Fragment key={key}>
+              {hasDiscs && number === 1 && <li className={styles.disc}>Disc {disc}</li>}
+              <li>
+                {track ? (
+                  <NumberBox
+                    value={number}
+                    label={`${title}: track number`}
+                    onChange={(next) => changeNumber(track.trackId, next)}
+                  />
+                ) : (
+                  <span className={styles.number}>{number}</span>
+                )}
+                <span>{title}</span>
+                {track ? boxes(track) : <em>Added below</em>}
+              </li>
+            </Fragment>
+          ))}
+          {notOnMyCd.map((track) => (
+            <li key={track.trackId} className={styles.missing}>
+              <span />
+              <span>{track.trackName}</span>
+              {boxes(track)}
+            </li>
+          ))}
+        </ul>
+      )}
     </fieldset>
   )
 }
