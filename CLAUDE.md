@@ -1,0 +1,186 @@
+# BriListens
+
+A public, living catalogue of the CDs in my collection. Visitors can browse what I own, read my notes, and play 30-second previews. Signed-in visitors can plus-one albums, comment, and suggest CDs. Only I can edit the catalogue. This is a 2026 to 2027 portfolio project.
+
+## How to work with me
+
+- Build one milestone at a time. Stop after each one, tell me how to test it, and wait for my OK.
+- Tell me exactly what to click when something has to be done in the Firebase, Netlify, or GitHub website.
+- Never invent API methods or config. If unsure, check the current official docs and say so.
+- Ask before adding a dependency that is not listed here, or anything that costs money.
+- Never commit `.env.local`. Ask before pushing or deploying.
+- No em dashes in any site copy.
+
+## Status
+
+Done:
+- Firebase project created (Spark plan, no billing).
+
+Confirm with me before starting:
+- [ ] Firestore database created (Standard edition, production mode)
+- [ ] Google sign-in enabled under Authentication
+- [ ] Web app registered and config values copied
+- [ ] GitHub repo and Netlify site created
+- [ ] Final address chosen: new domain or a subdomain of bricoded.com
+
+## Stack
+
+- React + TypeScript + Vite
+- React Router
+- Firebase Firestore and Authentication (Google sign-in), modular SDK
+- Netlify hosting, deployed from GitHub
+- iTunes Search API for artwork and previews
+- Spotify embed as fallback when Apple has no preview
+
+Constraint: stay on free tiers. Do not use Cloud Functions or Cloud Storage. Link to artwork URLs instead of storing images.
+
+## Environment variables
+
+In `.env.local` for local work, and in Netlify's environment variables for the live site:
+
+```
+VITE_FB_API_KEY=
+VITE_FB_AUTH_DOMAIN=
+VITE_FB_PROJECT_ID=
+VITE_FB_APP_ID=
+VITE_OWNER_UID=
+```
+
+These values end up in the browser and are not secrets. Security comes from the Firestore rules. `VITE_OWNER_UID` only controls whether admin screens are shown.
+
+## Data model
+
+`albums/{albumId}`
+- title, artist: string
+- year: number
+- genre: string
+- artworkUrl: string
+- itunesCollectionId: number, optional
+- spotifyAlbumId: string, optional
+- myNotes: string
+- favorite: boolean
+- addedAt: timestamp
+
+`albums/{albumId}/comments/{commentId}`
+- uid, displayName, text: string
+- approved: boolean, always false on create
+- createdAt: timestamp
+
+`albums/{albumId}/plusOnes/{uid}`
+- createdAt: timestamp
+- The document ID is the visitor's UID, so each person gets one plus-one per album.
+
+`suggestions/{id}`
+- uid, displayName, albumTitle, artist, reason: string
+- status: `new`, `listened`, `added`, or `passed`. Always `new` on create.
+- createdAt: timestamp
+
+Get plus-one totals with Firestore's count aggregation. Do not store a counter on the album.
+
+## Firestore rules
+
+Save as `firestore.rules`. Replace `MY_UID` with my UID. This is a starting draft: write emulator tests for it before relying on it.
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner() {
+      return signedIn() && request.auth.uid == 'MY_UID';
+    }
+    function shortText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    match /albums/{albumId} {
+      allow read: if true;
+      allow write: if isOwner();
+
+      match /comments/{commentId} {
+        allow read: if isOwner() || resource.data.approved == true;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'text', 'approved', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.approved == false
+          && request.resource.data.createdAt == request.time
+          && shortText(request.resource.data.displayName, 80)
+          && shortText(request.resource.data.text, 1000);
+        allow update, delete: if isOwner();
+      }
+
+      match /plusOnes/{uid} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /suggestions/{id} {
+      allow read, update, delete: if isOwner();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'albumTitle', 'artist', 'reason', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time
+        && shortText(request.resource.data.displayName, 80)
+        && shortText(request.resource.data.albumTitle, 200)
+        && shortText(request.resource.data.artist, 200)
+        && shortText(request.resource.data.reason, 1000);
+    }
+  }
+}
+```
+
+- Public comment queries must include `where('approved', '==', true)`, or Firestore will reject them.
+- Use `serverTimestamp()` for `createdAt`.
+
+## Music previews
+
+Search when I add an album:
+`https://itunes.apple.com/search?term=ARTIST+ALBUM&entity=album&limit=5`
+
+Get tracks and `previewUrl` for a saved album:
+`https://itunes.apple.com/lookup?id=COLLECTION_ID&entity=song`
+
+Test these from the browser first. Two open risks:
+- Browser cross-origin (CORS) behavior has not been verified.
+- One third-party source says Apple blocks data center IPs, so a serverless proxy may not work.
+
+If neither route works, use the Spotify embed for all albums. Check Apple's current terms and attribution rules before launch. Do not use Spotify's Web API for previews, since new apps lost access to preview links in November 2024.
+
+## Pages
+
+- `/` Collection: album art grid, filter by artist, genre, and favorites
+- `/album/:id` Detail: artwork, my notes, previews, plus-one, comments
+- `/suggest` "What should Bri listen to next?"
+- `/admin` Owner only: add and edit albums, approve comments, review suggestions
+
+Design: responsive, keyboard accessible, with loading, empty, and error states. Ask me about the look before styling.
+
+## Milestones
+
+1. **Preview check:** small test proving Apple search and playback work in a browser.
+2. **Scaffold:** Vite app, routing, Firebase connection, first Netlify deploy.
+3. **Sign-in and rules:** Google sign-in, owner check, rules, emulator tests.
+4. **Admin:** add, edit, and delete albums with Apple search autofill.
+5. **Public site:** collection grid and album page with previews. **The POC is complete here.**
+6. **Plus-ones**
+7. **Comments** with my approval
+8. **Suggestions**
+9. **Launch:** custom domain, accessibility pass, README for the portfolio
+
+Deployment reminders:
+- Add a Netlify single-page app redirect so direct links to album pages work.
+- Add the Netlify address and final domain to Firebase Authentication's authorized domains, or sign-in will fail there.
+
+## Decisions I still need to make
+
+- Should prices and where I bought each CD be recorded? If so, keep them out of `albums`, because every field there is public.
+- Visual style.
+- Final web address.

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriListens preview check</title>
+</head>
+<body>
+<h1>Preview check</h1>
+<form id="form">
+  <label for="term">Artist and album</label>
+  <input id="term" required value="Fleetwood Mac Rumours">
+  <button>Search</button>
+</form>
+<p id="status" role="status"></p>
+<ul id="albums"></ul>
+<h2 id="album-title"></h2>
+<p id="store"></p>
+<ol id="tracks"></ol>
+<p>Previews provided courtesy of iTunes.</p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props = {}) {
+  return Object.assign(document.createElement(tag), props);
+}
+
+async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Apple answered with HTTP ' + response.status);
+  return (await response.json()).results;
+}
+
+function fail(error) {
+  console.error(error);
+  $('status').textContent = 'Request failed: ' + error.message;
+}
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('albums').replaceChildren();
+  $('tracks').replaceChildren();
+  $('store').replaceChildren();
+  $('album-title').textContent = '';
+  $('status').textContent = 'Searching...';
+  try {
+    const params = new URLSearchParams({ term: $('term').value, entity: 'album', limit: '5' });
+    const albums = await getJson('https://itunes.apple.com/search?' + params);
+    $('status').textContent = albums.length ? 'Search worked. Pick an album.' : 'No albums found.';
+    for (const album of albums) {
+      const button = el('button', { type: 'button' });
+      button.append(
+        el('img', { src: album.artworkUrl100, alt: '', width: 100, height: 100 }),
+        ' ' + album.collectionName + ' by ' + album.artistName
+      );
+      button.addEventListener('click', () => showTracks(album));
+      const item = el('li');
+      item.append(button);
+      $('albums').append(item);
+    }
+  } catch (error) {
+    fail(error);
+  }
+});
+
+let latestPick = 0;
+
+async function showTracks(album) {
+  const pick = ++latestPick;
+  $('tracks').replaceChildren();
+  $('album-title').textContent = album.collectionName;
+  $('store').replaceChildren(el('a', { href: album.collectionViewUrl, textContent: 'View this album in Apple\'s store' }));
+  $('status').textContent = 'Loading tracks...';
+  try {
+    const params = new URLSearchParams({ id: album.collectionId, entity: 'song' });
+    const results = await getJson('https://itunes.apple.com/lookup?' + params);
+    if (pick !== latestPick) return;
+    const songs = results.filter((r) => r.wrapperType === 'track');
+    const playable = songs.filter((s) => s.previewUrl);
+    $('status').textContent = 'Lookup worked: ' + playable.length + ' of ' + songs.length + ' tracks have a preview.';
+    for (const song of songs) {
+      const item = el('li', { textContent: song.trackName });
+      if (song.previewUrl) {
+        const audio = el('audio', { controls: true, preload: 'none', src: song.previewUrl });
+        audio.setAttribute('aria-label', 'Preview of ' + song.trackName);
+        audio.addEventListener('play', () => {
+          for (const other of document.querySelectorAll('audio')) {
+            if (other !== audio) other.pause();
+          }
+        });
+        item.append(el('br'), audio);
+      } else {
+        item.append(' (no preview)');
+      }
+      $('tracks').append(item);
+    }
+  } catch (error) {
+    if (pick === latestPick) fail(error);
+  }
+}
+</script>
+</body>
+</html>
