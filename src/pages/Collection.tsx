@@ -1,32 +1,43 @@
-import { collection, getDocsFromServer, limit, query } from 'firebase/firestore'
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
+import { listAlbums, type Album } from '../albums.ts'
 import { db } from '../firebase.ts'
 
-// Temporary connection check. The real album grid arrives in Milestone 5.
-export default function Collection() {
-  const [status, setStatus] = useState(
-    db ? 'Checking the database...' : 'Firebase is not configured.',
-  )
 
+
+export default function Collection() {
+  const [albums, setAlbums] = useState<Album[] | null>(null)
+  const [error, setError] = useState('')
   useEffect(() => {
-    if (!db) return
-    getDocsFromServer(query(collection(db, 'albums'), limit(1)))
-      .then((snapshot) =>
-        setStatus(snapshot.empty ? 'Connected. No albums yet.' : 'Connected.'),
-      )
-      .catch((error: { code?: string }) => {
-        setStatus(
-          error.code === 'permission-denied'
-            ? 'Connected. The database rules do not allow reading yet.'
-            : `Could not reach the database (${error.code ?? 'unknown error'}).`,
-        )
-      })
+    const fetchAlbums = async () => {
+      if (!db) {
+        setError("Could not connect to database")
+        return
+      }
+      try {
+        const albumsList = await listAlbums(db)
+        setAlbums(albumsList)
+      } catch {
+        setError("Failed to fetch albums")
+      }
+    }
+
+    fetchAlbums()
   }, [])
 
   return (
     <>
-      <h1>BriListens</h1>
-      <p role="status">{status}</p>
+      <h1> BriListens</h1>
+      {error && <p role="alert">{error}</p>}
+      {albums === null && !error &&<p>Loading albums...</p>}
+      {albums?.length === 0 && <p> No albums yet.</p>}
+
+      <ul>
+        {albums?.map((album) => (
+          <li key={album.id}>
+            {album.title} by {album.artist}
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
