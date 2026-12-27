@@ -1,10 +1,37 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { getAlbum, type Album as AlbumData } from '../albums.ts'
+import { albumType, getAlbum, type Album as AlbumData } from '../albums.ts'
 import CrownRating from '../components/CrownRating.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
 import TrackList from '../components/TrackList.tsx'
 import { db } from '../firebase.ts'
+import styles from './Album.module.css'
+
+function longDate(date: string) {
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+function inTheCase(album: AlbumData) {
+  const parts = [album.discCount ? `${album.discCount} CDs` : '1 CD']
+  if (album.hasDvd) parts.push('DVD')
+  if (album.hasComputerExtras) parts.push('CD-ROM extras')
+  return parts.join(' + ')
+}
+
+// "Standard" becomes "Standard edition". "Special Edition" stays as it is.
+function editionName(edition: string) {
+  return /edition|version/i.test(edition) ? edition : `${edition} edition`
+}
+
+const lyrics = {
+  clean: 'Clean version',
+  explicit: 'Explicit version',
+}
 
 export default function Album() {
   const { id } = useParams()
@@ -35,28 +62,48 @@ export default function Album() {
       {album === undefined && !error && <LoadingCD message="Loading album..." />}
       {album === null && <p>We couldn't find that CD in Bri's collection.</p>}
       {album && (
-        <>
-          {album.artworkUrl && (
-            <img src={album.artworkUrl.replace('100x100bb', '600x600bb')} alt="" width={300} height={300} />
-          )}
-          <h1>{album.title}</h1>
-          <p>{album.artist}</p>
-          <p>
-            {album.year} · {album.genre}
-          </p>
-          {album.edition && <p>{album.edition}</p>}
-          {album.myRating && <p>Bri's rating: <CrownRating rating={album.myRating} /></p>}
-          {album.myNotes && (
-            <section>
-              <h2>Bri's notes</h2>
-              <p>{album.myNotes}</p>
-            </section>
-          )}
+        <div className={styles.page}>
+          <div className={album.artworkUrl ? styles.top : undefined}>
+            {album.artworkUrl && (
+              <div className={styles.case}>
+                <img src={album.artworkUrl.replace('100x100bb', '600x600bb')} alt="" width={300} height={300} />
+              </div>
+            )}
+            <div>
+              <h1 className={styles.title}>{album.title}</h1>
+              <p className={styles.artist}>{album.artist}</p>
+              <h2 className={styles.groupTitle}>About the album</h2>
+              <ul className={styles.tags}>
+                {albumType(album) && <li>{albumType(album)}</li>}
+                <li>{album.releaseDate ? longDate(album.releaseDate) : album.year}</li>
+                {album.label && <li>{album.label}</li>}
+                <li>{album.genre}</li>
+              </ul>
+              <h2 className={styles.groupTitle}>In Bri's collection</h2>
+              <ul className={`${styles.tags} ${styles.owned}`}>
+                <li>{album.edition ? editionName(album.edition) : 'Edition not filled in'}</li>
+                <li>{inTheCase(album)}</li>
+                {album.explicitness !== 'na' && <li>{lyrics[album.explicitness]}</li>}
+              </ul>
+              <p className={styles.rating}>
+                Bri's rating: {album.myRating ? <CrownRating rating={album.myRating} /> : 'Not rated yet'}
+              </p>
+              {album.myNotes && (
+                <section className={styles.notes}>
+                  <h2>Bri's notes</h2>
+                  <p>{album.myNotes}</p>
+                </section>
+              )}
+            </div>
+          </div>
           {album.itunesCollectionId && (
-            <TrackList collectionId={album.itunesCollectionId} explicitness={album.explicitness} />
+            <TrackList
+              collectionId={album.itunesCollectionId}
+              explicitness={album.explicitness}
+              artworkUrl={album.artworkUrl}
+            />
           )}
-
-        </>
+        </div>
       )}
     </>
   )

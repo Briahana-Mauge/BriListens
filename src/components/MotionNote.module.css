@@ -1,0 +1,27 @@
+.note {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  box-sizing: border-box;
+  margin-top: 32px;
+  padding: 12px 16px;
+  font-size: 15px;
+  background: #eff885;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.note svg {
+  flex: none;
+}
+
+.note p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    display: flex;
+  }
+}

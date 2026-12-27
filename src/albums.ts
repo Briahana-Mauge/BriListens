@@ -35,6 +35,9 @@ export interface AlbumInput {
   discCount?: number
   hasDvd?: boolean
   hasComputerExtras?: boolean
+  // Which of the artist's albums this is: 1 is the debut. Compilations have no number.
+  albumNumber?: number
+  isCompilation?: boolean
 }
 
 export interface Album extends AlbumInput {
@@ -50,7 +53,24 @@ const optional = [
   'discCount',
   'hasDvd',
   'hasComputerExtras',
+  'albumNumber',
+  'isCompilation',
 ] as const
+
+// 1 is "Debut", 2 is "Sophomore", 3 is "3rd", and so on.
+export function albumNumberName(number: number) {
+  if (number === 1) return 'Debut'
+  if (number === 2) return 'Sophomore'
+  const endings: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
+  return number + endings[new Intl.PluralRules('en', { type: 'ordinal' }).select(number)]
+}
+
+// What the album type filter calls this CD, or undefined if I have not said.
+export function albumType(album: Album) {
+  if (album.isCompilation) return 'Compilation'
+  if (album.albumNumber) return albumNumberName(album.albumNumber)
+  if (album.filterArtists && album.filterArtists.length > 1) return 'Joint album'
+}
 
 export async function listAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))

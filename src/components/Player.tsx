@@ -8,10 +8,14 @@ function clock(seconds: number) {
 interface Props {
   title?: string
   src?: string
+  // Album cover for the disc label.
+  cover?: string
   onEnded: () => void
+  // Clicking the disc plays a random song.
+  onShuffle: () => void
 }
 
-export default function Player({ title, src, onEnded }: Props) {
+export default function Player({ title, src, cover, onEnded, onShuffle }: Props) {
   const audio = useRef<HTMLAudioElement>(null)
   const [paused, setPaused] = useState(true)
   const [time, setTime] = useState(0)
@@ -48,7 +52,15 @@ export default function Player({ title, src, onEnded }: Props) {
         />
       )}
 
-      <span className={isPlaying ? `${styles.disc} ${styles.spinning}` : styles.disc} />
+      <button
+        type="button"
+        className={isPlaying ? `${styles.disc} ${styles.spinning}` : styles.disc}
+        aria-label="Play a random song"
+        title="Play a random song"
+        onClick={onShuffle}
+      >
+        {cover && <img src={cover} alt="" />}
+      </button>
 
       <button
         type="button"
@@ -63,8 +75,12 @@ export default function Player({ title, src, onEnded }: Props) {
       </button>
 
       <div className={styles.song}>
-        <span className={styles.title} role="status">
-          {failed ? 'This preview could not play.' : (title ?? 'Pick a song to hear 30 seconds of it')}
+        <span className={title ? styles.title : styles.hint} role="status">
+          {failed ? 'This preview could not play.' : (title ?? (
+            <>
+              <span>Pick a song to preview</span> <span>or tap the disc to shuffle</span>
+            </>
+          ))}
         </span>
         <input
           type="range"

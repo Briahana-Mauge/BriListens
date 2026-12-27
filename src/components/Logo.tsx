@@ -1,4 +1,4 @@
-import crown from '../assets/crown_black.png'
+import crown from '../assets/crown_yellow.png'
 import styles from './Logo.module.css'
 
 export default function Logo() {

@@ -1,0 +1,35 @@
+.story {
+  max-width: 720px;
+  box-sizing: border-box;
+  margin: 32px 0;
+  padding: clamp(20px, 5vw, 40px);
+  font-size: 18px;
+  line-height: 1.6;
+  background: rgb(255 255 255 / 55%);
+  border-radius: 20px;
+  box-shadow: inset 0 1px #fff, 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.story h1 {
+  margin: 0;
+  font-family: Michroma, sans-serif;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.button {
+  display: inline-block;
+  padding: 10px 22px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--blue);
+  border-radius: 99px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 30%), inset 0 1px rgb(255 255 255 / 60%);
+}

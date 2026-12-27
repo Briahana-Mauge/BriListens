@@ -2,11 +2,12 @@
   position: relative;
   display: inline-block;
   font-family: Michroma, sans-serif;
-  font-size: 40px;
+  font-size: clamp(26px, 4vw, 34px);
   font-weight: 400;
 }
 
 .crown {
+  filter: var(--crown-outline);
   position: absolute;
   left: -0.40em;
   top: -0.08em;

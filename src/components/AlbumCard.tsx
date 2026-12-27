@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Album } from '../albums.ts'
 import styles from './AlbumCard.module.css'
@@ -6,6 +6,21 @@ import styles from './AlbumCard.module.css'
 export default function AlbumCard({ album }: { album: Album }) {
     const navigate = useNavigate()
     const [opening, setOpening] = useState(false)
+    const card = useRef<HTMLAnchorElement>(null)
+    const [peeking, setPeeking] = useState(false)
+
+    // Phones have no hover, so the disc peeks out while its CD is near the middle of the screen.
+    // The area sits a little low so the last CD on the page can reach it.
+    useEffect(() => {
+        const canPeek = window.matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)').matches
+        if (!card.current || !canPeek) return
+        const observer = new IntersectionObserver(
+            (entries) => setPeeking(entries[entries.length - 1].intersectionRatio >= 0.6),
+            { rootMargin: '-35% 0px -15% 0px', threshold: 0.6 },
+        )
+        observer.observe(card.current)
+        return () => observer.disconnect()
+    }, [])
 
     function openAlbum(event: MouseEvent) {
         // New tabs and people who turned off motion get the ordinary link.
@@ -21,7 +36,8 @@ export default function AlbumCard({ album }: { album: Album }) {
     return (
         <Link
             to={`/album/${album.id}`}
-            className={opening ? `${styles.card} ${styles.opening}` : styles.card}
+            ref={card}
+            className={[styles.card, peeking && styles.peeking, opening && styles.opening].filter(Boolean).join(' ')}
             onClick={openAlbum}
         >
             {album.artworkUrl && (

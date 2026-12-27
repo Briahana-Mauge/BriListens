@@ -24,6 +24,10 @@
   transform: rotate(45deg);
 }
 
+.solid img {
+  filter: var(--crown-outline);
+}
+
 .faded {
   opacity: 0.2;
 }

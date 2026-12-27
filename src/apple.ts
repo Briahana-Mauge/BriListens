@@ -31,6 +31,8 @@ export interface AppleTrack {
   // explicit, cleaned, or notExplicit
   trackExplicitness: string
   previewUrl?: string
+  // The album's page on Apple Music.
+  collectionViewUrl?: string
 }
 
 export async function getTracks(albumId: number): Promise<AppleTrack[]>{

@@ -1,3 +1,5 @@
+import styles from './FilterSelect.module.css'
+
 interface Props {
   label: string
   allLabel: string
@@ -8,15 +10,20 @@ interface Props {
 
 export default function FilterSelect({ label, allLabel, value, options, onChange }: Props) {
   return (
-    <div>
-        <label>
-          {label}: {' '}
-          <select value={value} onChange={(event) => onChange(event.target.value)}>
-            <option value="">{allLabel}</option>{options.map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
-        </label >
-      </div>
+    <label className={styles.filter}>
+      {label}
+      <select
+        className={value ? styles.active : undefined}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">{allLabel}</option>
+        {options.map((item) => (
+          <option key={item} value={item}>
+            {item}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

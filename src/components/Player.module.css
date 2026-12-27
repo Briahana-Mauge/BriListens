@@ -1,12 +1,8 @@
 .player {
-  position: sticky;
-  top: 16px;
-  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
-  max-width: 760px;
   box-sizing: border-box;
   padding: 12px 20px;
   color: white;
@@ -17,14 +13,43 @@
 
 .player input {
   margin: 0;
-  accent-color: #ff5fb0;
+  accent-color: #7fa6ff;
 }
 
 .disc {
-  width: 48px;
+  position: relative;
+  width: 64px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--disc);
+}
+
+.disc:hover {
+  box-shadow: 0 0 12px rgb(255 255 255 / 70%);
+}
+
+/* The cover is printed on the disc like a label, leaving a rainbow rim. */
+.disc img {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* The hole in the middle. */
+.disc::after {
+  content: '';
+  position: absolute;
+  inset: 42%;
+  box-sizing: border-box;
+  background: #1b2333;
+  border: 2px solid #dfe6ee;
+  border-radius: 50%;
 }
 
 .spinning {
@@ -44,7 +69,7 @@
   height: 44px;
   padding: 0;
   color: white;
-  background: linear-gradient(#ff8cc6, #e0197f 50%, #b80a62 51%, #ea4a9d);
+  background: var(--blue);
   border: 0;
   border-radius: 50%;
   box-shadow: inset 0 1px rgb(255 255 255 / 70%);
@@ -56,6 +81,7 @@
   cursor: default;
 }
 
+.disc:focus-visible,
 .play:focus-visible,
 .player input:focus-visible {
   outline: 3px solid #d5f54e;
@@ -76,6 +102,15 @@
   white-space: nowrap;
 }
 
+.hint {
+  font-weight: 600;
+}
+
+/* Each half stays whole, so a small player breaks between them. */
+.hint span {
+  display: inline-block;
+}
+
 .time {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -83,6 +118,7 @@
 
 .volume {
   display: flex;
+  margin-left: auto;
   align-items: center;
   gap: 8px;
 }
@@ -94,5 +130,43 @@
 @media (prefers-reduced-motion: reduce) {
   .spinning {
     animation: none;
+  }
+}
+
+/* On phones: two short rows, and no volume slider, since phones have buttons for that. */
+@media (max-width: 600px) {
+  .player {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+
+  .disc {
+    width: 52px;
+  }
+
+  /* Lets the title and seek bar sit in the player's own rows. */
+  .song {
+    display: contents;
+  }
+
+  .title,
+  .hint {
+    grid-column: 3 / -1;
+  }
+
+  .hint {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .song input {
+    grid-column: 1 / 4;
+    width: 100%;
+  }
+
+  .volume {
+    display: none;
   }
 }
