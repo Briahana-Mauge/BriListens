@@ -21,6 +21,7 @@ function toFields(album?: Album) {
     myRating: album?.myRating ? String(album.myRating) : '',
     itunesCollectionId: album?.itunesCollectionId,
     spotifyAlbumId: album?.spotifyAlbumId ?? '',
+    upc: album?.upc ?? '',
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
@@ -73,6 +74,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
         spotifyAlbumId: fields.spotifyAlbumId.trim() || undefined,
+        upc: fields.upc.replace(/\D/g, '') || undefined,
         discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
         albumNumber: fields.albumNumber && !fields.isCompilation ? Number(fields.albumNumber) : undefined,
       })
@@ -82,7 +84,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
     }
   }
 
-  const text = (key: 'title' | 'artist' | 'edition' | 'label' | 'genre' | 'spotifyAlbumId', label: string, required = false) => (
+  const text = (key: 'title' | 'artist' | 'edition' | 'label' | 'genre' | 'spotifyAlbumId' | 'upc', label: string, required = false) => (
     <p>
       <label>
         {label}
@@ -185,6 +187,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
           </label>
         </p>
         {text('label', 'Label (optional)')}
+        {text('upc', 'UPC, all the digits under the barcode (optional)')}
         {text('genre', 'Genre', true)}
         <p>
           <label>

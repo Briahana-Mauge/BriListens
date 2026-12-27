@@ -31,6 +31,8 @@ export interface AlbumInput {
   releaseDate?: string
   itunesCollectionId?: number
   spotifyAlbumId?: string
+  // The number under the barcode, digits only. Text, because many start with 0.
+  upc?: string
   // Left out for an ordinary single CD.
   discCount?: number
   hasDvd?: boolean
@@ -50,6 +52,7 @@ const optional = [
   'releaseDate',
   'itunesCollectionId',
   'spotifyAlbumId',
+  'upc',
   'discCount',
   'hasDvd',
   'hasComputerExtras',
