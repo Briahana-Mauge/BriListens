@@ -79,6 +79,10 @@ export default function Collection() {
   return (
     <>
       <h1><Logo /></h1>
+      <p className={styles.intro}>
+        Take a look through my ever-growing collection and play a few previews. You just might find your next favorite
+        song, album, or artist!
+      </p>
       {error && <p role="alert">{error}</p>}
       {albums === null && !error && <p>Loading albums...</p>}
       {albums?.length === 0 && <p> No albums yet.</p>}

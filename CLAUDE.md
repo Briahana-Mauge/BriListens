@@ -183,6 +183,7 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 ## Pages
 
 - `/` Collection: album art grid, filter by artist, genre, year, album type (debut, sophomore, joint album, compilation), and favorites, sort by artist or release date
+- `/about` My story and why I made the site. The main page has only the short "Take a look" paragraph.
 - `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, previews, plus-one, comments
 - `/stats` Fun facts about the collection
 - `/suggest` "What should Bri listen to next?"
