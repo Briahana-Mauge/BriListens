@@ -76,3 +76,22 @@
     padding: 14px;
   }
 }
+.search {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.search input {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  background: white;
+  border: 1px solid #8793a5;
+  border-radius: 99px;
+}

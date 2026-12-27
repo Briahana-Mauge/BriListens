@@ -15,6 +15,15 @@ function artistNames(album: Album) {
 function dateOf(album: Album) {
   return album.releaseDate ?? String(album.year)
 }
+function matchesSearch(album: Album, search: string) {
+  // Six or more digits also searches the UPC, ignoring spaces and leading zeros.
+  const digits = search.replace(/[\s-]/g, '')
+  if (/^\d{6,}$/.test(digits) && album.upc?.includes(digits.replace(/^0+/, ''))) return true
+  return `${album.title} ${album.artist}`.toLowerCase().includes(search.trim().toLowerCase())
+}
+function compareNames(a: string, b: string) {
+  return a.localeCompare(b, undefined, { numeric: true })
+}
 
 
 export default function Collection() {
@@ -26,6 +35,7 @@ export default function Collection() {
   const [artist, setArtist] = useState('')
   const [type, setType] = useState('')
   const [sortBy, setSortBy] = useState('')
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     const fetchAlbums = async () => {
@@ -48,7 +58,6 @@ export default function Collection() {
   const years = [...new Set(albums?.map((album) => album.year))].sort()
   const artists = [...new Set(albums?.flatMap((album) => artistNames(album)))].sort()
 
-
   // Debut first, then Sophomore, 3rd, and so on, with Joint album and Compilation last.
   const usedTypes = new Set(albums?.map(albumType))
   const highestNumber = Math.max(0, ...(albums?.map((album) => album.albumNumber ?? 0) ?? []))
@@ -63,18 +72,23 @@ export default function Collection() {
     (genre === '' || album.genre === genre) &&
     (year === '' || String(album.year) === year) &&
     (artist === '' || artistNames(album).includes(artist)) &&
-    (type === '' || albumType(album) === type)
+    (type === '' || albumType(album) === type) &&
+    matchesSearch(album, search)
   ).sort((a, b) => {
-    if (sortBy === 'Newest first') return dateOf(b).localeCompare(dateOf(a))
-    if (sortBy === 'Oldest first') return dateOf(a).localeCompare(dateOf(b))
+    if (sortBy === 'Newest release') return dateOf(b).localeCompare(dateOf(a))
+    if (sortBy === 'Oldest release') return dateOf(a).localeCompare(dateOf(b))
+    if (sortBy === 'Title A to Z') return compareNames(a.title, b.title)
+    if (sortBy === 'Title Z to A') return compareNames(b.title, a.title)
+    if (sortBy === 'Artist Z to A') return compareNames(b.artist, a.artist)
     return 0
-    })
-    function clearFilters() {
-      setFavoritesOnly(false)
-      setGenre('')
-      setYear('')
-      setArtist('')
-      setType('')
+  })
+  function clearFilters() {
+    setFavoritesOnly(false)
+    setGenre('')
+    setYear('')
+    setArtist('')
+    setType('')
+    setSearch('')
   }
   return (
     <>
@@ -84,6 +98,14 @@ export default function Collection() {
         song, album, or artist!
       </p>
       <section className={styles.filters} aria-label="Filters">
+        <label className={styles.search}>
+          Search by title, artist, or UPC
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
         <label className={favoritesOnly ? `${styles.favorites} ${styles.on}` : styles.favorites}>
           <input
             type="checkbox"
@@ -93,44 +115,44 @@ export default function Collection() {
           View Bri's Favorite Albums
         </label>
 
-      <FilterSelect
-        label="Genre"
-        allLabel="All genres"
-        value={genre}
-        options={genres}
-        onChange={setGenre}
-      />
-      <FilterSelect
-        label="Year"
-        allLabel="All years"
-        value={year}
-        options={years}
-        onChange={setYear}
-      />
-      <FilterSelect
-        label="Artist"
-        allLabel="All artists"
-        value={artist}
-        options={artists}
-        onChange={setArtist}
-      />
-      <FilterSelect
-        label="Album type"
-        allLabel="All types"
-        value={type}
-        options={types}
-        onChange={setType}
-      />
-      <FilterSelect
-        label="Sort by"
-        allLabel="Artist"
-        value={sortBy}
-        options={['Newest first', 'Oldest first']}
-        onChange={setSortBy}
-      />
-      <button type="button" className={buttons.silver} onClick={clearFilters}>
-        Clear filters
-      </button>
+        <FilterSelect
+          label="Genre"
+          allLabel="All genres"
+          value={genre}
+          options={genres}
+          onChange={setGenre}
+        />
+        <FilterSelect
+          label="Year"
+          allLabel="All years"
+          value={year}
+          options={years}
+          onChange={setYear}
+        />
+        <FilterSelect
+          label="Artist"
+          allLabel="All artists"
+          value={artist}
+          options={artists}
+          onChange={setArtist}
+        />
+        <FilterSelect
+          label="Album type"
+          allLabel="All types"
+          value={type}
+          options={types}
+          onChange={setType}
+        />
+        <FilterSelect
+          label="Sort by"
+          allLabel="Artist A to Z"
+          value={sortBy}
+          options={['Artist Z to A', 'Title A to Z', 'Title Z to A', 'Newest release', 'Oldest release']}
+          onChange={setSortBy}
+        />
+        <button type="button" className={buttons.silver} onClick={clearFilters}>
+          Clear filters
+        </button>
       </section>
 
       {error && <p role="alert">{error}</p>}

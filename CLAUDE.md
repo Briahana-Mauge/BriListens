@@ -62,8 +62,12 @@ These values end up in the browser and are not secrets. Security comes from the 
 - artworkUrl: string
 - itunesCollectionId: number, optional
 - spotifyAlbumId: string, optional
+- upc: string, optional. Digits under the barcode, as text because many start with 0. Searchable, not displayed yet. Apple can look albums up by it: `https://itunes.apple.com/lookup?upc=UPC` (tested 2026-12-27).
 - hiddenTrackIds: number[], optional. Apple track IDs that are not on my CD.
-- extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have.
+- explicitTrackIds: number[], optional. All the explicit songs, saved only when Apple's own labels are wrong. An empty list means none are explicit.
+- trackNumbers: map of Apple track ID to number, optional. Only songs whose spot on my CD differs from Apple's. The other songs fill in around them. With one music CD (`discCount` unset), all songs are numbered together even when Apple splits them into discs.
+- discStarts: number[], optional. Apple track IDs of the first song on disc 2, disc 3, and so on. Only for CDs where Apple lists several discs as one, such as Heartbreak on a Full Moon.
+- extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have. A line like `16. Rock With You` puts it at track 16; without a number it goes last.
 - discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
 - hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.
 - hasComputerExtras: boolean, optional. Saved only when a CD doubles as a CD-ROM.
@@ -164,7 +168,7 @@ service cloud.firestore {
 Search when I add an album:
 `https://itunes.apple.com/search?term=ARTIST+ALBUM&entity=album&limit=5`
 
-Apple's album search returns no explicit albums, even with `explicit=Yes` (tested 2026-12-27). For those, paste an Apple Music album link into the Admin search box, which looks the album up by ID.
+Apple's album search returns no explicit albums, even with `explicit=Yes` (tested 2026-12-27). The Admin search also checks Apple's song search and the artist's album list, which do include them. It accepts a UPC or an Apple Music album link too.
 
 Get tracks and `previewUrl` for a saved album:
 `https://itunes.apple.com/lookup?id=COLLECTION_ID&entity=song`

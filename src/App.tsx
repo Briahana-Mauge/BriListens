@@ -1,4 +1,4 @@
-import { Link, NavLink, Route, Routes } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import styles from './App.module.css'
 import { useAuth } from './auth.ts'
 import AccountControls from './components/AccountControls.tsx'
@@ -12,7 +12,8 @@ import NotFound from './pages/NotFound.tsx'
 import Suggest from './pages/Suggest.tsx'
 
 export default function App() {
-  const { isOwner } = useAuth()
+  const { user, isOwner } = useAuth()
+  const { pathname } = useLocation()
 
   return (
     <>
@@ -28,7 +29,8 @@ export default function App() {
           <NavLink to="/suggest">Suggest</NavLink>
           {isOwner && <NavLink to="/admin">Admin</NavLink>}
         </nav>
-        <AccountControls />
+        {/* Visitors have nothing to sign in for yet, so I sign in from /admin. */}
+        {(user || pathname === '/admin') && <AccountControls />}
       </header>
       <main>
         <Routes>

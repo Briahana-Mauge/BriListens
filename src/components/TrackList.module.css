@@ -32,6 +32,14 @@
   background: rgb(255 255 255 / 60%);
 }
 
+/* A heading across both columns, for albums with more than one CD. */
+.songs .disc {
+  min-height: 40px;
+  font-weight: 700;
+  background: none;
+  column-span: all;
+}
+
 .songs .current {
   font-weight: 600;
   background: #fff;
@@ -48,21 +56,10 @@
   min-width: 0;
 }
 
-.lastWord {
-  white-space: nowrap;
-}
-
-.explicit {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 5px;
-  color: white;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 17px;
-  vertical-align: 1px;
-  background: #4a5568;
-  border-radius: 3px;
+.noPreview {
+  font-size: 14px;
+  opacity: 0.75;
+  text-align: right;
 }
 
 .play {
@@ -106,6 +103,14 @@
 }
 
 @media (max-width: 760px) {
+  /* Wraps onto two short lines, leaving more room for the title. */
+  .noPreview {
+    flex: none;
+    width: 82px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
   .songs {
     columns: 1;
   }

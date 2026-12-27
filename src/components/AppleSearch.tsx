@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { searchAlbums, type AppleAlbum } from '../apple.ts'
+import styles from './AppleSearch.module.css'
 
 export default function AppleSearch({ onPick }: { onPick: (album: AppleAlbum) => void }) {
   const [term, setTerm] = useState('')
@@ -23,26 +24,35 @@ export default function AppleSearch({ onPick }: { onPick: (album: AppleAlbum) =>
     <>
       <form onSubmit={search}>
         <label>
-          Search Apple by artist and album, or paste an Apple Music album link <input required value={term} onChange={(e) => setTerm(e.target.value)} />
+          Search Apple by artist and album <input required value={term} onChange={(e) => setTerm(e.target.value)} />
         </label>{' '}
         <button>Search</button>
       </form>
-      <p>Apple's search leaves out explicit albums. For those, paste the link from music.apple.com.</p>
+      <p>Include the artist's name to find explicit versions. A UPC or an Apple Music album link works here too.</p>
       <p role="status">{status}</p>
-      <ul>
+      <ul className={styles.results}>
         {results.map((album) => (
           <li key={album.collectionId}>
             <button
               type="button"
+              className={styles.result}
               onClick={() => {
                 onPick(album)
                 setResults([])
                 setStatus(`Filled in from ${album.collectionName}. Check it against your CD.`)
               }}
             >
-              {album.artworkUrl100 && <img src={album.artworkUrl100} alt="" width={50} height={50} />}{' '}
-              {album.collectionName} by {album.artistName}
-              {album.releaseDate && ` (${album.releaseDate.slice(0, 4)})`}
+              {album.artworkUrl100 && <img src={album.artworkUrl100} alt="" width={56} height={56} />}
+              <span className={styles.name}>
+                {album.collectionName}
+                <small>
+                  {album.artistName}
+                  {album.releaseDate && `, ${album.releaseDate.slice(0, 4)}`}
+                  {album.trackCount && `, ${album.trackCount} ${album.trackCount === 1 ? 'song' : 'songs'}`}
+                </small>
+              </span>
+              {album.collectionExplicitness === 'explicit' && <span className={styles.explicit}>Explicit</span>}
+              {album.collectionExplicitness === 'cleaned' && <span className={styles.clean}>Clean</span>}
             </button>
           </li>
         ))}
