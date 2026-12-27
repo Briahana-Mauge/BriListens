@@ -1,0 +1,14 @@
+.logo {
+  position: relative;
+  display: inline-block;
+  font-family: Michroma, sans-serif;
+  font-size: 40px;
+  font-weight: 400;
+}
+
+.crown {
+  position: absolute;
+  left: -0.40em;
+  top: -0.08em;
+  width: 0.90em;
+}

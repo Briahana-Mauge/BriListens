@@ -8,6 +8,7 @@ function toFields(album?: Album) {
   return {
     title: album?.title ?? '',
     artist: album?.artist ?? '',
+    filterArtists: album?.filterArtists?.join('\n') ?? '',
     edition: album?.edition ?? '',
     label: album?.label ?? '',
     explicitness: album?.explicitness ?? ('' as Explicitness | ''),
@@ -57,6 +58,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!fields.explicitness) return
+    const filterArtists = fields.filterArtists.split('\n').map((name) => name.trim()).filter(Boolean)
     setSaving(true)
     setError('')
     try {
@@ -64,6 +66,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         ...fields,
         title: fields.title.trim(),
         artist: fields.artist.trim(),
+        filterArtists: filterArtists.length ? filterArtists : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
@@ -92,6 +95,13 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       <form onSubmit={submit}>
         {text('title', 'Title', true)}
         {text('artist', 'Artist', true)}
+        <p>
+          <label>
+            Filter under these artists (one per line, only for CDs by more than one artist)
+            <br />
+            <textarea rows={3} cols={40} value={fields.filterArtists} onChange={(e) => set('filterArtists', e.target.value)} />
+          </label>
+        </p>
         {text('edition', 'Edition (optional)')}
         <fieldset>
           <legend>What's in the case</legend>
@@ -157,9 +167,9 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
             <br />
             <select value={fields.myRating} onChange={(e) => set('myRating', e.target.value)}>
               <option value="">Not rated</option>
-              {[1, 2, 3, 4, 5].map((stars) => (
-                <option key={stars} value={stars}>
-                  {stars} {stars === 1 ? 'star' : 'stars'}
+              {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((crowns) => (
+                <option key={crowns} value={crowns}>
+                  {crowns} {crowns === 1 ? 'crown' : 'crowns'}
                 </option>
               ))}
             </select>

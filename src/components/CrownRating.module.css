@@ -1,0 +1,29 @@
+.crowns {
+  display: inline-flex;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.spot {
+  position: relative;
+  width: 32px;
+  height: 18px;
+}
+
+.solid {
+  position: absolute;
+  inset: 0;
+}
+
+/* The picture is tilted. Standing it upright makes its two halves equal. */
+.spot img {
+  position: absolute;
+  left: 1px;
+  top: -8px;
+  width: 30px;
+  transform: rotate(45deg);
+}
+
+.faded {
+  opacity: 0.2;
+}

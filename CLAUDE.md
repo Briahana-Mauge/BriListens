@@ -52,9 +52,10 @@ These values end up in the browser and are not secrets. Security comes from the 
 
 `albums/{albumId}`
 - title, artist: string
+- filterArtists: string[], optional. Separate names for a CD by more than one artist, such as Chris Brown and Tyga. The artist filter and artist stats use these, or `artist` when there are none.
 - edition, label: string
 - explicitness: `explicit`, `clean`, or `na` (not applicable), set from my physical copy
-- myRating: number, whole 1 to 5, optional
+- myRating: number, 1 to 5 in half steps, optional
 - year: number
 - releaseDate: string, optional. Full date as `YYYY-MM-DD`. Filled in from Apple, then checked against Wikipedia.
 - genre: string
@@ -160,6 +161,8 @@ service cloud.firestore {
 Search when I add an album:
 `https://itunes.apple.com/search?term=ARTIST+ALBUM&entity=album&limit=5`
 
+Apple's album search returns no explicit albums, even with `explicit=Yes` (tested 2026-12-27). For those, paste an Apple Music album link into the Admin search box, which looks the album up by ID.
+
 Get tracks and `previewUrl` for a saved album:
 `https://itunes.apple.com/lookup?id=COLLECTION_ID&entity=song`
 
@@ -182,7 +185,7 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only: add and edit albums, approve comments, review suggestions
 
-Design: responsive, keyboard accessible, with loading, empty, and error states. Ask me about the look before styling.
+Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy pink and lime buttons, wide futuristic lettering, my crown in the logo, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as crowns out of 5 instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockup: https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g
 
 ## Milestones
 
@@ -208,5 +211,4 @@ Deployment reminders:
 ## Decisions I still need to make
 
 - Money (prices paid, collection value) is set aside for now. If it returns, keep it out of `albums`, because every field there is public.
-- Visual style.
 - Final web address.
