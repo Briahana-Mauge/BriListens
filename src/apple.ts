@@ -92,3 +92,18 @@ export async function getTracks(albumId: number): Promise<AppleTrack[]>{
   const results:(AppleTrack & { wrapperType?: string })[] = (await response.json()).results
   return results.filter((result) => result.wrapperType === 'track')
 }
+
+// Reads the song ID from a song's Apple Music link, which ends in ?i=303095580 or /song/name/303095580
+export function songIdFromLink(link: string) {
+  if (!/^https?:\/\/(?:music|itunes)\.apple\.com\//.test(link)) return undefined
+  const id = link.match(/[?&]i=(\d+)/)?.[1] ?? link.match(/\/song\/(?:[^/?]+\/)?(\d+)/)?.[1]
+  return id ? Number(id) : undefined
+}
+
+// Songs from any album, by their own IDs.
+export async function getSongs(ids: number[]): Promise<AppleTrack[]> {
+  const response = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(',')}`)
+  if (!response.ok) throw new Error(`Apple answered with HTTP ${response.status}`)
+  const results: (AppleTrack & { wrapperType?: string })[] = (await response.json()).results
+  return results.filter((result) => result.wrapperType === 'track')
+}

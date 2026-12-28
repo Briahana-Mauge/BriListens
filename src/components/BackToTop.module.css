@@ -1,0 +1,26 @@
+.up {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: white;
+  background: var(--blue);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 45%), inset 0 1px rgb(255 255 255 / 65%);
+  cursor: pointer;
+}
+
+.up:hover {
+  filter: brightness(1.1);
+}
+
+.up:focus-visible {
+  outline: 3px solid #141a26;
+  outline-offset: 2px;
+}

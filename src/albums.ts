@@ -10,6 +10,7 @@ import {
   updateDoc,
   type Firestore,
 } from 'firebase/firestore'
+import { compareArtists } from './artists.ts'
 
 export type Explicitness = 'explicit' | 'clean' | 'na'
 
@@ -21,12 +22,15 @@ export interface AlbumInput {
   label: string
   explicitness: Explicitness
   year: number
+  // Commas separate several genres, like the labels.
   genre: string
   artworkUrl: string
   myNotes: string
   favorite: boolean
   // Separate names for a CD by more than one artist. Left out when `artist` is enough.
   filterArtists?: string[]
+  // Other names this artist has used, for the filter and search. One CD by them is enough.
+  otherNames?: string[]
   myRating?: number
   // Full date as YYYY-MM-DD, so sorting it as text puts it in date order.
   releaseDate?: string
@@ -48,6 +52,8 @@ export interface AlbumInput {
   // Hidden tracks, the secret songs that the back of the CD does not list. Holds Apple's
   // track ID as text, or the title of a song I typed in. Not the same as hiddenTrackIds.
   secretSongs?: string[]
+  // Extra songs that only some versions of the album have, saved the same way.
+  bonusSongs?: string[]
   // Left out for an ordinary single CD.
   discCount?: number
   hasDvd?: boolean
@@ -59,6 +65,8 @@ export interface AlbumInput {
   isSoundtrack?: boolean
   // A Christmas or other holiday CD. Works alongside the other types, like isSoundtrack.
   isHoliday?: boolean
+  // Recorded at a concert.
+  isLive?: boolean
 }
 
 export interface Album extends AlbumInput {
@@ -67,6 +75,7 @@ export interface Album extends AlbumInput {
 
 const optional = [
   'filterArtists',
+  'otherNames',
   'myRating',
   'releaseDate',
   'itunesCollectionId',
@@ -78,6 +87,7 @@ const optional = [
   'discStarts',
   'extraTracks',
   'secretSongs',
+  'bonusSongs',
   'discCount',
   'hasDvd',
   'hasComputerExtras',
@@ -85,11 +95,20 @@ const optional = [
   'isCompilation',
   'isSoundtrack',
   'isHoliday',
+  'isLive',
 ] as const
 
-// Each of a CD's labels on its own. Empty if I have not filled any in.
+// "LaFace, Arista" becomes LaFace and Arista. Empty if I have not filled any in.
+function splitNames(text: string) {
+  return [...new Set(text.split(',').map((name) => name.trim()).filter(Boolean))]
+}
+
 export function labelNames(album: Album) {
-  return [...new Set(album.label.split(',').map((name) => name.trim()).filter(Boolean))]
+  return splitNames(album.label)
+}
+
+export function genreNames(album: Album) {
+  return splitNames(album.genre)
 }
 
 // 1 is "Debut", 2 is "Sophomore", 3 is "3rd", and so on.
@@ -100,23 +119,40 @@ export function albumNumberName(number: number) {
   return number + endings[new Intl.PluralRules('en', { type: 'ordinal' }).select(number)]
 }
 
-// What the album type filter calls this CD. Soundtracks and holiday CDs can have
-// other types too, and the list is empty if I have not said.
-export function albumTypes(album: Album) {
-  const types: string[] = []
-  if (album.isCompilation) types.push('Compilation')
-  else if (album.albumNumber) types.push(albumNumberName(album.albumNumber))
-  else if (album.filterArtists && album.filterArtists.length > 1) types.push('Joint album')
-  if (album.isSoundtrack) types.push('Soundtrack')
-  if (album.isHoliday) types.push('Holiday')
-  return types
+export type EditionKind = 'deluxe' | 'limited' | 'special'
+export type IconKind = EditionKind | 'dvd' | 'cdRom'
+
+// Which icons an edition gets. "Target Limited Edition" counts as limited.
+export function editionKinds(edition: string) {
+  const kinds: EditionKind[] = ['deluxe', 'limited', 'special']
+  return kinds.filter((kind) => new RegExp(`\\b${kind}\\b`, 'i').test(edition))
+}
+
+// Every icon a CD gets beside its title.
+export function albumIcons(album: Album) {
+  const kinds: IconKind[] = editionKinds(album.edition)
+  if (album.hasDvd) kinds.push('dvd')
+  if (album.hasComputerExtras) kinds.push('cdRom')
+  return kinds
+}
+
+// What makes this CD special, for the specialty filter. It can have several, or none.
+export function specialties(album: Album) {
+  const names: string[] = []
+  if (album.isCompilation) names.push('Compilation')
+  if (album.isHoliday) names.push('Holiday')
+  // A compilation can be filtered under several artists without being a joint album.
+  if (!album.isCompilation && album.filterArtists && album.filterArtists.length > 1) names.push('Joint album')
+  if (album.isLive) names.push('Live')
+  if (album.isSoundtrack) names.push('Soundtrack')
+  return names
 }
 
 export async function listAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))
   return snapshot.docs
     .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
-    .sort((a, b) => a.artist.localeCompare(b.artist, undefined, { numeric: true }) || a.year - b.year)
+    .sort((a, b) => compareArtists(a, b) || a.year - b.year)
 }
 
 export async function getAlbum(db: Firestore, id: string): Promise<Album | null> {

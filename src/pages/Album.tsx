@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
-import { albumNumberName, albumTypes, getAlbum, labelNames, type Album as AlbumData } from '../albums.ts'
+import { Link, useParams } from 'react-router'
+import { albumNumberName, editionKinds, genreNames, getAlbum, labelNames, specialties, type Album as AlbumData, type IconKind } from '../albums.ts'
+import { useAuth } from '../auth.ts'
+import buttons from '../components/Button.module.css'
 import CrownRating from '../components/CrownRating.tsx'
+import { AlbumIcon } from '../components/AlbumIcon.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
 import TrackList from '../components/TrackList.tsx'
 import { db } from '../firebase.ts'
+import { countHiddenTracks } from '../trackOrder.ts'
 import styles from './Album.module.css'
 
 function longDate(date: string) {
@@ -17,16 +21,18 @@ function longDate(date: string) {
   })
 }
 
-function inTheCase(album: AlbumData) {
-  const parts = [album.discCount ? `${album.discCount} disc set` : '1 CD']
-  if (album.hasDvd) parts.push('DVD')
-  if (album.hasComputerExtras) parts.push('CD-ROM extras')
-  return parts.join(' + ')
-}
-
 // "Standard" becomes "Standard edition". "Special Edition" stays as it is.
 function editionName(edition: string) {
   return /edition|version/i.test(edition) ? edition : `${edition} edition`
+}
+
+// Hidden from screen readers, because the words in the pill say the same thing.
+function pillIcon(kind: IconKind) {
+  return (
+    <span key={kind} className={styles.pillIcon} aria-hidden="true">
+      <AlbumIcon kind={kind} />
+    </span>
+  )
 }
 
 const lyrics = {
@@ -36,6 +42,7 @@ const lyrics = {
 
 export default function Album() {
   const { id } = useParams()
+  const { isOwner } = useAuth()
   const [album, setAlbum] = useState<AlbumData | null | undefined>(undefined)
   const [error, setError] = useState('')
 
@@ -57,6 +64,8 @@ export default function Album() {
     fetchAlbum()
   }, [id])
 
+  const hiddenTracks = album ? countHiddenTracks(album) : 0
+
   return (
     <>
       {error && <p role="alert">{error}</p>}
@@ -77,29 +86,49 @@ export default function Album() {
               <p className={styles.artist}>{album.artist}</p>
               <h2 className={styles.groupTitle}>About the album</h2>
               <ul className={styles.tags}>
-                {albumTypes(album).map((type) => (
-                  <li key={type}>
-                    {album.albumNumber && type === albumNumberName(album.albumNumber) ? `${type} album` : type}
-                  </li>
+                {album.albumNumber && <li>{albumNumberName(album.albumNumber)} album</li>}
+                {specialties(album).map((name) => (
+                  <li key={name}>{name}</li>
                 ))}
                 <li>{album.releaseDate ? longDate(album.releaseDate) : album.year}</li>
                 {labelNames(album).map((name) => (
                   <li key={name}>{name}</li>
                 ))}
-                <li>{album.genre}</li>
+                {genreNames(album).map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
               </ul>
               <h2 className={styles.groupTitle}>In Bri's collection</h2>
               <ul className={`${styles.tags} ${styles.owned}`}>
-                <li>{album.edition ? editionName(album.edition) : 'Edition not filled in'}</li>
-                <li>{inTheCase(album)}</li>
-                {album.secretSongs && (
-                  <li>{album.secretSongs.length > 1 ? `${album.secretSongs.length} hidden tracks` : 'Hidden track'}</li>
+                <li>
+                  {editionKinds(album.edition).map(pillIcon)}
+                  {album.edition ? editionName(album.edition) : 'Edition not filled in'}
+                </li>
+                <li>
+                  {album.hasComputerExtras && pillIcon('cdRom')}
+                  {/* Not "1 CD", which could sound like how many copies I own. */}
+                  {album.discCount ? `${album.discCount} disc set` : 'Single disc'}
+                  {album.hasComputerExtras && ' with CD-ROM extras'}
+                </li>
+                {album.hasDvd && <li>{pillIcon('dvd')}Comes with a DVD</li>}
+                {hiddenTracks > 0 && (
+                  <li>{hiddenTracks > 1 ? `${hiddenTracks} hidden tracks` : 'Hidden track'}</li>
+                )}
+                {album.bonusSongs && (
+                  <li>{album.bonusSongs.length > 1 ? `${album.bonusSongs.length} bonus tracks` : 'Bonus track'}</li>
                 )}
                 {album.explicitness !== 'na' && <li>{lyrics[album.explicitness]}</li>}
               </ul>
               <p className={styles.rating}>
                 Bri's rating: {album.myRating ? <CrownRating rating={album.myRating} /> : 'Not rated yet'}
               </p>
+              {isOwner && (
+                <p className={styles.edit}>
+                  <Link className={buttons.silver} to={`/admin?edit=${album.id}`}>
+                    Edit this CD
+                  </Link>
+                </p>
+              )}
               {album.myNotes && (
                 <section className={styles.notes}>
                   <h2>Bri's notes</h2>
@@ -118,6 +147,7 @@ export default function Album() {
               trackNumbers={album.trackNumbers}
               extraTracks={album.extraTracks}
               secretSongs={album.secretSongs}
+              bonusSongs={album.bonusSongs}
               discCount={album.discCount}
               discStarts={album.discStarts}
             />

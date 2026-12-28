@@ -7,8 +7,8 @@ function clock(seconds: number) {
 
 interface Props {
   title?: string
-  // A secret song that the back of the CD does not list.
-  isSecret?: boolean
+  // Such as "Hidden track" or "Bonus track".
+  mark?: string
   src?: string
   // Album cover for the disc label.
   cover?: string
@@ -17,7 +17,7 @@ interface Props {
   onShuffle: () => void
 }
 
-export default function Player({ title, isSecret, src, cover, onEnded, onShuffle }: Props) {
+export default function Player({ title, mark, src, cover, onEnded, onShuffle }: Props) {
   const audio = useRef<HTMLAudioElement>(null)
   const [paused, setPaused] = useState(true)
   const [time, setTime] = useState(0)
@@ -78,7 +78,7 @@ export default function Player({ title, isSecret, src, cover, onEnded, onShuffle
 
       <div className={styles.song}>
         <span className={title ? styles.title : styles.hint} role="status">
-          {isSecret && !failed && <small className={styles.secret}>Hidden track</small>}
+          {mark && !failed && <small className={styles.mark}>{mark}</small>}
           {failed ? 'This preview could not play.' : (title ?? (
             <>
               <span>Pick a song to preview</span> <span>or tap the disc to shuffle</span>

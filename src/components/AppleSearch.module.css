@@ -1,8 +1,37 @@
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.search label {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.status {
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+.status:empty {
+  display: none;
+}
+
 .results {
   display: grid;
   gap: 8px;
-  max-width: 640px;
-  margin: 0 0 24px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -48,4 +77,8 @@
 
 .clean {
   background: var(--yellow);
+}
+
+.results:empty {
+  display: none;
 }

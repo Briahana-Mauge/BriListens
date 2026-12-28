@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { Explicitness } from '../albums.ts'
-import { getTracks, type AppleTrack } from '../apple.ts'
+import { getSongs, getTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
-import { orderSongs, secretName } from '../trackOrder.ts'
+import { orderSongs, readExtraSong, songName, specialMentions, type CdSong } from '../trackOrder.ts'
 import ExplicitTitle from './ExplicitTitle.tsx'
 import Player from './Player.tsx'
 import styles from './TrackList.module.css'
@@ -19,9 +19,13 @@ interface Props {
     trackNumbers?: Record<string, number>
     extraTracks?: string[]
     secretSongs?: string[]
+    bonusSongs?: string[]
     discCount?: number
     discStarts?: number[]
 }
+
+// A song on the CD, or a special mention, which has no number.
+type Row = Pick<CdSong, 'key' | 'title' | 'track'> & Partial<Pick<CdSong, 'number' | 'hiddenInside'>> & { preview?: AppleTrack }
 
 export default function TrackList({
     collectionId,
@@ -32,12 +36,15 @@ export default function TrackList({
     trackNumbers,
     extraTracks,
     secretSongs,
+    bonusSongs,
     discCount,
     discStarts,
 }: Props) {
     const [allTracks, setAllTracks] = useState<AppleTrack[] | null>(null)
     const [error, setError] = useState('')
-    const [playing, setPlaying] = useState<AppleTrack | null>(null)
+    // Songs I typed in that Apple has on another album.
+    const [linkedTracks, setLinkedTracks] = useState<AppleTrack[]>([])
+    const [playingKey, setPlayingKey] = useState<string | null>(null)
     const [showUncensored, setShowUncensored] = useState(false)
 
     useEffect(() => {
@@ -55,6 +62,15 @@ export default function TrackList({
         fetchTracks()
     }, [collectionId])
 
+    // As text, so the effect below runs again only when the links change.
+    const linkedIds = (extraTracks ?? []).flatMap((line) => readExtraSong(line).previewId ?? []).join(',')
+
+    useEffect(() => {
+        if (!linkedIds) return
+        // Without these the songs still show, just with no preview.
+        getSongs(linkedIds.split(',').map(Number)).then(setLinkedTracks, console.error)
+    }, [linkedIds])
+
     // Apple's songs, without the ones that are not on my CD, and with my explicit labels.
     const tracks = allTracks
         ?.filter((track) => !hiddenTrackIds?.includes(track.trackId))
@@ -65,18 +81,72 @@ export default function TrackList({
         )
 
     const isLoading = Boolean(collectionId) && allTracks === null && !error
-    const songs = orderSongs(tracks ?? [], { trackNumbers, extraTracks, discCount, discStarts })
+    const songs = orderSongs(tracks ?? [], { trackNumbers, extraTracks, discCount, discStarts }).map((song) => ({
+        ...song,
+        preview: song.track ?? linkedTracks.find((track) => track.trackId === song.previewId),
+    }))
+    const mentions = specialMentions(extraTracks).map((song) => ({
+        ...song,
+        preview: linkedTracks.find((track) => track.trackId === song.previewId),
+    }))
+    const everySong: Row[] = [...songs, ...mentions]
+    const playing = everySong.find((song) => song.key === playingKey)
+    const hasPlayer = Boolean(tracks) || everySong.some((song) => song.preview)
     const hasDiscs = songs.some(({ disc }) => disc !== songs[0].disc)
 
     const hasExplicit = tracks?.some((track) => track.trackExplicitness === 'explicit')
     const hasClean = tracks?.some((track) => track.trackExplicitness === 'cleaned')
-    const hasSwearing = songs.some(({ title }) => censor(title) !== title)
+    const hasSwearing = everySong.some(({ title, hiddenInside = [] }) => [title, ...hiddenInside].some((name) => censor(name) !== name))
     const shown = (title: string) => (showUncensored ? title : censor(title))
 
     function playRandom() {
         // Leave out the current song, so every click plays something new.
-        const choices = tracks?.filter((track) => track.previewUrl && track.trackId !== playing?.trackId)
-        if (choices?.length) setPlaying(choices[Math.floor(Math.random() * choices.length)])
+        const choices = everySong.filter((song) => song.preview?.previewUrl && song.key !== playingKey)
+        if (choices.length) setPlayingKey(choices[Math.floor(Math.random() * choices.length)].key)
+    }
+
+    // "Hidden track", "Bonus track", or both. A special mention is not on the CD, so it is neither.
+    function markOf(song: Row) {
+        if (song.number === undefined) return undefined
+        const isHidden = secretSongs?.includes(songName(song))
+        const isBonus = bonusSongs?.includes(songName(song))
+        if (isHidden && isBonus) return 'Hidden bonus track'
+        if (isHidden) return 'Hidden track'
+        if (isBonus) return 'Bonus track'
+    }
+
+    function songRow(song: Row) {
+        const { key, title, number, preview, hiddenInside = [] } = song
+        const isPlaying = key === playingKey
+        const mark = markOf(song)
+        return (
+            <li key={key} className={isPlaying ? styles.current : undefined}>
+                <span className={styles.number}>{number}</span>
+                <span className={styles.name}>
+                    <ExplicitTitle title={shown(title)} isExplicit={preview?.trackExplicitness === 'explicit'} />
+                    {mark && <small className={styles.mark}>{mark}</small>}
+                    {hiddenInside.map((name) => (
+                        <small key={name} className={styles.mark}>
+                            Hidden track: {shown(name)}
+                        </small>
+                    ))}
+                </span>
+                {preview?.previewUrl ? (
+                    <button
+                        type="button"
+                        className={styles.play}
+                        aria-label={`${isPlaying ? 'Stop' : 'Play'} ${shown(title)}`}
+                        onClick={() => setPlayingKey(isPlaying ? null : key)}
+                    >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                            <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
+                        </svg>
+                    </button>
+                ) : (
+                    <span className={styles.noPreview}>No preview for this track</span>
+                )}
+            </li>
+        )
     }
 
     return (
@@ -89,18 +159,19 @@ export default function TrackList({
                     <strong>Note:</strong> These previews are from the explicit version. Bri's copy is the clean version.
                 </p>
             )}
-            {explicitness === 'explicit' && hasClean && (
+            {/* One or two clean songs on an explicit album do not make it the clean version. */}
+            {explicitness === 'explicit' && hasClean && !hasExplicit && (
                 <p className={styles.note}>
                     <strong>Note:</strong> These previews are from the clean version. Bri's copy is the explicit version.
                 </p>
             )}
-            {tracks && (
+            {hasPlayer && (
                 <Player
-                    title={playing ? shown(playing.trackName) : undefined}
-                    isSecret={playing ? secretSongs?.includes(String(playing.trackId)) : false}
-                    src={playing?.previewUrl}
+                    title={playing ? shown(playing.title) : undefined}
+                    mark={playing && markOf(playing)}
+                    src={playing?.preview?.previewUrl}
                     cover={artworkUrl.replace('100x100bb', '200x200bb')}
-                    onEnded={() => setPlaying(null)}
+                    onEnded={() => setPlayingKey(null)}
                     onShuffle={playRandom}
                 />
             )}
@@ -118,43 +189,25 @@ export default function TrackList({
             )}
             {!isLoading && (
                 <ul className={styles.songs}>
-                    {songs.map(({ key, title, disc, number, track }) => {
-                        const isPlaying = track !== undefined && playing?.trackId === track.trackId
-                        return (
-                            <Fragment key={key}>
-                                {hasDiscs && number === 1 && <li className={styles.disc}>Disc {disc}</li>}
-                                <li className={isPlaying ? styles.current : undefined}>
-                                    <span className={styles.number}>{number}</span>
-                                    <span className={styles.name}>
-                                        <ExplicitTitle title={shown(title)} isExplicit={track?.trackExplicitness === 'explicit'} />
-                                        {secretSongs?.includes(secretName({ title, track })) && (
-                                            <small className={styles.secret}>Hidden track</small>
-                                        )}
-                                    </span>
-                                    {track?.previewUrl ? (
-                                        <button
-                                            type="button"
-                                            className={styles.play}
-                                            aria-label={`${isPlaying ? 'Stop' : 'Play'} ${shown(title)}`}
-                                            onClick={() => setPlaying(isPlaying ? null : track)}
-                                        >
-                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                                                <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
-                                            </svg>
-                                        </button>
-                                    ) : (
-                                        <span className={styles.noPreview}>No preview for this track</span>
-                                    )}
-                                </li>
-                            </Fragment>
-                        )
-                    })}
+                    {songs.map((song) => (
+                        <Fragment key={song.key}>
+                            {hasDiscs && song.number === 1 && <li className={styles.disc}>Disc {song.disc}</li>}
+                            {songRow(song)}
+                        </Fragment>
+                    ))}
+                    {mentions.length > 0 && (
+                        <li className={styles.disc}>
+                            {mentions.length > 1 ? 'Special mentions' : 'Special mention'}
+                            <small>Not on this CD, but worth a listen</small>
+                        </li>
+                    )}
+                    {mentions.map(songRow)}
                 </ul>
             )}
-            {tracks && (
+            {hasPlayer && (
                 <div className={styles.footer}>
                     <span>Previews from Apple Music</span>
-                    {tracks[0]?.collectionViewUrl && (
+                    {tracks?.[0]?.collectionViewUrl && (
                         <a className={styles.apple} href={tracks[0].collectionViewUrl} target="_blank" rel="noreferrer">
                             Listen on Apple Music
                         </a>

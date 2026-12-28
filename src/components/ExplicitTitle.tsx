@@ -1,7 +1,15 @@
+import type { ReactNode } from 'react'
 import styles from './ExplicitTitle.module.css'
 
+interface Props {
+  title: string
+  isExplicit: boolean
+  // More icons to keep beside the last word.
+  children?: ReactNode
+}
+
 // A song or album title, with an "E" beside the last word when it is explicit.
-export default function ExplicitTitle({ title, isExplicit }: { title: string; isExplicit: boolean }) {
+export default function ExplicitTitle({ title, isExplicit, children }: Props) {
   const lastWord = title.lastIndexOf(' ') + 1
   return (
     <>
@@ -13,6 +21,7 @@ export default function ExplicitTitle({ title, isExplicit }: { title: string; is
             E
           </span>
         )}
+        {children}
       </span>
     </>
   )

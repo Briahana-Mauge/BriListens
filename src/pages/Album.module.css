@@ -99,6 +99,17 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 30%), inset 0 1px rgb(255 255 255 / 60%);
 }
 
+/* The white ring keeps the icon's edges clear on the blue pill. */
+.pillIcon {
+  position: relative;
+  top: -1.5px;
+  margin: 0 8px 0 -4px;
+}
+
+.pillIcon > span {
+  box-shadow: 0 0 0 1.5px white;
+}
+
 .groupTitle {
   margin: 0 0 8px;
   font-size: 16px;
@@ -107,6 +118,10 @@
 .rating {
   margin: 0;
   font-weight: 600;
+}
+
+.edit {
+  margin: 18px 0 0;
 }
 
 .notes {

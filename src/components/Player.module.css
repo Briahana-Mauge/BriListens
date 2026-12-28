@@ -102,7 +102,7 @@
   white-space: nowrap;
 }
 
-.secret {
+.mark {
   display: block;
   font-size: 13px;
   color: var(--yellow);
