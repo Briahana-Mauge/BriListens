@@ -9,10 +9,3 @@
 .account p {
   margin: 0;
 }
-
-/* There is only room for the button on a phone. */
-@media (max-width: 760px) {
-  .account span {
-    display: none;
-  }
-}

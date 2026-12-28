@@ -22,14 +22,15 @@ export default function AppleSearch({ onPick }: { onPick: (album: AppleAlbum) =>
 
   return (
     <>
-      <form onSubmit={search}>
+      <form className={styles.search} onSubmit={search}>
         <label>
-          Search Apple by artist and album <input required value={term} onChange={(e) => setTerm(e.target.value)} />
-        </label>{' '}
+          Search by artist and album
+          <input required value={term} onChange={(e) => setTerm(e.target.value)} />
+        </label>
         <button>Search</button>
       </form>
-      <p>Include the artist's name to find explicit versions. A UPC or an Apple Music album link works here too.</p>
-      <p role="status">{status}</p>
+      <p className={styles.hint}>Include the artist's name to find explicit versions. A UPC or an Apple Music album link works here too.</p>
+      <p role="status" className={styles.status}>{status}</p>
       <ul className={styles.results}>
         {results.map((album) => (
           <li key={album.collectionId}>

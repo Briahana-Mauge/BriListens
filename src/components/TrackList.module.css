@@ -34,10 +34,18 @@
 
 /* A heading across both columns, for albums with more than one CD. */
 .songs .disc {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 12px;
   min-height: 40px;
   font-weight: 700;
   background: none;
   column-span: all;
+}
+
+.disc small {
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .songs .current {
@@ -54,6 +62,13 @@
 .name {
   flex: 1;
   min-width: 0;
+}
+
+.mark {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a48b0;
 }
 
 .noPreview {
@@ -113,5 +128,10 @@
 
   .songs {
     columns: 1;
+  }
+
+  .songs .disc {
+    padding-top: 10px;
+    padding-bottom: 4px;
   }
 }

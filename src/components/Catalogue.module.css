@@ -1,0 +1,151 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.top h2 {
+  margin: 0;
+  font-size: 24px;
+  border-radius: 8px;
+}
+
+/* Focus moves here when the form opens, only so screen readers announce it. */
+.top h2:focus {
+  outline: none;
+}
+
+/* Doubled so it wins over the plain Admin buttons. */
+.add.add {
+  color: white;
+  background: var(--blue);
+}
+
+/* Follows the page, so it can be seen when deleting something far down the list. */
+.message,
+.error {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  margin: 0 0 20px;
+  padding: 12px 18px;
+  font-weight: 600;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+
+.message {
+  background: var(--yellow);
+}
+
+.message:empty {
+  display: none;
+}
+
+.error {
+  color: #8f1020;
+  background: white;
+}
+
+.search {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.search input {
+  width: 100%;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 88px;
+  padding: 12px 16px 12px 12px;
+  background: rgb(255 255 255 / 60%);
+  border-radius: 16px;
+  box-shadow: inset 0 1px #fff, 0 1px 4px rgb(0 0 0 / 20%);
+}
+
+.cover {
+  flex: none;
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--disc);
+  border-left: 4px solid #1a1f2b;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.name small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.actions.actions button {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.actions .delete.delete {
+  color: #8f1020;
+}
+
+.actions .confirm.confirm {
+  color: white;
+  background: linear-gradient(#e8707e, #b3182c 50%, #8f1020 51%, #c43a4b);
+}
+
+@media (max-width: 1000px) {
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* On phones the buttons go under the title. */
+@media (max-width: 600px) {
+  .list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+
+  .actions {
+    grid-column: 2;
+  }
+}

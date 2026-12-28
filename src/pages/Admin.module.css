@@ -1,14 +1,24 @@
+.admin {
+  max-width: 1080px;
+}
+
+/* The basic look of everything you can click or type in on this page. */
 .admin button {
-  min-height: 36px;
-  padding: 6px 16px;
+  min-height: 40px;
+  padding: 8px 18px;
   color: #141a26;
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   background: var(--silver);
   border: 0;
-  border-radius: 18px;
+  border-radius: 99px;
   box-shadow: var(--raised);
   cursor: pointer;
+}
+
+.admin button:hover {
+  filter: brightness(1.05);
 }
 
 /* The search and save buttons. */
@@ -19,28 +29,31 @@
 
 .admin button:disabled {
   opacity: 0.6;
+  cursor: default;
 }
 
 .admin input:not([type='checkbox']),
 .admin select,
 .admin textarea {
-  max-width: 100%;
   box-sizing: border-box;
-  padding: 8px 12px;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 8px 14px;
+  color: #141a26;
   font: inherit;
+  font-size: 16px;
+  font-weight: 400;
   background: white;
-  border: 1px solid #8793a5;
-  border-radius: 10px;
-}
-
-.admin fieldset {
-  max-width: 420px;
   border: 1px solid #8793a5;
   border-radius: 12px;
 }
 
-.admin li {
-  margin-bottom: 8px;
+.admin input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #245ce2;
 }
 
 .admin button:focus-visible,

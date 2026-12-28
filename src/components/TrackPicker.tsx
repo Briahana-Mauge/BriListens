@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useState } from 'react'
 import { getTracks, type AppleTrack } from '../apple.ts'
-import { orderSongs } from '../trackOrder.ts'
+import { orderSongs, songName, specialMentions } from '../trackOrder.ts'
 import styles from './TrackPicker.module.css'
 
 interface Props {
-  collectionId: number
+  // Left out for a CD that Apple does not have.
+  collectionId?: number
   hidden: number[]
   onHiddenChange: (ids: number[]) => void
   // Undefined means Apple's own labels are right.
@@ -14,6 +15,11 @@ interface Props {
   numbers: Record<string, number>
   onNumbersChange: (numbers: Record<string, number>) => void
   extraTracks: string[]
+  // Hidden and bonus tracks, as songName saves them.
+  secretSongs: string[]
+  onSecretSongsChange: (names: string[]) => void
+  bonusSongs: string[]
+  onBonusSongsChange: (names: string[]) => void
   discCount: number
   discStarts: number[]
   onDiscStartsChange: (ids: number[]) => void
@@ -54,14 +60,19 @@ export default function TrackPicker({
   numbers,
   onNumbersChange,
   extraTracks,
+  secretSongs,
+  onSecretSongsChange,
+  bonusSongs,
+  onBonusSongsChange,
   discCount,
   discStarts,
   onDiscStartsChange,
 }: Props) {
-  const [tracks, setTracks] = useState<AppleTrack[] | null>(null)
+  const [tracks, setTracks] = useState<AppleTrack[] | null>(collectionId ? null : [])
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (!collectionId) return
     const fetchTracks = async () => {
       try {
         setTracks(await getTracks(collectionId))
@@ -103,8 +114,30 @@ export default function TrackPicker({
     onNumbersChange(next)
   }
 
-  const boxes = (track: AppleTrack) => (
+  const markBox = (label: string, marked: string[], onChange: (names: string[]) => void, title: string, track?: AppleTrack) => {
+    const name = songName({ title, track })
+    return (
+      <label>
+        <input
+          type="checkbox"
+          aria-label={`${title}: ${label.toLowerCase()}`}
+          disabled={track && hidden.includes(track.trackId)}
+          checked={marked.includes(name)}
+          onChange={(event) => onChange(event.target.checked ? [...marked, name] : marked.filter((other) => other !== name))}
+        />{' '}
+        {label}
+      </label>
+    )
+  }
+  const markBoxes = (title: string, track?: AppleTrack) => (
     <>
+      {markBox('Hidden track', secretSongs, onSecretSongsChange, title, track)}
+      {markBox('Bonus track', bonusSongs, onBonusSongsChange, title, track)}
+    </>
+  )
+
+  const boxes = (track: AppleTrack) => (
+    <span className={styles.boxes}>
       <label>
         <input
           type="checkbox"
@@ -125,15 +158,21 @@ export default function TrackPicker({
         />{' '}
         Explicit
       </label>
-    </>
+      {markBoxes(track.trackName, track)}
+    </span>
   )
 
   return (
-    <fieldset className={styles.picker}>
-      <legend>Songs</legend>
+    <div className={styles.picker}>
+      {collectionId && (
+        <p>
+          Untick any song that isn't on your copy, and fix any explicit labels Apple got wrong. If a song is in the wrong
+          spot, type its track number and the others will move around it. Clear the number to undo that.
+        </p>
+      )}
       <p>
-        Untick any song that isn't on your copy, and fix any explicit labels Apple got wrong. If a song is in the wrong
-        spot, type its track number and the others will move around it. Clear the number to undo that.
+        Tick "Hidden track" for a secret song that isn't listed on the back of the CD, and "Bonus track" for an extra song
+        that only some versions have.
       </p>
       {error && <p role="alert">{error}</p>}
       {tracks === null && !error && <p>Loading songs...</p>}
@@ -154,7 +193,7 @@ export default function TrackPicker({
       ))}
       {tracks && (
         <ul className={styles.songs}>
-          {songs.map(({ key, title, disc, number, track }) => (
+          {songs.map(({ key, title, disc, number, track, previewId, hiddenInside }) => (
             <Fragment key={key}>
               {hasDiscs && number === 1 && <li className={styles.disc}>Disc {disc}</li>}
               <li>
@@ -167,10 +206,29 @@ export default function TrackPicker({
                 ) : (
                   <span className={styles.number}>{number}</span>
                 )}
-                <span>{title}</span>
-                {track ? boxes(track) : <em>Added below</em>}
+                <span>
+                  {title}
+                  {hiddenInside.map((name) => (
+                    <small key={name}>Hidden inside: {name}</small>
+                  ))}
+                </span>
+                {track ? (
+                  boxes(track)
+                ) : (
+                  <span className={styles.boxes}>
+                    <em>{previewId ? 'Added below, with a preview' : 'Added below'}</em>
+                    {markBoxes(title)}
+                  </span>
+                )}
               </li>
             </Fragment>
+          ))}
+          {specialMentions(extraTracks).map(({ key, title, previewId }) => (
+            <li key={key}>
+              <span />
+              <span>{title}</span>
+              <em>{previewId ? 'Special mention, with a preview' : 'Special mention'}</em>
+            </li>
           ))}
           {notOnMyCd.map((track) => (
             <li key={track.trackId} className={styles.missing}>
@@ -181,6 +239,6 @@ export default function TrackPicker({
           ))}
         </ul>
       )}
-    </fieldset>
+    </div>
   )
 }

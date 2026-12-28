@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import type { Album } from '../albums.ts'
+import { albumIcons, type Album } from '../albums.ts'
 import styles from './AlbumCard.module.css'
+import { AlbumIcon } from './AlbumIcon.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
 
 export default function AlbumCard({ album }: { album: Album }) {
@@ -47,12 +48,17 @@ export default function AlbumCard({ album }: { album: Album }) {
                 </span>
             )}
             <span className={styles.title}>
-                <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'} />
+                <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'}>
+                    {albumIcons(album).map((kind) => (
+                        <span key={kind} className={styles.icon}>
+                            <AlbumIcon kind={kind} />
+                        </span>
+                    ))}
+                </ExplicitTitle>
             </span>
             <span className={styles.details}>
                 {album.artist}, {album.year}
                 {album.discCount && ` · ${album.discCount} disc set`}
-                {album.hasDvd && (album.discCount ? ' + DVD' : ' · CD + DVD')}
             </span>
         </Link>
     )

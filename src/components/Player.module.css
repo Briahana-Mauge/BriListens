@@ -102,6 +102,12 @@
   white-space: nowrap;
 }
 
+.mark {
+  display: block;
+  font-size: 13px;
+  color: var(--yellow);
+}
+
 .hint {
   font-weight: 600;
 }
