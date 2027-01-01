@@ -92,6 +92,10 @@ These values end up in the browser and are not secrets. Security comes from the 
 - favoriteCover: boolean, optional. A favorite for its cover art, whatever I think of the music.
 - addedAt: timestamp
 
+`catalogue/all`
+- json: string. Every public album as text, so a visit costs one read instead of one for each album (the free plan allows 50,000 reads a day). `src/albumCopy.ts` changes it in the same transaction as the album. Opening Admin makes it the first time, and fixes it if an album was changed in the Firebase console. Always save albums with the functions in `src/albums.ts`, never on their own.
+- Firestore allows 1 MB for one document. 111 albums take about 67 KB.
+
 `privateAlbums/{albumId}`
 - CDs only I can see, with the same fields as `albums`. "Only I can see this CD" in Admin moves a CD between the two, keeping its ID and addedAt. `listAlbums` adds them in only when I am signed in, marked `isPrivate`, which is never saved. They show an "Only you" pill and have no comments.
 - Kept apart because anyone can read everything in `albums`.

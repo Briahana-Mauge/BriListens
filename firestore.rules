@@ -101,6 +101,14 @@ service cloud.firestore {
       }
     }
 
+    // Every public album in one document, so a visit costs one read. The site keeps it up to date.
+    match /catalogue/all {
+      allow read: if true;
+      allow write: if isOwner()
+        && request.resource.data.keys().hasOnly(['json'])
+        && request.resource.data.json is string;
+    }
+
     // CDs only I can see. Making one public moves it to /albums.
     match /privateAlbums/{albumId} {
       allow read, write: if isOwner();
