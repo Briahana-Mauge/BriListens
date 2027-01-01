@@ -4,6 +4,7 @@ import type { AppleAlbum } from '../apple.ts'
 import { readExtraSong } from '../trackOrder.ts'
 import styles from './AlbumForm.module.css'
 import AppleSearch from './AppleSearch.tsx'
+import NamesInput from './NamesInput.tsx'
 import Panel from './Panel.tsx'
 import TrackPicker from './TrackPicker.tsx'
 
@@ -22,8 +23,10 @@ function toFields(album?: Album) {
     releaseDate: album?.releaseDate ?? '',
     genre: album?.genre ?? '',
     artworkUrl: album?.artworkUrl ?? '',
+    needsInserts: album?.needsInserts ?? false,
     myNotes: album?.myNotes ?? '',
     favorite: album?.favorite ?? false,
+    favoriteCover: album?.favoriteCover ?? false,
     myRating: album?.myRating ? String(album.myRating) : '',
     itunesCollectionId: album?.itunesCollectionId,
     spotifyAlbumId: album?.spotifyAlbumId ?? '',
@@ -32,8 +35,10 @@ function toFields(album?: Album) {
     explicitTrackIds: album?.explicitTrackIds,
     trackNumbers: album?.trackNumbers ?? {},
     discStarts: album?.discStarts ?? [],
+    favoriteSongs: album?.favoriteSongs ?? [],
     secretSongs: album?.secretSongs ?? [],
     bonusSongs: album?.bonusSongs ?? [],
+    specialBonusSongs: album?.specialBonusSongs ?? [],
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
@@ -47,11 +52,14 @@ function toFields(album?: Album) {
 
 interface Props {
   album?: Album
+  // Labels and genres already in the catalogue, to suggest while I type.
+  knownLabels: string[]
+  knownGenres: string[]
   onSave: (input: AlbumInput) => Promise<void>
   onCancel?: () => void
 }
 
-export default function AlbumForm({ album, onSave, onCancel }: Props) {
+export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onCancel }: Props) {
   const [fields, setFields] = useState(() => toFields(album))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -75,8 +83,10 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
       explicitTrackIds: undefined,
       trackNumbers: {},
       discStarts: [],
+      favoriteSongs: [],
       secretSongs: [],
       bonusSongs: [],
+      specialBonusSongs: [],
     }))
   }
 
@@ -86,12 +96,14 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
     event.preventDefault()
     if (!fields.explicitness) return
     const filterArtists = fields.filterArtists.split('\n').map((name) => name.trim()).filter(Boolean)
-    // Forget hidden and bonus tracks I have since taken off the CD or retitled.
+    // Forget favorites, hidden tracks, and bonus tracks I have since taken off the CD or retitled.
     const typedTitles = extraTracks.map(readExtraSong).flatMap((song) => (song.isInside || song.isMention ? [] : song.title))
     const isOnCd = (name: string) =>
       typedTitles.includes(name) || (/^\d+$/.test(name) && !fields.hiddenTrackIds.includes(Number(name)))
+    const favoriteSongs = fields.favoriteSongs.filter(isOnCd)
     const secretSongs = fields.secretSongs.filter(isOnCd)
     const bonusSongs = fields.bonusSongs.filter(isOnCd)
+    const specialBonusSongs = fields.specialBonusSongs.filter(isOnCd)
     const otherNames = fields.otherNames.split('\n').map((name) => name.trim()).filter(Boolean)
     setSaving(true)
     setError('')
@@ -105,8 +117,10 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
         extraTracks: extraTracks.length ? extraTracks : undefined,
         trackNumbers: Object.keys(fields.trackNumbers).length ? fields.trackNumbers : undefined,
         discStarts: fields.discStarts.some(Boolean) ? fields.discStarts : undefined,
+        favoriteSongs: favoriteSongs.length ? favoriteSongs : undefined,
         secretSongs: secretSongs.length ? secretSongs : undefined,
         bonusSongs: bonusSongs.length ? bonusSongs : undefined,
+        specialBonusSongs: specialBonusSongs.length ? specialBonusSongs : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
@@ -122,7 +136,7 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
     }
   }
 
-  type TextKey = 'title' | 'artist' | 'edition' | 'label' | 'genre' | 'spotifyAlbumId' | 'upc'
+  type TextKey = 'title' | 'artist' | 'edition' | 'spotifyAlbumId' | 'upc'
   const text = (key: TextKey, label: string, hint?: string, required = false) => (
     <label className={styles.field}>
       {required ? `${label} *` : label}
@@ -131,9 +145,9 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
     </label>
   )
 
-  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'hasDvd' | 'hasComputerExtras' | 'favorite'
+  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts'
   const toggle = (key: ToggleKey, label: string) => (
-    <label className={key === 'favorite' ? `${styles.toggle} ${styles.favorite}` : styles.toggle}>
+    <label className={key.startsWith('favorite') ? `${styles.toggle} ${styles.favorite}` : styles.toggle}>
       <input type="checkbox" checked={fields[key]} onChange={(e) => set(key, e.target.checked)} />
       {label}
     </label>
@@ -151,7 +165,11 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
           <div className={styles.fields}>
             {text('title', 'Title', undefined, true)}
             {text('artist', 'Artist', undefined, true)}
-            {text('label', 'Label', 'For more than one, use commas, like LaFace, Arista')}
+            <label className={styles.field}>
+              Label
+              <NamesInput value={fields.label} known={knownLabels} onChange={(value) => set('label', value)} />
+              <small>For more than one, use commas, like LaFace, Arista</small>
+            </label>
             {text('upc', 'UPC', 'All the digits under the barcode')}
             <label className={styles.field}>
               Full release date
@@ -171,7 +189,11 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
               Year *
               <input required type="number" min={1900} max={2100} value={fields.year} onChange={(e) => set('year', e.target.value)} />
             </label>
-            {text('genre', 'Genre', 'For more than one, use commas, like Hip-Hop/Rap, R&B/Soul', true)}
+            <label className={styles.field}>
+              Genre *
+              <NamesInput required value={fields.genre} known={knownGenres} onChange={(value) => set('genre', value)} />
+              <small>For more than one, use commas, like Hip-Hop/Rap, R&B/Soul</small>
+            </label>
             <div className={styles.artwork}>
               {fields.artworkUrl && <img src={fields.artworkUrl} alt="Artwork preview" width={100} height={100} />}
               <label className={styles.field}>
@@ -243,12 +265,15 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
               {toggle('hasDvd', 'Comes with a DVD')}
               {toggle('hasComputerExtras', 'Has CD-ROM extras')}
             </div>
+            <div className={styles.toggles}>{toggle('needsInserts', 'Needs artwork and liner notes (only you see this)')}</div>
           </div>
         </Panel>
 
         <Panel title="My thoughts">
           <div className={styles.fields}>
-            <div className={styles.toggles}>{toggle('favorite', 'Favorite')}</div>
+            <div className={styles.toggles}>{toggle('favorite', 'Favorite album')}
+              {toggle('favoriteCover', 'Favorite cover art')}
+            </div>
             <label className={styles.field}>
               My rating
               <select value={fields.myRating} onChange={(e) => set('myRating', e.target.value)}>
@@ -280,10 +305,14 @@ export default function AlbumForm({ album, onSave, onCancel }: Props) {
               numbers={fields.trackNumbers}
               onNumbersChange={(numbers) => set('trackNumbers', numbers)}
               extraTracks={extraTracks}
+              favoriteSongs={fields.favoriteSongs}
+              onFavoriteSongsChange={(names) => set('favoriteSongs', names)}
               secretSongs={fields.secretSongs}
               onSecretSongsChange={(names) => set('secretSongs', names)}
               bonusSongs={fields.bonusSongs}
               onBonusSongsChange={(names) => set('bonusSongs', names)}
+              specialBonusSongs={fields.specialBonusSongs}
+              onSpecialBonusSongsChange={(names) => set('specialBonusSongs', names)}
               discCount={Number(fields.discCount) || 1}
               discStarts={fields.discStarts}
               onDiscStartsChange={(ids) => set('discStarts', ids)}

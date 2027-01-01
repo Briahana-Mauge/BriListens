@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Tip from './Tip.tsx'
 import styles from './ExplicitTitle.module.css'
 
 interface Props {
@@ -17,9 +18,9 @@ export default function ExplicitTitle({ title, isExplicit, children }: Props) {
       <span className={styles.lastWord}>
         {title.slice(lastWord)}
         {isExplicit && (
-          <span className={styles.badge} role="img" aria-label="Explicit" title="Explicit">
+          <Tip label="Explicit" className={styles.badge}>
             E
-          </span>
+          </Tip>
         )}
         {children}
       </span>

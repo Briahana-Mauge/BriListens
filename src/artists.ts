@@ -15,12 +15,23 @@ export function compareArtists(a: Album, b: Album) {
   return compareNames(artistNames(a)[0], artistNames(b)[0])
 }
 
-// Lets "lil romeo" match "Lil' Romeo", and "nsync" match "*NSYNC".
+// Lets "lil romeo" match "Lil' Romeo", "nsync" match "*NSYNC", and "beyonce" match "Beyoncé".
 export function plainText(text: string) {
   return text
+    // Splits é into e and its accent, then drops the accent.
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .replace(/['’*.]/g, '')
     .trim()
+}
+
+// True when every word is in there somewhere, so "chris brown fame" finds F.A.M.E. by Chris Brown.
+export function hasWords(text: string, search: string) {
+  const plain = plainText(text)
+  return plainText(search)
+    .split(/\s+/)
+    .every((word) => plain.includes(word))
 }
 
 // Every other name an artist has used, pointing to the name I file them under:

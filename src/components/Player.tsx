@@ -1,23 +1,38 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { FavoriteCrown } from './Crown.tsx'
 import styles from './Player.module.css'
 
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 }
 
+// Apple's previews are AAC, which a few browsers leave out, such as the one inside VS Code.
+function failedMessage() {
+  const canPlay = document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"')
+  return canPlay ? 'This preview could not play.' : "This browser can't play the previews. Try Chrome, Safari, or Firefox."
+}
+
 interface Props {
   title?: string
+  // Only needed when the songs are by different people.
+  artist?: string
   // Such as "Hidden track" or "Bonus track".
   mark?: string
   src?: string
-  // Album cover for the disc label.
+  // Album cover for the disc label, or 'crown' for my own blue disc.
   cover?: string
+  // Shows a crown beside the title.
+  isFavorite?: boolean
+  // What the play button does before a song is picked. Without this it waits for one.
+  onPlay?: () => void
   onEnded: () => void
   // Clicking the disc plays a random song.
   onShuffle: () => void
+  // More buttons, such as PlayerToggle.
+  children?: ReactNode
 }
 
-export default function Player({ title, mark, src, cover, onEnded, onShuffle }: Props) {
+export default function Player({ title, artist, mark, src, cover, isFavorite, onPlay, onEnded, onShuffle, children }: Props) {
   const audio = useRef<HTMLAudioElement>(null)
   const [paused, setPaused] = useState(true)
   const [time, setTime] = useState(0)
@@ -56,20 +71,24 @@ export default function Player({ title, mark, src, cover, onEnded, onShuffle }: 
 
       <button
         type="button"
-        className={isPlaying ? `${styles.disc} ${styles.spinning}` : styles.disc}
+        className={[styles.disc, cover === 'crown' && styles.crownDisc, isPlaying && styles.spinning].filter(Boolean).join(' ')}
         aria-label="Play a random song"
         title="Play a random song"
         onClick={onShuffle}
       >
-        {cover && <img src={cover} alt="" />}
+        {cover === 'crown' ? <span className={styles.printedCrown} /> : cover && <img src={cover} alt="" />}
       </button>
 
       <button
         type="button"
         className={styles.play}
-        disabled={!src || failed}
+        disabled={src ? failed : !onPlay}
         aria-label={isPlaying ? 'Pause' : 'Play'}
-        onClick={() => (paused ? audio.current?.play() : audio.current?.pause())}
+        onClick={() => {
+          if (!src) onPlay?.()
+          else if (paused) audio.current?.play()
+          else audio.current?.pause()
+        }}
       >
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
           <path d={isPlaying ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l14 8-14 8z'} />
@@ -77,13 +96,23 @@ export default function Player({ title, mark, src, cover, onEnded, onShuffle }: 
       </button>
 
       <div className={styles.song}>
-        <span className={title ? styles.title : styles.hint} role="status">
+        <span className={title && !failed ? styles.title : styles.hint} role="status">
           {mark && !failed && <small className={styles.mark}>{mark}</small>}
-          {failed ? 'This preview could not play.' : (title ?? (
+          {failed && failedMessage()}
+          {!failed && !title && (
             <>
               <span>Pick a song to preview</span> <span>or tap the disc to shuffle</span>
             </>
-          ))}
+          )}
+          {!failed && title && (
+            <>
+              <span className={styles.name}>
+                {title}
+                {isFavorite && <> <FavoriteCrown /></>}
+              </span>{' '}
+              {artist && <span className={styles.artist}>{artist}</span>}
+            </>
+          )}
         </span>
         <input
           type="range"
@@ -126,6 +155,16 @@ export default function Player({ title, mark, src, cover, onEnded, onShuffle }: 
           />
         </label>
       )}
+      {children && <div className={styles.extras}>{children}</div>}
     </div>
+  )
+}
+
+// A button that stays on or off, and turns yellow when it is on.
+export function PlayerToggle({ on, label, title, onChange }: { on: boolean; label: string; title: string; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" className={styles.toggle} aria-pressed={on} title={title} onClick={() => onChange(!on)}>
+      {label}
+    </button>
   )
 }

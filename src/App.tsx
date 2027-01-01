@@ -1,53 +1,48 @@
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Route, Routes } from 'react-router'
 import styles from './App.module.css'
 import { useAuth } from './auth.ts'
 import AccountControls from './components/AccountControls.tsx'
 import BackToTop from './components/BackToTop.tsx'
 import Logo from './components/Logo.tsx'
 import MotionNote from './components/MotionNote.tsx'
+import { useWaitingCount } from './useWaitingCount.ts'
 import About from './pages/About.tsx'
 import Admin from './pages/Admin.tsx'
 import Album from './pages/Album.tsx'
 import Collection from './pages/Collection.tsx'
+import Favorites from './pages/Favorites.tsx'
 import NotFound from './pages/NotFound.tsx'
+import Privacy from './pages/Privacy.tsx'
 import Suggest from './pages/Suggest.tsx'
 
 export default function App() {
-  const { user, loading, isOwner } = useAuth()
-  const { pathname } = useLocation()
+  const { isOwner } = useAuth()
+  const waiting = useWaitingCount(isOwner)
 
   return (
     <>
       <header className={styles.header}>
-        <Link to="/" className={styles.home} aria-label="BriListens home">
-          <Logo />
-        </Link>
+        <Logo />
         <div className={styles.right}>
           <nav className={styles.nav} aria-label="Main">
             <NavLink to="/" end>
               Collection
             </NavLink>
+            <NavLink to="/favorites">Favorites</NavLink>
             <NavLink to="/about">About</NavLink>
             <NavLink to="/suggest">Suggest</NavLink>
-            {isOwner && <NavLink to="/admin">Admin</NavLink>}
+            {isOwner && <NavLink to="/admin">Admin{waiting > 0 && ` (${waiting})`}</NavLink>}
           </nav>
-          {/* Visitors have nothing to sign in for yet, so this only links to my sign-in page. */}
-          {user || pathname === '/admin' ? (
-            <AccountControls />
-          ) : (
-            !loading && (
-              <p className={styles.signIn}>
-                Admin? <Link to="/admin">Sign in</Link>
-              </p>
-            )
-          )}
+          <AccountControls />
         </div>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<Collection />} />
           <Route path="/album/:id" element={<Album />} />
+          <Route path="/favorites" element={<Favorites />} />
           <Route path="/about" element={<About />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/suggest" element={<Suggest />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
@@ -55,6 +50,12 @@ export default function App() {
       </main>
       <footer>
         <MotionNote />
+        <p className={styles.credit}>
+          <Link to="/privacy">Privacy</Link>
+          <span>
+            Built by <a href="https://bricoded.com">BriCoded</a>
+          </span>
+        </p>
       </footer>
       <BackToTop />
     </>

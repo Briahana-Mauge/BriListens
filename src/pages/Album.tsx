@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { albumNumberName, editionKinds, genreNames, getAlbum, labelNames, specialties, type Album as AlbumData, type IconKind } from '../albums.ts'
 import { useAuth } from '../auth.ts'
 import buttons from '../components/Button.module.css'
-import CrownRating from '../components/CrownRating.tsx'
+import InsertsReminder from '../components/InsertsReminder.tsx'
 import { AlbumIcon } from '../components/AlbumIcon.tsx'
+import Comments from '../components/Comments.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
+import Ratings from '../components/Ratings.tsx'
 import TrackList from '../components/TrackList.tsx'
 import { db } from '../firebase.ts'
 import { countHiddenTracks } from '../trackOrder.ts'
@@ -35,6 +37,15 @@ function pillIcon(kind: IconKind) {
   )
 }
 
+function jumpToComments(event: MouseEvent) {
+  const comments = document.getElementById('comments')
+  if (!comments) return
+  event.preventDefault()
+  const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  comments.focus({ preventScroll: true })
+  comments.scrollIntoView({ behavior: lessMotion ? 'instant' : 'smooth' })
+}
+
 const lyrics = {
   clean: 'Clean version',
   explicit: 'Explicit version',
@@ -45,6 +56,7 @@ export default function Album() {
   const { isOwner } = useAuth()
   const [album, setAlbum] = useState<AlbumData | null | undefined>(undefined)
   const [error, setError] = useState('')
+  const [commentCount, setCommentCount] = useState(0)
 
   useEffect(() => {
     const fetchAlbum = async () => {
@@ -83,7 +95,20 @@ export default function Album() {
               <h1 className={styles.title}>
                 <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'} />
               </h1>
-              <p className={styles.artist}>{album.artist}</p>
+              <div className={styles.byline}>
+                <p className={styles.artist}>{album.artist}</p>
+                <a href="#comments" className={styles.bubble} onClick={jumpToComments}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path
+                      d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4.5V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  {commentCount > 0
+                    ? `${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`
+                    : 'Leave a comment'}
+                </a>
+              </div>
               <h2 className={styles.groupTitle}>About the album</h2>
               <ul className={styles.tags}>
                 {album.albumNumber && <li>{albumNumberName(album.albumNumber)} album</li>}
@@ -98,7 +123,7 @@ export default function Album() {
                   <li key={name}>{name}</li>
                 ))}
               </ul>
-              <h2 className={styles.groupTitle}>In Bri's collection</h2>
+              <h2 className={styles.groupTitle}>About Bri's CD</h2>
               <ul className={`${styles.tags} ${styles.owned}`}>
                 <li>
                   {editionKinds(album.edition).map(pillIcon)}
@@ -117,13 +142,19 @@ export default function Album() {
                 {album.bonusSongs && (
                   <li>{album.bonusSongs.length > 1 ? `${album.bonusSongs.length} bonus tracks` : 'Bonus track'}</li>
                 )}
+                {album.specialBonusSongs && (
+                  <li>
+                    {album.specialBonusSongs.length > 1
+                      ? `${album.specialBonusSongs.length} special bonus tracks`
+                      : 'Special bonus track'}
+                  </li>
+                )}
                 {album.explicitness !== 'na' && <li>{lyrics[album.explicitness]}</li>}
               </ul>
-              <p className={styles.rating}>
-                Bri's rating: {album.myRating ? <CrownRating rating={album.myRating} /> : 'Not rated yet'}
-              </p>
+              <Ratings albumId={album.id} brisRating={album.myRating} />
               {isOwner && (
                 <p className={styles.edit}>
+                  {album.needsInserts && <InsertsReminder />}
                   <Link className={buttons.silver} to={`/admin?edit=${album.id}`}>
                     Edit this CD
                   </Link>
@@ -147,11 +178,14 @@ export default function Album() {
               trackNumbers={album.trackNumbers}
               extraTracks={album.extraTracks}
               secretSongs={album.secretSongs}
+              favoriteSongs={album.favoriteSongs}
               bonusSongs={album.bonusSongs}
+              specialBonusSongs={album.specialBonusSongs}
               discCount={album.discCount}
               discStarts={album.discStarts}
             />
           )}
+          <Comments albumId={album.id} onCount={setCommentCount} />
         </div>
       )}
     </>

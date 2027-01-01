@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { albumIcons, type Album } from '../albums.ts'
 import styles from './AlbumCard.module.css'
+import InsertsReminder from './InsertsReminder.tsx'
 import { AlbumIcon } from './AlbumIcon.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
 
-export default function AlbumCard({ album }: { album: Album }) {
+export default function AlbumCard({ album, isOwner }: { album: Album; isOwner: boolean }) {
     const navigate = useNavigate()
     const [opening, setOpening] = useState(false)
     const card = useRef<HTMLAnchorElement>(null)
@@ -45,6 +46,11 @@ export default function AlbumCard({ album }: { album: Album }) {
             {album.artworkUrl && (
                 <span className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
                     <img src={album.artworkUrl.replace('100x100bb', '400x400bb')} alt="" width={200} height={200} />
+                </span>
+            )}
+            {isOwner && album.needsInserts && (
+                <span className={styles.reminder}>
+                    <InsertsReminder />
                 </span>
             )}
             <span className={styles.title}>

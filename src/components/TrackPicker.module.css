@@ -35,6 +35,16 @@
   font-size: 14px;
 }
 
+/* Doubled so it wins over the plain Admin buttons. */
+.crown.crown {
+  min-height: 0;
+  margin-right: 4px;
+  padding: 6px;
+  background: none;
+  border-radius: 99px;
+  box-shadow: none;
+}
+
 .number {
   padding-left: 13px;
 }
@@ -63,8 +73,8 @@
   opacity: 0.6;
 }
 
-/* The four boxes need their own row unless there is plenty of room. */
-@media (max-width: 900px) {
+/* The five boxes need their own row unless there is plenty of room. */
+@media (max-width: 1100px) {
   .songs li {
     grid-template-columns: 64px minmax(0, 1fr);
   }

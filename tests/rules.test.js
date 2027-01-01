@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, test } from 'node:test'
@@ -15,7 +15,7 @@ let env
 const as = (uid) => env.authenticatedContext(uid).firestore()
 const anon = () => env.unauthenticatedContext().firestore()
 
-const comment = (extra = {}) => ({ uid: 'alice', displayName: 'Alice', text: 'Great', approved: false, createdAt: serverTimestamp(), ...extra })
+const comment = (extra = {}) => ({ albumId: 'a1', uid: 'alice', username: 'alice_1', text: 'Great', approved: false, createdAt: serverTimestamp(), ...extra })
 const suggestion = (extra = {}) => ({ uid: 'alice', displayName: 'Alice', albumTitle: 'Rumours', artist: 'Fleetwood Mac', reason: 'Classic', status: 'new', createdAt: serverTimestamp(), ...extra })
 
 before(async () => {
@@ -28,9 +28,8 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore()
     await setDoc(doc(db, 'albums/a1'), { title: 'Rumours' })
-    await setDoc(doc(db, 'albums/a1/comments/ok'), { uid: 'bob', approved: true })
-    await setDoc(doc(db, 'albums/a1/comments/pending'), { uid: 'alice', approved: false })
-    await setDoc(doc(db, 'albums/a1/plusOnes/bob'), { createdAt: new Date() })
+    await setDoc(doc(db, 'comments/ok'), { albumId: 'a1', uid: 'bob', username: 'bob', text: 'Yes', approved: true })
+    await setDoc(doc(db, 'comments/pending'), { albumId: 'a1', uid: 'alice', username: 'alice', text: 'Hm', approved: false })
     await setDoc(doc(db, 'suggestions/s1'), { uid: 'alice', status: 'new' })
   })
 })
@@ -60,50 +59,6 @@ describe('owner accounts', () => {
   })
 })
 
-describe('comments', () => {
-  const path = 'albums/a1/comments'
-  test('the public sees approved comments only', async () => {
-    await assertSucceeds(getDoc(doc(anon(), `${path}/ok`)))
-    await assertFails(getDoc(doc(anon(), `${path}/pending`)))
-    await assertFails(getDoc(doc(as('alice'), `${path}/pending`)))
-    await assertSucceeds(getDocs(query(collection(anon(), path), where('approved', '==', true))))
-    await assertFails(getDocs(collection(anon(), path)))
-    await assertSucceeds(getDocs(collection(as(OWNER), path)))
-  })
-  test('a signed-in visitor can post an unapproved comment', async () => {
-    await assertSucceeds(setDoc(doc(as('alice'), `${path}/new`), comment()))
-  })
-  test('bad comments are rejected', async () => {
-    await assertFails(setDoc(doc(anon(), `${path}/x`), comment()))
-    const bad = [{ approved: true }, { uid: 'bob' }, { text: '' }, { text: 'a'.repeat(1001) }, { displayName: 'a'.repeat(81) }, { extra: 1 }, { createdAt: new Date(2000, 0, 1) }]
-    for (const [i, change] of bad.entries()) {
-      await assertFails(setDoc(doc(as('alice'), `${path}/bad${i}`), comment(change)))
-    }
-  })
-  test('only the owner can approve or delete', async () => {
-    await assertFails(updateDoc(doc(as('alice'), `${path}/pending`), { approved: true }))
-    await assertFails(deleteDoc(doc(as('alice'), `${path}/pending`)))
-    await assertSucceeds(updateDoc(doc(as(OWNER), `${path}/pending`), { approved: true }))
-    await assertSucceeds(deleteDoc(doc(as(OWNER), `${path}/pending`)))
-  })
-})
-
-describe('plus-ones', () => {
-  const path = 'albums/a1/plusOnes'
-  test('a visitor can add and remove only their own', async () => {
-    await assertFails(setDoc(doc(anon(), `${path}/alice`), { createdAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(as('alice'), `${path}/carol`), { createdAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(as('alice'), `${path}/alice`), { createdAt: serverTimestamp(), extra: 1 }))
-    await assertSucceeds(setDoc(doc(as('alice'), `${path}/alice`), { createdAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(as('alice'), `${path}/alice`), { createdAt: serverTimestamp() }))
-    await assertFails(deleteDoc(doc(as('alice'), `${path}/bob`)))
-    await assertSucceeds(deleteDoc(doc(as('alice'), `${path}/alice`)))
-  })
-  test('anyone can read them', async () => {
-    await assertSucceeds(getDocs(collection(anon(), path)))
-  })
-})
-
 describe('suggestions', () => {
   test('a signed-in visitor can create a new one', async () => {
     await assertSucceeds(setDoc(doc(as('alice'), 'suggestions/n'), suggestion()))
@@ -125,9 +80,192 @@ describe('suggestions', () => {
   })
 })
 
+describe('ratings', () => {
+  const path = 'albums/a1/ratings'
+  const rating = (stars, extra = {}) => ({ stars, updatedAt: serverTimestamp(), ...extra })
+  test('a visitor can rate, change, and remove only their own', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), `${path}/alice`), rating(4.5)))
+    await assertSucceeds(setDoc(doc(as('alice'), `${path}/alice`), rating(0.5)))
+    await assertFails(setDoc(doc(as('alice'), `${path}/bob`), rating(1)))
+    await assertFails(setDoc(doc(anon(), `${path}/alice`), rating(1)))
+    await assertFails(deleteDoc(doc(as('bob'), `${path}/alice`)))
+    await assertSucceeds(deleteDoc(doc(as('alice'), `${path}/alice`)))
+  })
+  test('only whole and half crowns up to 5 count', async () => {
+    for (const stars of [0, 0.25, 5.5, 100, -1, '5', null, 3.3]) {
+      await assertFails(setDoc(doc(as('alice'), `${path}/alice`), rating(stars)))
+    }
+    await assertFails(setDoc(doc(as('alice'), `${path}/alice`), rating(5, { displayName: 'Alice Smith' })))
+    await assertFails(setDoc(doc(as('alice'), `${path}/alice`), { stars: 5, updatedAt: new Date(2000, 0, 1) }))
+  })
+  test('an album has to exist', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'albums/nope/ratings/alice'), rating(5)))
+  })
+})
+
+// Saves both documents at once, the way the site does.
+function claim(uid, username, { userExtra = {}, nameExtra = {}, key = username.toLowerCase() } = {}) {
+  const db = as(uid)
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'users', uid), { username, createdAt: serverTimestamp(), ...userExtra })
+  batch.set(doc(db, 'usernames', key), { uid, createdAt: serverTimestamp(), ...nameExtra })
+  return batch.commit()
+}
+
+describe('usernames', () => {
+  test('a visitor can pick one', async () => {
+    await assertSucceeds(claim('alice', 'DJ_Kay'))
+    await assertSucceeds(getDoc(doc(as('alice'), 'users/alice')))
+  })
+  test('nobody can take a name that is in use, whatever the capitals', async () => {
+    await assertSucceeds(claim('alice', 'DJ_Kay'))
+    await assertFails(claim('bob', 'DJ_Kay'))
+    await assertFails(claim('bob', 'dj_kay'))
+    await assertSucceeds(claim('bob', 'dj_kay2'))
+  })
+  test('a visitor gets one name and cannot change or free it', async () => {
+    await assertSucceeds(claim('alice', 'first'))
+    await assertFails(claim('alice', 'second'))
+    await assertFails(setDoc(doc(as('alice'), 'usernames/second'), { uid: 'alice', createdAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(as('alice'), 'users/alice'), { username: 'second' }))
+    await assertFails(deleteDoc(doc(as('alice'), 'users/alice')))
+    await assertFails(deleteDoc(doc(as('alice'), 'usernames/first')))
+  })
+  test('both documents are needed, and they have to match', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'users/alice'), { username: 'solo', createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as('alice'), 'usernames/solo'), { uid: 'alice', createdAt: serverTimestamp() }))
+    await assertFails(claim('alice', 'mine', { key: 'other' }))
+    await assertFails(claim('alice', 'mine', { nameExtra: { uid: 'bob' } }))
+  })
+  test('bad names are rejected', async () => {
+    for (const name of ['ab', 'a'.repeat(21), 'has space', 'dash-ed', 'emoji🤣', 'dot.com', 'a/b'.replace('/', ':'), '<b>hi</b>']) {
+      await assertFails(claim('alice', name, { key: name.toLowerCase().replace('/', '') }))
+    }
+  })
+  test('real names and emails cannot be saved', async () => {
+    await assertFails(claim('alice', 'alice1', { userExtra: { email: 'a@example.com' } }))
+    await assertFails(claim('alice', 'alice1', { nameExtra: { displayName: 'Alice Smith' } }))
+    await assertFails(claim('alice', 'alice1', { userExtra: { createdAt: new Date(2000, 0, 1) } }))
+  })
+  test('names like mine are only for me', async () => {
+    for (const name of ['Bri', 'bri_', 'real_bri', 'theBri', 'Br1', 'bri2026', 'BriListens', 'bri_listens', 'xx_bricoded', 'Briahana', 'briahana_x', 'prncessbri', 'PrncessBri12', 'prncess_bri', 'princessbri', 'cheetahgirl', 'CheetahGirl12', 'cheetah_girl_7', 'site_admin', 'admin1', 'SiteAdmin']) {
+      await assertFails(claim('alice', name))
+    }
+    await assertSucceeds(claim(OWNER, 'Bri'))
+  })
+  test('rude names are rejected, even in disguise', async () => {
+    for (const name of ['fuck', 'xx_FUCK_xx', 'f_u_c_k', 'fuuuck', 'sh1t', 'shitty_fan', 'bullshit', 'B1tch', 'a55hole', 'big_dick', 'dick69', 'n4zi_guy', 'pornfan', 's_h_i_t', 'shiiit', 'c0ck',
+      'nigga', 'nigger', 'xx_Niggas_xx', 'n1gga', 'n_i_g_g_a', 'niqqa', 'nlgga', 'niga_kay', 'n1ga', 'nigg_kay', 'niggy']) {
+      await assertFails(claim('alice', name))
+    }
+  })
+  test('ordinary names that contain a rude word are fine', async () => {
+    for (const [i, name] of ['peacock', 'pussycatdolls_fan', 'therapist_tay', 'raccoon', 'dickens', 'scunthorpe', 'cumbia_queen', 'spicegirls', 'grape_soda', 'analog_kid', 'shiitake', 'classic_vinyl', 'bass_hits', 'japan_fan', 'niger_river', 'nigeria_fan', 'nigerian_queen', 'nigel', 'enigma_fan', 'renegade', 'sussex', 'nazir', 'greatest_hits', 'dress_hit', 'badminton_ben'].entries()) {
+      await assertSucceeds(claim(`visitor${i}`, name))
+    }
+  })
+  test('ordinary names that start the same are fine', async () => {
+    for (const [i, name] of ['Brianna', 'bright_eyes', 'brick', 'Brittany', 'sabrina', 'cambria', 'princess_kay', 'princessbrianna', 'cheetahgirls', 'cheetahgirl_fan'].entries()) {
+      await assertSucceeds(claim(`visitor${i}`, name))
+    }
+  })
+  test('only I can see the list of people', async () => {
+    await assertSucceeds(claim('alice', 'alice1'))
+    await assertFails(getDoc(doc(as('bob'), 'users/alice')))
+    await assertFails(getDocs(collection(as('bob'), 'users')))
+    await assertFails(getDocs(collection(as('bob'), 'usernames')))
+    await assertFails(getDoc(doc(anon(), 'usernames/alice1')))
+    await assertSucceeds(getDoc(doc(as('bob'), 'usernames/alice1')))
+    await assertSucceeds(getDocs(collection(as(OWNER), 'users')))
+  })
+  test('nobody can sign up for someone else', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'users/bob'), { username: 'bobby', createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(anon(), 'users/bob'), { username: 'bobby', createdAt: serverTimestamp() }))
+  })
+})
+
+// Posts a comment the way the site does, along with the time of the post.
+function post(uid, change = {}, { id = 'new', person = {} } = {}) {
+  const db = as(uid)
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'comments', id), comment({ uid, username: `${uid}_1`, ...change }))
+  batch.update(doc(db, 'users', uid), { lastPostAt: serverTimestamp(), lastPostId: id, ...person })
+  return batch.commit()
+}
+const waited = (uid) =>
+  env.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), 'users', uid), { lastPostAt: new Date(Date.now() - 61_000) }))
+
+describe('comments', () => {
+  test('approved ones are public, and waiting ones are only for their writer and me', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'comments/ok')))
+    await assertSucceeds(getDocs(query(collection(anon(), 'comments'), where('albumId', '==', 'a1'), where('approved', '==', true))))
+    await assertFails(getDoc(doc(anon(), 'comments/pending')))
+    await assertFails(getDoc(doc(as('bob'), 'comments/pending')))
+    await assertFails(getDocs(collection(as('bob'), 'comments')))
+    await assertSucceeds(getDoc(doc(as('alice'), 'comments/pending')))
+    await assertSucceeds(getDocs(query(collection(as('alice'), 'comments'), where('albumId', '==', 'a1'), where('uid', '==', 'alice'))))
+    await assertSucceeds(getDocs(query(collection(as(OWNER), 'comments'), where('approved', '==', false))))
+  })
+  test('a visitor with a username can post, but not approve it themselves', async () => {
+    await assertFails(post('alice'))
+    await claim('alice', 'alice_1')
+    await assertFails(post('alice', { approved: true }))
+    await assertSucceeds(post('alice'))
+    await assertFails(updateDoc(doc(as('alice'), 'comments/new'), { approved: true }))
+    await assertSucceeds(updateDoc(doc(as(OWNER), 'comments/new'), { approved: true }))
+  })
+  test('there is a one-minute wait, with no way around it', async () => {
+    await claim('alice', 'alice_1')
+    await assertSucceeds(post('alice', {}, { id: 'c1' }))
+    await assertFails(post('alice', {}, { id: 'c2' }))
+    // Without the time of the post, with a made-up time, or two at once.
+    await assertFails(setDoc(doc(as('alice'), 'comments/c2'), comment()))
+    await assertFails(updateDoc(doc(as('alice'), 'users/alice'), { lastPostAt: new Date(2000, 0, 1) }))
+    await waited('alice')
+    const db = as('alice')
+    const two = writeBatch(db)
+    two.set(doc(db, 'comments/c2'), comment())
+    two.set(doc(db, 'comments/c3'), comment())
+    two.update(doc(db, 'users/alice'), { lastPostAt: serverTimestamp(), lastPostId: 'c2' })
+    await assertFails(two.commit())
+    await assertSucceeds(post('alice', {}, { id: 'c2' }))
+  })
+  test('nobody can post as someone else, or change their name while posting', async () => {
+    await claim('alice', 'alice_1')
+    await claim('bob', 'bob_1')
+    await assertFails(post('alice', { username: 'bob_1' }))
+    await assertFails(post('alice', { uid: 'bob' }))
+    await assertFails(post('alice', { username: 'Bri' }, { person: { username: 'Bri' } }))
+  })
+  test('links and bad comments are rejected, and ordinary dots are fine', async () => {
+    await claim('alice', 'alice_1')
+    for (const text of ['see http://x.y', 'HTTPS://SPAM', 'go to www.spam', 'buy at spam.com', 'line\nspam.shop now', '', 'a'.repeat(1001)]) {
+      await assertFails(post('alice', { text }))
+    }
+    await assertFails(post('alice', { albumId: 'nope' }))
+    await assertFails(post('alice', { email: 'a@example.com' }))
+    await assertSucceeds(post('alice', { text: 'F.A.M.E. is a classic...comfort music. No skips.' }))
+  })
+  test('people can edit and delete only their own, and an edit waits again', async () => {
+    await claim('bob', 'bob_1')
+    await assertSucceeds(updateDoc(doc(as('bob'), 'comments/ok'), { text: 'Changed', approved: false }))
+    await assertFails(updateDoc(doc(as('bob'), 'comments/ok'), { text: 'Sneaky', approved: true }))
+    await assertFails(updateDoc(doc(as('bob'), 'comments/ok'), { text: 'spam.com', approved: false }))
+    await assertFails(updateDoc(doc(as('bob'), 'comments/ok'), { username: 'Bri', approved: false }))
+    await assertFails(updateDoc(doc(as('bob'), 'comments/pending'), { text: 'x', approved: false }))
+    await assertFails(deleteDoc(doc(as('bob'), 'comments/pending')))
+    await assertSucceeds(deleteDoc(doc(as('bob'), 'comments/ok')))
+    await assertSucceeds(deleteDoc(doc(as(OWNER), 'comments/pending')))
+  })
+  test('mine do not have to wait for approval', async () => {
+    await claim(OWNER, 'Bri')
+    await assertSucceeds(post(OWNER, { username: 'Bri', approved: true }))
+  })
+})
+
 describe('everything else', () => {
-  test('is closed, including ratings until Milestone 6', async () => {
+  test('is closed', async () => {
     await assertFails(getDoc(doc(anon(), 'private/x')))
-    await assertFails(setDoc(doc(as('alice'), 'albums/a1/ratings/alice'), { stars: 5 }))
+    await assertFails(setDoc(doc(as('alice'), 'albums/a1/other/alice'), { stars: 5 }))
   })
 })

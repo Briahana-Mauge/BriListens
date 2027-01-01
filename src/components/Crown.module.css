@@ -1,0 +1,33 @@
+/* A yellow crown on the same glossy blue as the ratings. */
+.crown {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 20px;
+  vertical-align: middle;
+  background: var(--silver);
+  border-radius: 99px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+}
+
+.on {
+  background: var(--blue);
+}
+
+/* The crown picture is a stencil, tilted here so it stands upright. */
+.crown::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 18px;
+  height: 17.4px;
+  background: rgb(20 26 38 / 35%);
+  mask: url('../assets/crown_black.png') center / 100% 100% no-repeat;
+  transform: translateY(-0.5px) rotate(45deg);
+}
+
+.on::before {
+  background: var(--yellow);
+}

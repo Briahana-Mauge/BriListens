@@ -1,7 +1,9 @@
 import type { Firestore } from 'firebase/firestore'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { addAlbum, deleteAlbum, listAlbums, updateAlbum, type Album, type AlbumInput } from '../albums.ts'
+import { addAlbum, deleteAlbum, genreNames, labelNames, listAlbums, updateAlbum, type Album, type AlbumInput } from '../albums.ts'
+import { compareNames, hasWords } from '../artists.ts'
+import InsertsReminder from './InsertsReminder.tsx'
 import AlbumForm from './AlbumForm.tsx'
 import styles from './Catalogue.module.css'
 
@@ -16,6 +18,7 @@ export default function Catalogue({ db }: { db: Firestore }) {
   const isMissing = editId !== null && open === null && albums !== null
   const [deleting, setDeleting] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [onlyNeedsInserts, setOnlyNeedsInserts] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -67,8 +70,12 @@ export default function Catalogue({ db }: { db: Firestore }) {
     setDeleting(null)
   }
 
-  const found = albums?.filter((album) =>
-    `${album.title} ${album.artist}`.toLowerCase().includes(search.trim().toLowerCase()),
+  const needInserts = albums?.filter((album) => album.needsInserts).length ?? 0
+  const found = albums?.filter(
+    (album) =>
+      hasWords(`${album.title} ${album.artist}`, search) &&
+      // Shows everything again once the last one is fixed.
+      (!onlyNeedsInserts || needInserts === 0 || album.needsInserts),
   )
 
   return (
@@ -103,6 +110,8 @@ export default function Catalogue({ db }: { db: Firestore }) {
         <AlbumForm
           key={open === 'new' ? 'new' : open.id}
           album={open === 'new' ? undefined : open}
+          knownLabels={[...new Set(albums?.flatMap(labelNames))].sort(compareNames)}
+          knownGenres={[...new Set(albums?.flatMap(genreNames))].sort(compareNames)}
           onSave={save}
           onCancel={() => show(null)}
         />
@@ -114,6 +123,12 @@ export default function Catalogue({ db }: { db: Firestore }) {
             <label className={styles.search}>
               Find a CD by title or artist
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+          )}
+          {needInserts > 0 && (
+            <label className={styles.only}>
+              <input type="checkbox" checked={onlyNeedsInserts} onChange={(event) => setOnlyNeedsInserts(event.target.checked)} />
+              Show only CDs that need artwork and liner notes ({needInserts})
             </label>
           )}
           {albums && albums.length > 0 && found?.length === 0 && <p>No CDs match that search.</p>}
@@ -137,6 +152,7 @@ export default function Catalogue({ db }: { db: Firestore }) {
                   <small>
                     {album.artist}, {album.year}
                   </small>
+                  {album.needsInserts && <InsertsReminder />}
                 </span>
                 {deleting === album.id ? (
                   // Keys stop React reusing the Delete button, so a double click cannot confirm.
