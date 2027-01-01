@@ -27,46 +27,6 @@
   -webkit-line-clamp: 4;
 }
 
-.pills > * {
-  display: inline-block;
-  padding: 3px 11px;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--blue);
-  border-radius: 99px;
-}
-
-.pills .new {
-  color: #141a26;
-  background: var(--silver);
-}
-
-/* Dark, for the ones I can't get. */
-.pills .impossible,
-.pills .noCd {
-  background: linear-gradient(#5b6880, #1b2333 50%, #0b101b 51%, #2c3850);
-}
-
-.pills .waiting {
-  color: #141a26;
-  background: var(--yellow);
-}
-
-.pills a:focus-visible {
-  outline: 3px solid #245ce2;
-  outline-offset: 2px;
-}
-
 .card .from {
   font-size: 14px;
-}
-
-.hidden {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

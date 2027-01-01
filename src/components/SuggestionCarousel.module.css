@@ -1,0 +1,151 @@
+.carousel {
+  /* How wide the main cover is. Smaller on phones, so its neighbors peek in. */
+  --cover: min(400px, 64vw);
+  margin-top: 14px;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 44px);
+  /* Cuts the neighbors off at the sides on phones. The padding leaves room for shadows. */
+  overflow-x: clip;
+  padding: 4px 0 12px;
+  /* Out to the edges of the screen, past the page's own padding. */
+  margin-inline: -32px;
+  /* Up and down still scrolls the page. Sideways is a swipe. */
+  touch-action: pan-y;
+}
+
+.cover {
+  flex: 0 0 var(--cover);
+  animation: appear 200ms;
+}
+
+/* The next and previous covers, fading out toward the edges. */
+.preview {
+  flex: 0 0 min(230px, 40vw);
+  opacity: 0.55;
+}
+
+.left {
+  mask-image: linear-gradient(to left, black 25%, transparent);
+}
+
+.right {
+  mask-image: linear-gradient(to right, black 25%, transparent);
+}
+
+.preview:hover {
+  opacity: 0.85;
+}
+
+.preview button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0.4;
+  }
+}
+
+/* On the edges of the main cover. */
+.arrow {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 4px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: #1747bd;
+  background: var(--silver);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%), inset 0 1px #fff;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.back {
+  left: calc(50% - var(--cover) / 2);
+}
+
+.forward {
+  left: calc(50% + var(--cover) / 2);
+}
+
+.arrow:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 3px;
+}
+
+/* Smaller on phones, so the cover stays big. */
+@media (max-width: 480px) {
+  .arrow {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* One column, so the spacing is even. */
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 460px;
+  margin: 18px auto 0;
+  text-align: center;
+}
+
+.details p,
+.details h3,
+.details figure,
+.details blockquote {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.details h3 {
+  margin-block: 4px 2px;
+  font-size: 24px;
+}
+
+.details .place,
+.details .others {
+  font-size: 14px;
+}
+
+.details figure {
+  padding: 14px 18px;
+  text-align: left;
+  background: rgb(255 255 255 / 60%);
+  border-radius: 16px;
+  box-shadow: inset 0 1px #fff, 0 1px 4px rgb(0 0 0 / 20%);
+}
+
+.details blockquote {
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.details figcaption {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover {
+    animation: none;
+  }
+}

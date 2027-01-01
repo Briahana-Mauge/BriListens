@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listAlbums, type Album } from '../albums.ts'
 import { artistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
-import buttons from '../components/Button.module.css'
 import LabelKey from '../components/LabelKey.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
 import SuggestForm from '../components/SuggestForm.tsx'
 import SuggestionCard from '../components/SuggestionCard.tsx'
+import SuggestionCarousel from '../components/SuggestionCarousel.tsx'
 import { db } from '../firebase.ts'
 import {
   albumKey,
@@ -29,6 +29,7 @@ export default function Suggest() {
   const [collection, setCollection] = useState<Album[]>([])
   const [error, setError] = useState('')
   const [picked, setPicked] = useState('All')
+  const [view, setView] = useState<'grid' | 'carousel'>('grid')
 
   const load = useCallback(async () => {
     if (!db) return
@@ -86,6 +87,7 @@ export default function Suggest() {
     .filter((label) => label.albums.length > 0)
   // Goes back to all of them if the last album with the picked label is gone.
   const current = labels.find(({ name }) => name === picked)
+  const inView = current?.albums ?? albums
 
   return (
     <div className={styles.page}>
@@ -111,11 +113,10 @@ export default function Suggest() {
             <button
               key={name}
               type="button"
-              className={buttons.silver}
               aria-pressed={name === (current?.name ?? 'All')}
               onClick={() => setPicked(name)}
             >
-              {name} ({inLabel.length})
+              {name} <span className={styles.badge}>{inLabel.length}</span>
             </button>
           ))}
         </div>
@@ -125,17 +126,39 @@ export default function Suggest() {
           <LabelKey />
         </div>
       )}
-      <ul className={styles.grid}>
-        {(current?.albums ?? albums).map((album) => (
-          <SuggestionCard
-            key={album.key}
-            album={album}
-            ownedId={ownedId(album)}
-            mine={album.from.find((item) => item.uid === uid)}
-            onRemove={remove}
-          />
-        ))}
-      </ul>
+      {inView.length > 0 && (
+        <div className={styles.views} role="group" aria-label="View">
+          <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <path d="M2 1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm8 0h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 9h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zm8 0h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />
+            </svg>
+            Grid
+          </button>
+          <button type="button" aria-pressed={view === 'carousel'} onClick={() => setView('carousel')}>
+            <svg viewBox="0 0 20 16" width="19" height="15" fill="currentColor" aria-hidden="true">
+              <rect x="5.5" y="1" width="9" height="14" rx="1.5" />
+              <path d="M1 4h2.6v8H1a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm15.4 0H19a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2.6z" opacity="0.65" />
+            </svg>
+            Carousel
+          </button>
+        </div>
+      )}
+      {view === 'carousel' ? (
+        // Starts from the first one again when the label changes.
+        <SuggestionCarousel key={current?.name} albums={inView} ownedId={ownedId} uid={uid} onRemove={remove} />
+      ) : (
+        <ul className={styles.grid}>
+          {inView.map((album) => (
+            <SuggestionCard
+              key={album.key}
+              album={album}
+              ownedId={ownedId(album)}
+              mine={album.from.find((item) => item.uid === uid)}
+              onRemove={remove}
+            />
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

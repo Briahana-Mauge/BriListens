@@ -31,11 +31,11 @@ export const statusNames: Record<SuggestionStatus, string> = {
 
 export const statusMeanings: Record<SuggestionStatus, string> = {
   new: "Bri has seen it, but hasn't listened yet.",
-  impossible: "It came out on CD, but Bri can't find a copy of her desired edition.",
-  noCd: "There's no CD to buy. It only came out another way, such as streaming or vinyl.",
+  impossible: "Bri can't find a copy of her desired edition.",
+  noCd: 'It only came out on streaming or vinyl.',
   secondListen: "It didn't click for Bri the first time.",
   listened: "Bri has heard it, but doesn't own the CD.",
-  added: 'Bri owns the CD now! Click the label on the album to see it.',
+  added: 'Bri owns it now! Click the label to see it.',
 }
 
 export interface PickedAlbum {
