@@ -22,10 +22,17 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
   min-height: 48px;
-  padding: 0 8px 0 12px;
+  /* Keeps long titles apart. Short ones stay the same height. */
+  padding: 6px 8px 6px 12px;
   border-radius: 12px;
   break-inside: avoid;
+}
+
+/* A hidden song stays with the one it plays after, even at the bottom of a column. */
+.songs .inside {
+  break-before: avoid;
 }
 
 .songs li:hover {
@@ -68,6 +75,7 @@
 .name {
   flex: 1;
   min-width: 0;
+  line-height: 1.25;
 }
 
 .mark {
@@ -139,4 +147,9 @@
     padding-top: 10px;
     padding-bottom: 4px;
   }
+}
+
+/* Holds about as much room as a CD's songs, so the rest of the page stays put. */
+.loading {
+    min-height: 480px;
 }

@@ -25,6 +25,9 @@ interface Props {
   onBonusSongsChange: (names: string[]) => void
   specialBonusSongs: string[]
   onSpecialBonusSongsChange: (names: string[]) => void
+  // Titles of the explicit songs I typed in.
+  explicitSongs: string[]
+  onExplicitSongsChange: (names: string[]) => void
   discCount: number
   discStarts: number[]
   onDiscStartsChange: (ids: number[]) => void
@@ -73,6 +76,8 @@ export default function TrackPicker({
   onBonusSongsChange,
   specialBonusSongs,
   onSpecialBonusSongsChange,
+  explicitSongs,
+  onExplicitSongsChange,
   discCount,
   discStarts,
   onDiscStartsChange,
@@ -154,6 +159,7 @@ export default function TrackPicker({
       </button>
     )
   }
+  const explicitBox = (title: string) => markBox('Explicit', explicitSongs, onExplicitSongsChange, title)
   const markBoxes = (title: string, track?: AppleTrack) => (
     <>
       {markBox('Hidden track', secretSongs, onSecretSongsChange, title, track)}
@@ -235,8 +241,11 @@ export default function TrackPicker({
                 )}
                 <span>
                   {crownButton(title, track)} {title}
-                  {hiddenInside.map((name) => (
-                    <small key={name}>Hidden inside: {name}</small>
+                  {hiddenInside.map((hidden) => (
+                    <small key={hidden.key}>
+                      Hidden inside: {hidden.title}
+                      {hidden.previewId && ' (with a preview)'} {explicitBox(hidden.title)}
+                    </small>
                   ))}
                 </span>
                 {track ? (
@@ -244,6 +253,7 @@ export default function TrackPicker({
                 ) : (
                   <span className={styles.boxes}>
                     <em>{previewId ? 'Added below, with a preview' : 'Added below'}</em>
+                    {explicitBox(title)}
                     {markBoxes(title)}
                   </span>
                 )}
@@ -254,7 +264,10 @@ export default function TrackPicker({
             <li key={key}>
               <span />
               <span>{title}</span>
-              <em>{previewId ? 'Special mention, with a preview' : 'Special mention'}</em>
+              <span className={styles.boxes}>
+                <em>{previewId ? 'Special mention, with a preview' : 'Special mention'}</em>
+                {explicitBox(title)}
+              </span>
             </li>
           ))}
           {notOnMyCd.map((track) => (

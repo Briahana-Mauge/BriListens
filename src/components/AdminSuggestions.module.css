@@ -1,0 +1,73 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.row > div,
+.row > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.row label {
+  font-weight: 600;
+}
+
+.row small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.row select {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.from {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.columns {
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+}
+
+.people {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.people summary {
+  cursor: pointer;
+}
+
+.people summary:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.people ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  padding: 10px 0 0;
+  background: none;
+  border-radius: 0;
+}
+
+.people p {
+  margin: 2px 0 0;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.key {
+  margin-bottom: 14px;
+}

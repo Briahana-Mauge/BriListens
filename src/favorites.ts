@@ -9,6 +9,7 @@ export interface FavoriteSong {
   album: Album
   // Left out when Apple does not have the song.
   preview?: AppleTrack
+  isExplicit: boolean
 }
 
 // Every song I gave a crown, in the same order as the albums. Asks Apple for many songs
@@ -31,7 +32,13 @@ export async function getFavoriteSongs(albums: Album[]): Promise<FavoriteSong[]>
     const preview = found.find((track) => track.trackId === appleId)
     const shownTitle = title ?? preview?.trackName
     // Without a title from me or Apple, there is nothing to show.
-    return shownTitle ? { key: `${album.id}-${name}`, title: shownTitle, album, preview } : []
+    if (!shownTitle) return []
+    // My own labels come first, the same as on the album page.
+    const appleSaysSo = preview?.trackExplicitness === 'explicit'
+    const isExplicit = title
+      ? appleSaysSo || Boolean(album.explicitSongs?.includes(title))
+      : (album.explicitTrackIds?.includes(Number(name)) ?? appleSaysSo)
+    return { key: `${album.id}-${name}`, title: shownTitle, album, preview, isExplicit }
   })
   // Each album's songs go by title, not by which crown I clicked first.
   return albums.flatMap((album) =>

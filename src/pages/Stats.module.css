@@ -1,0 +1,284 @@
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.page h1,
+.page h2,
+.card p {
+  margin: 0;
+}
+
+.page h2 {
+  font-size: 20px;
+}
+
+.intro {
+  margin: 8px 0 20px;
+  font-size: 18px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.tile,
+.card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 18px 20px;
+  background: rgb(255 255 255 / 50%);
+  border-radius: 20px;
+  box-shadow: inset 0 1px #fff, 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.tile {
+  margin: 0;
+  font-size: 15px;
+}
+
+.tile strong {
+  display: block;
+  font-size: 42px;
+  line-height: 1.05;
+}
+
+.card {
+  margin-top: 16px;
+}
+
+.card .small {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.card .verdict {
+  margin-top: 14px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.four {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.four .cover {
+  width: 104px;
+}
+
+.four .featured {
+  gap: 14px;
+}
+
+/* Under the heading, with room before the album. */
+.card .subheading {
+  margin: 2px 0 10px;
+}
+
+.card a {
+  color: inherit;
+}
+
+.card a:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* A cover beside some words. */
+.featured {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+
+.featured > div {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.featured .big {
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cover {
+  flex: none;
+  box-sizing: border-box;
+  width: 124px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--disc);
+  border-left: 6px solid #1a1f2b;
+  border-radius: 5px;
+  box-shadow: 0 3px 9px rgb(0 0 0 / 40%);
+}
+
+.pick {
+  margin-top: 16px;
+}
+
+.pick .cover {
+  width: 156px;
+}
+
+.pick .big {
+  margin-top: 0;
+}
+
+.card .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.card .actions .blue {
+  color: white;
+}
+
+.rows,
+.columns,
+.gaps {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+a.row:hover,
+.columns a:hover {
+  background: rgb(255 255 255 / 70%);
+}
+
+.row i {
+  display: block;
+  height: 16px;
+  background: #245ce2;
+  border-radius: 0 4px 4px 0;
+}
+
+.row b {
+  text-align: right;
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+}
+
+.columns li {
+  flex: 1;
+}
+
+.columns a {
+  display: grid;
+  justify-items: center;
+  padding-top: 6px;
+  text-decoration: none;
+  border-radius: 8px 8px 0 0;
+}
+
+.columns b {
+  margin-bottom: 4px;
+}
+
+.columns i {
+  width: min(44px, 70%);
+  min-height: 2px;
+  background: #245ce2;
+  border-radius: 4px 4px 0 0;
+}
+
+.columns span {
+  width: 100%;
+  padding: 6px 0;
+  font-size: 14px;
+  text-align: center;
+  border-top: 1px solid #8793a5;
+}
+
+.gaps li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 9px 0;
+  border-top: 1px solid rgb(20 26 38 / 15%);
+}
+
+.gaps a {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+/* A row of small covers, each one a link. */
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.covers a {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.covers .cover {
+  margin-bottom: 6px;
+}
+
+.covers a:hover b {
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .two,
+  .four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tile strong {
+    font-size: 34px;
+  }
+
+  .row {
+    grid-template-columns: 116px minmax(0, 1fr) 24px;
+  }
+
+  .cover,
+  .pick .cover {
+    width: 104px;
+  }
+}

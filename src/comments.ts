@@ -46,15 +46,19 @@ export async function getComments(db: Firestore, albumId: string, uid?: string):
   return [...new Map([...approved, ...mine].map((comment) => [comment.id, comment])).values()].sort(newestFirst)
 }
 
+export function hasLink(text: string) {
+  return /https?:|www\.|\.(com|net|org|io|ru|xyz|shop|site|online|info|biz|link|top|club)\b/i.test(text)
+}
+
 // Returns a message to show if it cannot be posted. The Firestore rules check this too.
 export function commentProblem(text: string): string | null {
   if (!text.trim()) return 'Write something first.'
   if (text.length > maxCommentLength) return `Keep it under ${maxCommentLength} characters.`
-  if (/https?:|www\.|\.(com|net|org|io|ru|xyz|shop|site|online|info|biz|link|top|club)\b/i.test(text)) return "Links aren't allowed here."
+  if (hasLink(text)) return "Links aren't allowed here."
   return null
 }
 
-// Saved together with the time of this post, which is how the rules hold people to one a minute.
+// Saved together with the time of this post, which is how the rules hold people to one every 30 seconds.
 export async function addComment(
   db: Firestore,
   { albumId, uid, username, text, approved }: Pick<Comment, 'albumId' | 'uid' | 'username' | 'text' | 'approved'>,
@@ -90,9 +94,11 @@ export async function approveComment(db: Firestore, id: string) {
 
 // Frees a rude username and deletes everything posted under it. They can pick a new one.
 export async function removePerson(db: Firestore, uid: string, username: string) {
-  const posted = await getDocs(query(comments(db), where('uid', '==', uid)))
+  const posted = await Promise.all(
+    ['comments', 'suggestions'].map((name) => getDocs(query(collection(db, name), where('uid', '==', uid)))),
+  )
   const batch = writeBatch(db)
-  posted.docs.forEach((item) => batch.delete(item.ref))
+  posted.flatMap((found) => found.docs).forEach((item) => batch.delete(item.ref))
   batch.delete(doc(db, 'users', uid))
   batch.delete(doc(db, 'usernames', username.toLowerCase()))
   await batch.commit()

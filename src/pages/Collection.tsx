@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router'
+import { decadeOf } from '../stats.ts'
 import { albumNumberName, genreNames, labelNames, listAlbums, specialties, type Album } from '../albums.ts'
-import { artistNames, compareArtists, compareNames, hasWords, otherArtistNames } from '../artists.ts'
+import { artistNames, compareArtists, compareNames, hasWords, letterOf, otherArtistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
-import FilterSelect from '../components/FilterSelect.tsx'
-import buttons from '../components/Button.module.css'
+import LetterBar from '../components/LetterBar.tsx'
+import CollectionFilters, { type Filter } from '../components/CollectionFilters.tsx'
 import styles from './Collection.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 
 
@@ -23,21 +26,21 @@ function matchesSearch(album: Album, search: string, otherNames: string[]) {
 
 
 export default function Collection() {
+  usePageTitle()
   const { isOwner } = useAuth()
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [error, setError] = useState('')
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const [genre, setGenre] = useState('')
-  const [year, setYear] = useState('')
-  const [artist, setArtist] = useState('')
-  const [label, setLabel] = useState('')
+  // The charts on /stats link here with one picked, such as /?artist=Brandy or /?year=2000s
+  const [params, setParams] = useSearchParams()
+  const [genre, setGenre] = useState(params.get('genre') ?? '')
+  const [year, setYear] = useState(params.get('year') ?? '')
+  const [artist, setArtist] = useState(params.get('artist') ?? '')
+  const [label, setLabel] = useState(params.get('label') ?? '')
   const [number, setNumber] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [sortBy, setSortBy] = useState('')
   const [search, setSearch] = useState('')
-  // Only matters on small screens. Bigger ones always show the filters.
-  const [showFilters, setShowFilters] = useState(false)
-
+  const [letter, setLetter] = useState('')
   useEffect(() => {
     const fetchAlbums = async () => {
       if (!db) {
@@ -56,7 +59,9 @@ export default function Collection() {
   }, [])
 
   const genres = [...new Set(albums?.flatMap(genreNames))].sort()
-  const years = [...new Set(albums?.map((album) => album.year))].sort()
+  // Whole decades first, then single years.
+  const years = [...new Set(albums?.map((album) => decadeOf(album.year)))].sort()
+    .concat([...new Set(albums?.map((album) => String(album.year)))].sort())
   const otherNames = otherArtistNames(albums ?? [])
   const artists = [...new Set([...(albums?.flatMap(artistNames) ?? []), ...otherNames.map(({ name }) => name)])].sort(compareNames)
   const artistNotes = new Map(otherNames.map(({ name, artist: filedUnder }) => [name, filedUnder]))
@@ -69,10 +74,9 @@ export default function Collection() {
   const numbers = [...new Set(albums?.flatMap((album) => album.albumNumber ?? []))].sort((a, b) => a - b).map(albumNumberName)
   const usedSpecialties = [...new Set(albums?.flatMap(specialties))].sort()
 
-  const visibleAlbums = albums?.filter((album) =>
-    (!favoritesOnly || album.favorite) &&
+  const matching = albums?.filter((album) =>
     (genre === '' || genreNames(album).includes(genre)) &&
-    (year === '' || String(album.year) === year) &&
+    (year === '' || String(album.year) === year || decadeOf(album.year) === year) &&
     (artist === '' || artistNames(album).includes(wantedArtist)) &&
     (label === '' || labelNames(album).includes(label)) &&
     (number === '' || (album.albumNumber !== undefined && albumNumberName(album.albumNumber) === number)) &&
@@ -82,18 +86,39 @@ export default function Collection() {
       search,
       otherNames.filter((other) => artistNames(album).includes(other.artist)).map((other) => other.name),
     )
-  ).sort((a, b) => {
-    if (sortBy === 'Newest release') return dateOf(b).localeCompare(dateOf(a))
-    if (sortBy === 'Oldest release') return dateOf(a).localeCompare(dateOf(b))
-    if (sortBy === 'Title A to Z') return compareNames(a.title, b.title)
-    if (sortBy === 'Title Z to A') return compareNames(b.title, a.title)
+  )
+  // The letters go with A to Z order, by album or by artist. By release date, there are none.
+  const byAlbum = sortBy.startsWith('Album')
+  const byDate = sortBy.endsWith('release')
+  const letterFor = (album: Album) => letterOf(byAlbum ? album.title : artistNames(album)[0])
+  // Letters with something in them, after the other filters.
+  const letters = byDate ? [] : [...new Set(matching?.map(letterFor))].sort()
+  // Goes back to everyone if the other filters leave nothing under the picked letter.
+  const pickedLetter = letters.includes(letter) ? letter : ''
+  const visibleAlbums = matching?.filter((album) => !pickedLetter || letterFor(album) === pickedLetter).sort((a, b) => {
+    if (sortBy === 'Latest release') return dateOf(b).localeCompare(dateOf(a))
+    if (sortBy === 'Earliest release') return dateOf(a).localeCompare(dateOf(b))
+    if (sortBy === 'Album A to Z') return compareNames(a.title, b.title)
+    if (sortBy === 'Album Z to A') return compareNames(b.title, a.title)
     if (sortBy === 'Artist Z to A') return compareArtists(b, a)
     return 0
   })
-  const filtersInUse = [favoritesOnly, genre, year, artist, label, number, specialty].filter(Boolean).length
+  // Takes a link's filter out of the address once the filters change, so a refresh does not bring it back.
+  const change = (set: (value: string) => void) => (value: string) => {
+    set(value)
+    if (params.size > 0) setParams({}, { replace: true })
+  }
+
+  const filters: Filter[] = [
+    { label: 'Genre', allLabel: 'All genres', value: genre, options: genres, onChange: change(setGenre) },
+    { label: 'Year', allLabel: 'All years', value: year, options: years, onChange: change(setYear) },
+    { label: 'Artist', allLabel: 'All artists', value: artist, options: artists, notes: artistNotes, onChange: change(setArtist) },
+    { label: 'Label', allLabel: 'All labels', value: label, options: labels, onChange: change(setLabel) },
+    { label: 'Album number', allLabel: 'All numbers', value: number, options: numbers, onChange: change(setNumber) },
+    { label: 'Specialty', allLabel: 'All CDs', value: specialty, options: usedSpecialties, onChange: change(setSpecialty) },
+  ]
 
   function clearFilters() {
-    setFavoritesOnly(false)
     setGenre('')
     setYear('')
     setArtist('')
@@ -101,6 +126,8 @@ export default function Collection() {
     setNumber('')
     setSpecialty('')
     setSearch('')
+    setLetter('')
+    if (params.size > 0) setParams({}, { replace: true })
   }
   return (
     <>
@@ -114,98 +141,30 @@ export default function Collection() {
           <strong>{albums.length} albums</strong> in the collection, and counting!
         </p>
       )}
-      <section className={styles.filters} aria-label="Filters">
-        <label className={styles.search}>
-          Search by title, artist, or UPC
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className={filtersInUse ? `${buttons.silver} ${styles.toggle} ${styles.inUse}` : `${buttons.silver} ${styles.toggle}`}
-          aria-expanded={showFilters}
-          aria-controls="filter-options"
-          onClick={() => setShowFilters(!showFilters)}
-        >
-          Filter and sort{filtersInUse > 0 && ` (${filtersInUse} on)`}
-          <svg viewBox="0 0 12 8" width="12" height="8" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d={showFilters ? 'M1 7l5-5 5 5' : 'M1 1l5 5 5-5'} />
-          </svg>
-        </button>
-        <div id="filter-options" className={showFilters ? `${styles.options} ${styles.open}` : styles.options}>
-          <label className={favoritesOnly ? `${styles.favorites} ${styles.on}` : styles.favorites}>
-            <input
-              type="checkbox"
-              checked={favoritesOnly}
-              onChange={(event) => setFavoritesOnly(event.target.checked)}
-            />
-            View Bri's Favorite Albums
-          </label>
-
-          <FilterSelect
-            label="Genre"
-            allLabel="All genres"
-            value={genre}
-            options={genres}
-            onChange={setGenre}
-          />
-          <FilterSelect
-            label="Year"
-            allLabel="All years"
-            value={year}
-            options={years}
-            onChange={setYear}
-          />
-          <FilterSelect
-            label="Artist"
-            allLabel="All artists"
-            value={artist}
-            options={artists}
-          notes={artistNotes}
-            onChange={setArtist}
-          />
-          <FilterSelect
-            label="Label"
-            allLabel="All labels"
-            value={label}
-            options={labels}
-            onChange={setLabel}
-          />
-          <FilterSelect
-            label="Album number"
-            allLabel="All numbers"
-            value={number}
-            options={numbers}
-            onChange={setNumber}
-          />
-          <FilterSelect
-            label="Specialty"
-            allLabel="All CDs"
-            value={specialty}
-            options={usedSpecialties}
-            onChange={setSpecialty}
-          />
-          <FilterSelect
-            label="Sort by"
-            allLabel="Artist A to Z"
-            value={sortBy}
-            options={['Artist Z to A', 'Title A to Z', 'Title Z to A', 'Newest release', 'Oldest release']}
-            onChange={setSortBy}
-          />
-          <button type="button" className={buttons.silver} onClick={clearFilters}>
-            Clear filters
-          </button>
-        </div>
-      </section>
+      <CollectionFilters
+        search={search}
+        onSearch={setSearch}
+        filters={filters}
+        sort={{
+          label: 'Sort by',
+          allLabel: 'Artist A to Z',
+          value: sortBy,
+          options: ['Artist Z to A', 'Album A to Z', 'Album Z to A', 'Latest release', 'Earliest release'],
+          onChange: (value) => {
+            setSortBy(value)
+            // J for JoJo is not J for an album, so a new order starts from all of them.
+            if (value.startsWith('Album') !== byAlbum || value.endsWith('release')) setLetter('')
+          },
+        }}
+        onClear={clearFilters}
+      />
 
       {error && <p role="alert">{error}</p>}
       {albums === null && !error && <p>Loading albums...</p>}
       {albums?.length === 0 && <p> No albums yet.</p>}
       {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
 
+      {letters.length > 1 && <LetterBar by={byAlbum ? 'Albums' : 'Artists'} letters={letters} picked={pickedLetter} onPick={setLetter} />}
       {/* Always here, so screen readers announce it when it changes. */}
       <p className={styles.showing} role="status">
         {albums && visibleAlbums && visibleAlbums.length > 0 && visibleAlbums.length < albums.length && (

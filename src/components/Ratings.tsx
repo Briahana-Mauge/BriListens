@@ -18,8 +18,11 @@ interface Props {
 export default function Ratings({ albumId, brisRating }: Props) {
   const { user, loading, isOwner } = useAuth()
   const [visitors, setVisitors] = useState<VisitorRatings | null>(null)
+  const [averageFailed, setAverageFailed] = useState(false)
   // Undefined until we know, and null when they have not rated it.
   const [mine, setMine] = useState<number | null | undefined>(undefined)
+  // On phones a saved rating is small, and the Change button makes it big enough to tap again.
+  const [changing, setChanging] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [mustSignIn, setMustSignIn] = useState(false)
@@ -28,7 +31,10 @@ export default function Ratings({ albumId, brisRating }: Props) {
   useEffect(() => {
     if (!db) return
     // Without this the rest of the page still works, so a failure only hides the average.
-    getVisitorRatings(db, albumId).then(setVisitors, console.error)
+    getVisitorRatings(db, albumId).then(setVisitors, (error) => {
+      console.error(error)
+      setAverageFailed(true)
+    })
   }, [albumId])
 
   useEffect(() => {
@@ -40,6 +46,7 @@ export default function Ratings({ albumId, brisRating }: Props) {
     if (!db || !uid) return
     const before = mine
     setMine(stars)
+    setChanging(false)
     setSaving(true)
     setMessage('')
     setMustSignIn(false)
@@ -75,8 +82,24 @@ export default function Ratings({ albumId, brisRating }: Props) {
             <p>Not rated yet</p>
           )}
         </div>
-        {canRate && (
+        {/* Holds its spot while it loads, and is left out if it can't. */}
+        {!averageFailed && (
           <div>
+            <h2>Visitor average</h2>
+            {average !== null ? (
+              <>
+                <CrownRating rating={average} />
+                <p className={styles.note}>
+                  {average} out of 5 ({count})
+                </p>
+              </>
+            ) : (
+              <p>{visitors ? 'No ratings yet' : 'Loading...'}</p>
+            )}
+          </div>
+        )}
+        {canRate && (
+          <div className={user && mine && !changing ? `${styles.yours} ${styles.rated}` : styles.yours}>
             <h2>Your rating</h2>
             <CrownPicker
               value={user ? (mine ?? null) : null}
@@ -93,27 +116,16 @@ export default function Ratings({ albumId, brisRating }: Props) {
                   {(user && message) || (user && mine ? `${mine} out of 5` : 'Click a crown, or half of one')}
                 </span>
                 {user && mine && !saving && (
-                  <button type="button" onClick={() => change(null)}>
-                    Remove
-                  </button>
+                  <>
+                    <button type="button" className={styles.change} onClick={() => setChanging(!changing)}>
+                      {changing ? 'Cancel' : 'Change'}
+                    </button>
+                    <button type="button" onClick={() => change(null)}>
+                      Remove
+                    </button>
+                  </>
                 )}
               </p>
-            )}
-          </div>
-        )}
-        {/* Left out if it did not load. */}
-        {visitors && (
-          <div>
-            <h2>Visitor average</h2>
-            {average !== null ? (
-              <>
-                <CrownRating rating={average} />
-                <p className={styles.note}>
-                  {average} out of 5 ({count})
-                </p>
-              </>
-            ) : (
-              <p>No ratings yet</p>
             )}
           </div>
         )}

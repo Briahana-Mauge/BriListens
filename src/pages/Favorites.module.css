@@ -13,16 +13,7 @@
 }
 
 .switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   margin: 18px 0 14px;
-}
-
-.switch [aria-pressed='true'],
-.sort [aria-pressed='true'] {
-  color: white;
-  background: var(--blue);
 }
 
 .albums {

@@ -1,10 +1,10 @@
 // Runs the app's own save functions against the emulator, under the real rules.
 import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
-import { addAlbum, deleteAlbum, listAlbums, updateAlbum } from '../src/albums.ts'
+import { addAlbum, checkOwnerWith, countAlbums, deleteAlbum, getAlbum, listAlbums, updateAlbum } from '../src/albums.ts'
 
 const rules = readFileSync('firestore.rules', 'utf8')
 const OWNER = rules.match(/request\.auth\.uid in \['([^']+)'/)?.[1]
@@ -53,4 +53,52 @@ test('lists by artist, then year', async () => {
 
 test('a visitor cannot add an album', async () => {
   await assertFails(addAlbum(env.authenticatedContext('someone').firestore(), input))
+})
+
+test('remembers the albums, and forgets them after a change', async () => {
+  const mine = env.authenticatedContext(OWNER).firestore()
+  const sneak = (title) => env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'albums/sneaky'), { title, artist: 'A', year: 2000 }))
+  await sneak('Before')
+  assert.equal((await listAlbums(mine))[0].title, 'Before')
+  await sneak('After')
+  // Still the kept one, here and on its own page, until someone asks for fresh ones.
+  assert.equal((await listAlbums(mine))[0].title, 'Before')
+  assert.equal((await getAlbum(mine, 'sneaky')).title, 'Before')
+  assert.equal((await listAlbums(mine, { fresh: true }))[0].title, 'After')
+  // Sorting one copy leaves the others alone, and my own changes show right away.
+  ;(await listAlbums(mine)).pop()
+  assert.equal((await listAlbums(mine)).length, 1)
+  await deleteAlbum(mine, 'sneaky')
+  assert.deepEqual(await listAlbums(mine), [])
+})
+
+test('a private album is only for me, and can go public and back', async () => {
+  checkOwnerWith(async () => true)
+  const mine = ownerDb()
+  const visitor = env.unauthenticatedContext().firestore()
+  const id = await addAlbum(mine, { ...input, isPrivate: true })
+  assert.equal((await listAlbums(mine))[0].isPrivate, true)
+  assert.equal(await countAlbums(mine), 1)
+  const saved = (await getDoc(doc(mine, 'privateAlbums', id))).data()
+  assert.ok(!('isPrivate' in saved))
+  // Even if the site thought a visitor was me, the rules would still say no.
+  assert.deepEqual(await listAlbums(visitor), [])
+  assert.equal(await getAlbum(visitor, id), null)
+  assert.equal(await countAlbums(visitor), 0)
+
+  await updateAlbum(mine, id, { ...input, title: 'Tusk', myRating: undefined, isPrivate: false }, true)
+  const shown = await getAlbum(visitor, id)
+  assert.equal(shown.title, 'Tusk')
+  assert.ok(!('myRating' in shown) && !('isPrivate' in shown))
+  assert.deepEqual(shown.addedAt, saved.addedAt)
+  assert.equal((await listAlbums(mine)).length, 1)
+
+  await updateAlbum(mine, id, { ...input, isPrivate: true }, false)
+  assert.equal(await getAlbum(visitor, id), null)
+  assert.equal((await getAlbum(mine, id)).isPrivate, true)
+  await updateAlbum(mine, id, { ...input, title: 'Mirage', isPrivate: true }, true)
+  assert.equal((await listAlbums(mine))[0].title, 'Mirage')
+  await deleteAlbum(mine, id, true)
+  assert.deepEqual(await listAlbums(mine), [])
+  checkOwnerWith(async () => false)
 })

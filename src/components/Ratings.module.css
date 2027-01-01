@@ -1,6 +1,7 @@
 .ratings h2 {
   margin: 0 0 8px;
   font-size: 16px;
+  font-weight: 400;
 }
 
 .ratings p {
@@ -24,15 +25,79 @@
   width: fit-content;
 }
 
-/* A bit smaller when there is room for all three side by side. */
-@media (min-width: 1080px) {
+/* These go by the room beside the cover, not the size of the screen. */
+.ratings {
+  container-type: inline-size;
+}
+
+@container (min-width: 590px) {
+  .columns {
+    flex-wrap: nowrap;
+  }
+
   .columns > div {
-    max-width: 184px;
+    width: 184px;
   }
 
   .columns [role='img'],
   .columns fieldset {
     zoom: 0.83;
+  }
+}
+
+/* With less room, mine and the average go side by side. The one people click goes
+   underneath, full size, so it is easy to tap. */
+@container (max-width: 589.98px) {
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    gap: 14px 28px;
+  }
+
+  .columns > .yours {
+    grid-column: 1 / -1;
+  }
+
+  .columns [role='img'] {
+    zoom: 0.83;
+  }
+}
+
+@container (max-width: 400px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+
+  .columns [role='img'] {
+    zoom: 0.68;
+  }
+}
+
+.note .change {
+  display: none;
+}
+
+/* Smaller on phones, except for the one people still have to tap. */
+@media (max-width: 760px) {
+  .columns [role='img'],
+  .rated fieldset {
+    zoom: 0.6;
+  }
+
+  /* Too small to tap well, so the Change button makes it big first. */
+  .rated fieldset {
+    pointer-events: none;
+  }
+
+  .note .change {
+    display: inline;
+  }
+}
+
+@container (max-width: 310px) {
+  .columns [role='img'] {
+    zoom: 0.54;
   }
 }
 

@@ -1,4 +1,7 @@
+import { usePageTitle } from '../usePageTitle.ts'
+
 export default function NotFound() {
+  usePageTitle('Page not found')
   return (
     <>
       <h1>Page not found</h1>

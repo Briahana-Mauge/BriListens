@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Downloaded from Admin. They have visitors' IDs and waiting comments in them.
+brilistens-backup-*.json

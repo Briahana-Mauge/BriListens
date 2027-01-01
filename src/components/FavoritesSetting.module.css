@@ -1,0 +1,11 @@
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-weight: 600;
+}
+
+.setting select {
+  margin-left: 6px;
+}

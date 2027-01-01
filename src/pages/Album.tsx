@@ -1,17 +1,22 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { albumNumberName, editionKinds, genreNames, getAlbum, labelNames, specialties, type Album as AlbumData, type IconKind } from '../albums.ts'
+import { albumNumberName, editionKinds, genreNames, getAlbum, labelNames, lastAlbumName, listAlbums, specialties, type Album as AlbumData, type IconKind } from '../albums.ts'
+import { getSongs, getTracks } from '../apple.ts'
 import { useAuth } from '../auth.ts'
 import buttons from '../components/Button.module.css'
 import InsertsReminder from '../components/InsertsReminder.tsx'
+import OnlyYou from '../components/OnlyYou.tsx'
 import { AlbumIcon } from '../components/AlbumIcon.tsx'
+import { PreviousNext, RelatedArtists } from '../components/AlbumExplorer.tsx'
 import Comments from '../components/Comments.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
 import Ratings from '../components/Ratings.tsx'
 import TrackList from '../components/TrackList.tsx'
 import { db } from '../firebase.ts'
-import { countHiddenTracks } from '../trackOrder.ts'
+import { getArtistPairs, neighbors, type ArtistPair } from '../related.ts'
+import { countHiddenTracks, linkedSongIds } from '../trackOrder.ts'
+import { usePageTitle } from '../usePageTitle.ts'
 import styles from './Album.module.css'
 
 function longDate(date: string) {
@@ -46,6 +51,16 @@ function jumpToComments(event: MouseEvent) {
   comments.scrollIntoView({ behavior: lessMotion ? 'instant' : 'smooth' })
 }
 
+const largeCover = (artworkUrl: string) => artworkUrl.replace('100x100bb', '600x600bb')
+
+// Gets a CD's songs and cover ready before anyone opens it. If that fails, its own page tries again.
+function loadEarly(album: AlbumData) {
+  if (album.artworkUrl) new Image().src = largeCover(album.artworkUrl)
+  if (album.itunesCollectionId) getTracks(album.itunesCollectionId).catch(() => {})
+  const linked = linkedSongIds(album.extraTracks)
+  if (linked.length) getSongs(linked).catch(() => {})
+}
+
 const lyrics = {
   clean: 'Clean version',
   explicit: 'Explicit version',
@@ -54,27 +69,54 @@ const lyrics = {
 export default function Album() {
   const { id } = useParams()
   const { isOwner } = useAuth()
-  const [album, setAlbum] = useState<AlbumData | null | undefined>(undefined)
+  const [loaded, setLoaded] = useState<AlbumData | null | undefined>(undefined)
   const [error, setError] = useState('')
+  // For the CDs on either side, and related artists. The page works without them.
+  const [collection, setCollection] = useState<AlbumData[]>([])
+  const [pairs, setPairs] = useState<ArtistPair[]>([])
   const [commentCount, setCommentCount] = useState(0)
+  // The collection is already here when someone flips from CD to CD, so the next one shows at once.
+  const album = loaded?.id === id ? loaded : (collection.find((one) => one.id === id) ?? loaded)
+  usePageTitle(album ? `${album.title} by ${album.artist}` : undefined)
 
   useEffect(() => {
+    // Someone flipping quickly can be on another CD before this one comes back.
+    let isCurrent = true
     const fetchAlbum = async () => {
       if (!db || !id) {
         setError("Could not retrieve album data")
         return
       }
       try {
-        const albumsList = await getAlbum(db, id)
-        setAlbum(albumsList)
+        const found = await getAlbum(db, id)
+        if (!isCurrent) return
+        setLoaded(found)
+        setError('')
       } catch (err) {
         console.error(err)
+        if (!isCurrent) return
         setError("Failed to fetch album")
       }
     }
 
     fetchAlbum()
+    return () => {
+      isCurrent = false
+    }
   }, [id])
+
+  useEffect(() => {
+    if (!db) return
+    listAlbums(db).then(setCollection, console.error)
+    getArtistPairs(db).then(setPairs, console.error)
+  }, [])
+
+  useEffect(() => {
+    if (!id) return
+    // Waits a moment, so flipping quickly past CDs does not ask Apple about every one.
+    const timer = setTimeout(() => neighbors(id, collection)?.forEach(loadEarly), 700)
+    return () => clearTimeout(timer)
+  }, [id, collection])
 
   const hiddenTracks = album ? countHiddenTracks(album) : 0
 
@@ -85,19 +127,20 @@ export default function Album() {
       {album === null && <p>We couldn't find that CD in Bri's collection.</p>}
       {album && (
         <div className={styles.page}>
+          <PreviousNext album={album} albums={collection} />
           <div className={album.artworkUrl ? styles.top : undefined}>
             {album.artworkUrl && (
               <div className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
-                <img src={album.artworkUrl.replace('100x100bb', '600x600bb')} alt="" width={300} height={300} />
+                <img src={largeCover(album.artworkUrl)} alt="" width={300} height={300} />
               </div>
             )}
-            <div>
+            <div className={styles.details}>
               <h1 className={styles.title}>
                 <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'} />
               </h1>
               <div className={styles.byline}>
                 <p className={styles.artist}>{album.artist}</p>
-                <a href="#comments" className={styles.bubble} onClick={jumpToComments}>
+                {!album.isPrivate && <a href="#comments" className={styles.bubble} onClick={jumpToComments}>
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                     <path
                       d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4.5V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"
@@ -107,11 +150,12 @@ export default function Album() {
                   {commentCount > 0
                     ? `${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`
                     : 'Leave a comment'}
-                </a>
+                </a>}
               </div>
               <h2 className={styles.groupTitle}>About the album</h2>
               <ul className={styles.tags}>
                 {album.albumNumber && <li>{albumNumberName(album.albumNumber)} album</li>}
+                {lastAlbumName(album) && <li className={album.isOnlyAlbum ? styles.only : styles.final}>{lastAlbumName(album)}</li>}
                 {specialties(album).map((name) => (
                   <li key={name}>{name}</li>
                 ))}
@@ -151,10 +195,11 @@ export default function Album() {
                 )}
                 {album.explicitness !== 'na' && <li>{lyrics[album.explicitness]}</li>}
               </ul>
-              <Ratings albumId={album.id} brisRating={album.myRating} />
+              <Ratings key={album.id} albumId={album.id} brisRating={album.myRating} />
               {isOwner && (
                 <p className={styles.edit}>
                   {album.needsInserts && <InsertsReminder />}
+                  {album.isPrivate && <OnlyYou />}
                   <Link className={buttons.silver} to={`/admin?edit=${album.id}`}>
                     Edit this CD
                   </Link>
@@ -170,6 +215,7 @@ export default function Album() {
           </div>
           {(album.itunesCollectionId || album.extraTracks) && (
             <TrackList
+              key={`songs-${album.id}`}
               collectionId={album.itunesCollectionId}
               explicitness={album.explicitness}
               artworkUrl={album.artworkUrl}
@@ -181,11 +227,14 @@ export default function Album() {
               favoriteSongs={album.favoriteSongs}
               bonusSongs={album.bonusSongs}
               specialBonusSongs={album.specialBonusSongs}
+              explicitSongs={album.explicitSongs}
               discCount={album.discCount}
               discStarts={album.discStarts}
             />
           )}
-          <Comments albumId={album.id} onCount={setCommentCount} />
+          <RelatedArtists album={album} albums={collection} pairs={pairs} />
+          {/* Nobody else can see a private CD, so there is nobody to comment. */}
+          {!album.isPrivate && <Comments key={album.id} albumId={album.id} onCount={setCommentCount} />}
         </div>
       )}
     </>

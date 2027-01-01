@@ -9,7 +9,7 @@ import styles from './WaitingComments.module.css'
 
 // Comments only I can see until I approve them. Oldest first, so nobody waits too long.
 export default function WaitingComments({ db }: { db: Firestore }) {
-  const [waiting, setWaiting] = useState<Comment[]>([])
+  const [waiting, setWaiting] = useState<Comment[] | null>(null)
   const [titles, setTitles] = useState(new Map<string, string>())
   const [removing, setRemoving] = useState<string | null>(null)
   const [message, setMessage] = useState('')
@@ -42,7 +42,8 @@ export default function WaitingComments({ db }: { db: Firestore }) {
       <p role="status" className={styles.message}>
         {message}
       </p>
-      {waiting.length > 0 && (
+      {waiting?.length === 0 && <p>You're all caught up! No comments are waiting.</p>}
+      {waiting && waiting.length > 0 && (
         <Panel title={`Comments waiting for you (${waiting.length})`}>
           <ul className={styles.list}>
             {waiting.map((comment) => (

@@ -6,7 +6,7 @@ import { setUsername } from '../useUsername.ts'
 import buttons from './Button.module.css'
 import styles from './CommentForm.module.css'
 
-// Shown once, before someone's first comment.
+// Shown once, before someone's first comment or suggestion.
 export default function UsernameForm({ uid }: { uid: string }) {
   const [name, setName] = useState('')
   const [problem, setProblem] = useState('')
@@ -31,7 +31,7 @@ export default function UsernameForm({ uid }: { uid: string }) {
     <form className={styles.form} onSubmit={save}>
       <h3>First, pick a username</h3>
       <p>
-        This is what people will see next to your comments. Your real name and email are never shown.{' '}
+        This is what people will see next to your comments and suggestions. Your real name and email are never shown.{' '}
         <Link to="/privacy">How I keep your info safe</Link>
       </p>
       <label>

@@ -1,5 +1,6 @@
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
 import { useEffect, useState } from 'react'
+import { checkOwnerWith } from './albums.ts'
 import { auth } from './firebase.ts'
 
 // Only decides which screens are shown. The Firestore rules do the real protection.
@@ -8,6 +9,25 @@ const ownerUids = (import.meta.env.VITE_OWNER_UID ?? '')
   .split(',')
   .map((uid) => uid.trim())
   .filter(Boolean)
+
+const isOwnerId = (user: User | null) => user !== null && ownerUids.includes(user.uid)
+
+// Waits for sign-in to finish loading, so my private CDs come in the first time.
+checkOwnerWith(async () => {
+  await auth?.authStateReady()
+  return isOwnerId(auth?.currentUser ?? null)
+})
+
+if (auth) {
+  // When I sign in or out, the page starts over. My private CDs show up right away, and none
+  // of them are left on the screen after.
+  let wasOwner: boolean | undefined
+  onAuthStateChanged(auth, (user) => {
+    const isOwner = isOwnerId(user)
+    if (wasOwner !== undefined && wasOwner !== isOwner) window.location.reload()
+    wasOwner = isOwner
+  })
+}
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(auth?.currentUser ?? null)
@@ -21,7 +41,7 @@ export function useAuth() {
     })
   }, [])
 
-  return { user, loading, isOwner: user !== null && ownerUids.includes(user.uid) }
+  return { user, loading, isOwner: isOwnerId(user) }
 }
 
 export async function signInWithGoogle() {

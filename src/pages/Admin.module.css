@@ -1,5 +1,29 @@
 .admin {
   max-width: 1080px;
+  margin: 0 auto;
+}
+
+.admin h1 {
+  margin: 0;
+}
+
+.tabs {
+  margin: 18px 0 24px;
+}
+
+/* Yellow, so I notice. */
+.waiting.waiting {
+  color: #141a26;
+  background: var(--yellow);
+}
+
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The basic look of everything you can click or type in on this page. */

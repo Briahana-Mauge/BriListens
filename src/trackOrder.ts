@@ -10,8 +10,14 @@ export interface CdSong {
   track?: AppleTrack
   // For a song I typed in: where Apple has it on another album.
   previewId?: number
-  // Titles of hidden songs that play at the end of this same track.
-  hiddenInside: string[]
+  // Hidden songs that play at the end of this same track.
+  hiddenInside: HiddenSong[]
+}
+
+export interface HiddenSong {
+  key: string
+  title: string
+  previewId?: number
 }
 
 // How a song is saved in an album's secretSongs and bonusSongs.
@@ -123,11 +129,16 @@ export function orderSongs(
         .map(({ key, title, wanted, previewId }) => ({ key, title, wanted, previewId })),
     ]),
   )
-  for (const { title, wanted, disc } of typed.filter((song) => song.isInside)) {
+  for (const { key, title, wanted, disc, previewId } of typed.filter((song) => song.isInside)) {
     // If there is no such track, the end of the disc is the likeliest place.
     const onDisc = songs.filter((song) => song.disc === extraDisc(disc))
     const host = onDisc.find((song) => song.number === wanted) ?? onDisc[onDisc.length - 1]
-    host?.hiddenInside.push(title)
+    host?.hiddenInside.push({ key, title, previewId })
   }
   return songs
+}
+
+// Apple's IDs for the songs I typed in with a link.
+export function linkedSongIds(extraTracks: string[] = []) {
+  return extraTracks.flatMap((line) => readExtraSong(line).previewId ?? [])
 }

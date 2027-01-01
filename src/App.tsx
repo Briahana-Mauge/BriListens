@@ -5,7 +5,7 @@ import AccountControls from './components/AccountControls.tsx'
 import BackToTop from './components/BackToTop.tsx'
 import Logo from './components/Logo.tsx'
 import MotionNote from './components/MotionNote.tsx'
-import { useWaitingCount } from './useWaitingCount.ts'
+import { useWaitingCounts } from './useWaitingCount.ts'
 import About from './pages/About.tsx'
 import Admin from './pages/Admin.tsx'
 import Album from './pages/Album.tsx'
@@ -13,11 +13,13 @@ import Collection from './pages/Collection.tsx'
 import Favorites from './pages/Favorites.tsx'
 import NotFound from './pages/NotFound.tsx'
 import Privacy from './pages/Privacy.tsx'
+import Stats from './pages/Stats.tsx'
 import Suggest from './pages/Suggest.tsx'
 
 export default function App() {
   const { isOwner } = useAuth()
-  const waiting = useWaitingCount(isOwner)
+  const { comments, suggestions } = useWaitingCounts(isOwner)
+  const waiting = comments + suggestions
 
   return (
     <>
@@ -29,6 +31,7 @@ export default function App() {
               Collection
             </NavLink>
             <NavLink to="/favorites">Favorites</NavLink>
+            <NavLink to="/stats">Stats</NavLink>
             <NavLink to="/about">About</NavLink>
             <NavLink to="/suggest">Suggest</NavLink>
             {isOwner && <NavLink to="/admin">Admin{waiting > 0 && ` (${waiting})`}</NavLink>}
@@ -43,6 +46,7 @@ export default function App() {
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/about" element={<About />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/stats" element={<Stats />} />
           <Route path="/suggest" element={<Suggest />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
