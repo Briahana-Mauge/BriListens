@@ -137,3 +137,8 @@ export function orderSongs(
   }
   return songs
 }
+
+// Apple's IDs for the songs I typed in with a link.
+export function linkedSongIds(extraTracks: string[] = []) {
+  return extraTracks.flatMap((line) => readExtraSong(line).previewId ?? [])
+}

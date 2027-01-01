@@ -19,7 +19,7 @@ export default function BackupSetting({ db }: { db: Firestore }) {
       link.download = `brilistens-backup-${new Date().toLocaleDateString('en-CA')}.json`
       link.click()
       URL.revokeObjectURL(link.href)
-      setMessage(`Saved ${Object.keys(backup.albums).length} albums to your Downloads folder.`)
+      setMessage(`Saved ${Object.keys(backup.albums).length + Object.keys(backup.privateAlbums).length} albums to your Downloads folder.`)
     } catch (caught) {
       console.error(caught)
       setMessage('Could not make the backup. Try again.')

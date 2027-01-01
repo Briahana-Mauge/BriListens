@@ -1,0 +1,43 @@
+.letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  max-width: 1080px;
+  margin: 10px auto 0;
+}
+
+.letters button {
+  min-width: 25px;
+  min-height: 25px;
+  padding: 1px 5px;
+  color: #1a45b0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.letters button:hover {
+  background: rgb(20 26 38 / 9%);
+}
+
+.letters [aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+}
+
+.letters button:focus-visible {
+  outline: 3px solid #245ce2;
+}
+
+/* Left out on phones, where it takes up rows, and search and the filters do the same job. It stays
+   while a letter is picked, so turning a phone sideways and back cannot leave anyone stuck. */
+@media (max-width: 760px) {
+  .letters:not(.inUse) {
+    display: none;
+  }
+}

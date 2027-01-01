@@ -1,0 +1,108 @@
+.turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  margin: -6px 0 -18px;
+}
+
+.turn a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 47%;
+  padding: 3px 4px;
+  color: #141a26;
+  font-size: 13px;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.turn b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tiny CD cases. */
+.turn img,
+.turn i {
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  background: var(--disc);
+  border-left: 2px solid #1a1f2b;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}
+
+.turn a:hover b {
+  text-decoration: underline;
+}
+
+.turn a:focus-visible,
+.related a:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+.related {
+  margin-top: 36px;
+}
+
+.related h2 {
+  margin: 0 0 12px;
+}
+
+.related ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  color: inherit;
+  text-decoration: none;
+  background: rgb(255 255 255 / 55%);
+  border-radius: 16px;
+  box-shadow: inset 0 1px #fff, 0 1px 4px rgb(0 0 0 / 20%);
+}
+
+.related a:hover {
+  background: white;
+}
+
+/* Round, like a photo of the artist. */
+.related img,
+.blank {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--disc);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}
+
+.related b,
+.related small {
+  display: block;
+}
+
+.related small {
+  margin-top: 2px;
+  font-size: 13px;
+}

@@ -87,6 +87,11 @@ service cloud.firestore {
       }
     }
 
+    // CDs only I can see. Making one public moves it to /albums.
+    match /privateAlbums/{albumId} {
+      allow read, write: if isOwner();
+    }
+
     // True when this post is the one just recorded in the visitor's own document. That ties
     // every post to the 30-second wait, and to the username they really have.
     function isNewPost(uid, username, postId) {
@@ -128,6 +133,14 @@ service cloud.firestore {
       allow write: if isOwner()
         && request.resource.data.keys().hasOnly(['favoritesFirst'])
         && request.resource.data.favoritesFirst in ['albums', 'songs', 'covers'];
+    }
+
+    // Artists I say go together, shown on the album pages.
+    match /settings/related {
+      allow read: if true;
+      allow write: if isOwner()
+        && request.resource.data.keys().hasOnly(['pairs'])
+        && request.resource.data.pairs is list;
     }
 
     match /suggestions/{id} {

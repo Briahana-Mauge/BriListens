@@ -148,3 +148,8 @@
     padding-bottom: 4px;
   }
 }
+
+/* Holds about as much room as a CD's songs, so the rest of the page stays put. */
+.loading {
+    min-height: 480px;
+}

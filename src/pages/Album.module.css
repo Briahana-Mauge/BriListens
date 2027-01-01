@@ -8,8 +8,8 @@
   display: grid;
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   gap: 40px 150px;
-  align-items: center;
-  margin: 40px 0 36px;
+  align-items: start;
+  margin: 40px 0 8px;
 }
 
 .case {
@@ -62,11 +62,44 @@
   }
 }
 
+/* The same height for every CD, so the player and everything below it stay in one place when
+   flipping through them. Each size has room for two rows of labels in both groups. Notes, and a
+   few CDs with more labels than that, still make it taller. */
+.details {
+  --standard: 422px;
+  /* For my "Edit this CD" button. */
+  --edit: 0px;
+  min-height: calc(var(--standard) + var(--edit));
+}
+
+.details:has(.edit) {
+  --edit: 58px;
+}
+
+/* From here down, the ratings take two lines. */
+@media (max-width: 1103.98px) {
+  .details {
+    --standard: 494px;
+  }
+}
+
+@media (max-width: 960px) {
+  .details {
+    --standard: 530px;
+  }
+}
+
+/* Room for two lines, so a long title does not push everything else down. */
 .title {
+  align-content: end;
+  min-height: 2.3em;
   margin: 0;
   font-family: Michroma, sans-serif;
-  font-size: clamp(26px, 4vw, 44px);
+  font-size: 26px;
+  /* The font has no bold of its own, so a thin outline thickens it evenly. */
   font-weight: 400;
+  -webkit-text-stroke: 0.7px currentColor;
+  text-wrap: balance;
   line-height: 1.15;
   overflow-wrap: break-word;
 }
@@ -103,7 +136,8 @@
 
 .artist {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .tags {
@@ -123,9 +157,18 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 30%), inset 0 1px #fff;
 }
 
+/* Light red, because there are no more after it. */
+.tags .final {
+  background: linear-gradient(#ffeaea, #ffc9c9 50%, #f9adad 51%, #ffdcdc);
+}
+
+/* Light gold, because one-album artists are a rare find. */
+.tags .only {
+  background: linear-gradient(#fff9dc, #fbe7a1 50%, #f3d67c 51%, #fdf0c0);
+}
+
 .owned li {
   color: white;
-  font-weight: 600;
   background: var(--blue);
   box-shadow: 0 1px 3px rgb(0 0 0 / 30%), inset 0 1px rgb(255 255 255 / 60%);
 }
@@ -144,6 +187,7 @@
 .groupTitle {
   margin: 0 0 8px;
   font-size: 16px;
+  font-weight: 400;
 }
 
 .edit {
@@ -180,6 +224,24 @@
 
   .case {
     width: min(68%, 260px);
+  }
+
+  .details {
+    --standard: 472px;
+  }
+
+  .tags {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .tags li {
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+
+  .title {
+    font-size: 22px;
   }
 }
 

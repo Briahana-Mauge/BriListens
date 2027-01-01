@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import { decadeOf } from '../stats.ts'
 import { albumNumberName, genreNames, labelNames, listAlbums, specialties, type Album } from '../albums.ts'
-import { artistNames, compareArtists, compareNames, hasWords, otherArtistNames } from '../artists.ts'
+import { artistNames, compareArtists, compareNames, hasWords, letterOf, otherArtistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
+import LetterBar from '../components/LetterBar.tsx'
 import CollectionFilters, { type Filter } from '../components/CollectionFilters.tsx'
 import styles from './Collection.module.css'
 import { usePageTitle } from '../usePageTitle.ts'
@@ -39,6 +40,7 @@ export default function Collection() {
   const [specialty, setSpecialty] = useState('')
   const [sortBy, setSortBy] = useState('')
   const [search, setSearch] = useState('')
+  const [letter, setLetter] = useState('')
   useEffect(() => {
     const fetchAlbums = async () => {
       if (!db) {
@@ -72,7 +74,7 @@ export default function Collection() {
   const numbers = [...new Set(albums?.flatMap((album) => album.albumNumber ?? []))].sort((a, b) => a - b).map(albumNumberName)
   const usedSpecialties = [...new Set(albums?.flatMap(specialties))].sort()
 
-  const visibleAlbums = albums?.filter((album) =>
+  const matching = albums?.filter((album) =>
     (genre === '' || genreNames(album).includes(genre)) &&
     (year === '' || String(album.year) === year || decadeOf(album.year) === year) &&
     (artist === '' || artistNames(album).includes(wantedArtist)) &&
@@ -84,11 +86,20 @@ export default function Collection() {
       search,
       otherNames.filter((other) => artistNames(album).includes(other.artist)).map((other) => other.name),
     )
-  ).sort((a, b) => {
-    if (sortBy === 'Newest release') return dateOf(b).localeCompare(dateOf(a))
-    if (sortBy === 'Oldest release') return dateOf(a).localeCompare(dateOf(b))
-    if (sortBy === 'Title A to Z') return compareNames(a.title, b.title)
-    if (sortBy === 'Title Z to A') return compareNames(b.title, a.title)
+  )
+  // The letters go with A to Z order, by album or by artist. By release date, there are none.
+  const byAlbum = sortBy.startsWith('Album')
+  const byDate = sortBy.endsWith('release')
+  const letterFor = (album: Album) => letterOf(byAlbum ? album.title : artistNames(album)[0])
+  // Letters with something in them, after the other filters.
+  const letters = byDate ? [] : [...new Set(matching?.map(letterFor))].sort()
+  // Goes back to everyone if the other filters leave nothing under the picked letter.
+  const pickedLetter = letters.includes(letter) ? letter : ''
+  const visibleAlbums = matching?.filter((album) => !pickedLetter || letterFor(album) === pickedLetter).sort((a, b) => {
+    if (sortBy === 'Latest release') return dateOf(b).localeCompare(dateOf(a))
+    if (sortBy === 'Earliest release') return dateOf(a).localeCompare(dateOf(b))
+    if (sortBy === 'Album A to Z') return compareNames(a.title, b.title)
+    if (sortBy === 'Album Z to A') return compareNames(b.title, a.title)
     if (sortBy === 'Artist Z to A') return compareArtists(b, a)
     return 0
   })
@@ -115,6 +126,7 @@ export default function Collection() {
     setNumber('')
     setSpecialty('')
     setSearch('')
+    setLetter('')
     if (params.size > 0) setParams({}, { replace: true })
   }
   return (
@@ -137,8 +149,12 @@ export default function Collection() {
           label: 'Sort by',
           allLabel: 'Artist A to Z',
           value: sortBy,
-          options: ['Artist Z to A', 'Title A to Z', 'Title Z to A', 'Newest release', 'Oldest release'],
-          onChange: setSortBy,
+          options: ['Artist Z to A', 'Album A to Z', 'Album Z to A', 'Latest release', 'Earliest release'],
+          onChange: (value) => {
+            setSortBy(value)
+            // J for JoJo is not J for an album, so a new order starts from all of them.
+            if (value.startsWith('Album') !== byAlbum || value.endsWith('release')) setLetter('')
+          },
         }}
         onClear={clearFilters}
       />
@@ -148,6 +164,7 @@ export default function Collection() {
       {albums?.length === 0 && <p> No albums yet.</p>}
       {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
 
+      {letters.length > 1 && <LetterBar by={byAlbum ? 'Albums' : 'Artists'} letters={letters} picked={pickedLetter} onPick={setLetter} />}
       {/* Always here, so screen readers announce it when it changes. */}
       <p className={styles.showing} role="status">
         {albums && visibleAlbums && visibleAlbums.length > 0 && visibleAlbums.length < albums.length && (

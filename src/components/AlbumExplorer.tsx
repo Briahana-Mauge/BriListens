@@ -1,0 +1,54 @@
+import { Link } from 'react-router'
+import type { Album } from '../albums.ts'
+import { neighbors, relatedArtists, type ArtistPair } from '../related.ts'
+import styles from './AlbumExplorer.module.css'
+
+// The CDs on either side of this one, in the order of the collection page. The ends meet.
+export function PreviousNext({ album, albums }: { album: Album; albums: Album[] }) {
+  // Holds the spot until the collection loads, so the page does not get pushed down.
+  if (albums.length === 0) return <div className={styles.turn} />
+  const sides = neighbors(album.id, albums)
+  if (!sides) return null
+  const [previous, next] = sides
+  return (
+    <nav className={styles.turn} aria-label="Previous and next CD">
+      <Link to={`/album/${previous.id}`} aria-label={`Previous: ${previous.title} by ${previous.artist}`}>
+        <span aria-hidden="true">←</span>
+        <SmallCover album={previous} />
+        <b>{previous.title}</b>
+      </Link>
+      <Link to={`/album/${next.id}`} aria-label={`Next: ${next.title} by ${next.artist}`}>
+        <b>{next.title}</b>
+        <SmallCover album={next} />
+        <span aria-hidden="true">→</span>
+      </Link>
+    </nav>
+  )
+}
+
+function SmallCover({ album }: { album: Album }) {
+  return album.artworkUrl ? <img src={album.artworkUrl} alt="" width={30} height={30} /> : <i />
+}
+
+export function RelatedArtists({ album, albums, pairs }: { album: Album; albums: Album[]; pairs: ArtistPair[] }) {
+  const related = relatedArtists(album, albums, pairs)
+  if (related.length === 0) return null
+  return (
+    <section className={styles.related}>
+      <h2>Related artists</h2>
+      <ul>
+        {related.map(({ name, why, album: theirs }) => (
+          <li key={name}>
+            <Link to={`/?${new URLSearchParams({ artist: name })}`}>
+              {theirs.artworkUrl ? <img src={theirs.artworkUrl.replace('100x100bb', '200x200bb')} alt="" width={64} height={64} loading="lazy" /> : <span className={styles.blank} />}
+              <span>
+                <b>{name}</b>
+                <small>{why}</small>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

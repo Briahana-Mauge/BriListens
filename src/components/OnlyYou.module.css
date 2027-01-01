@@ -1,0 +1,15 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  color: white;
+  font-family: Outfit, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: #1a1f2b;
+  border: 1.5px solid white;
+  border-radius: 99px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}

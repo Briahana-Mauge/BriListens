@@ -62,12 +62,17 @@ function Bars({ counts, filter }: { counts: Count[]; filter?: 'artist' | 'label'
   )
 }
 
-function Featured({ heading, album, note }: { heading: string; album: Album; note: string }) {
+function cameOut({ releaseDate, year }: Album) {
+  return `Came out ${releaseDate ? longDate(new Date(releaseDate), 'UTC') : `in ${year}`}`
+}
+
+function Featured({ heading, subheading, album, note }: { heading: string; subheading?: string; album: Album; note: string }) {
   return (
     <section className={`${styles.card} ${styles.featured}`}>
       <Cover album={album} />
       <div>
         <h2>{heading}</h2>
+        {subheading && <p className={`${styles.small} ${styles.subheading}`}>{subheading}</p>}
         <p className={styles.big}>
           <Link to={`/album/${album.id}`}>{album.title}</Link>
         </p>
@@ -174,12 +179,13 @@ export default function Stats() {
             </section>
           </div>
 
-          <div className={styles.three}>
+          <div className={styles.four}>
             <Featured
-              heading="Oldest album"
+              heading="Earliest release"
               album={stats.oldest}
-              note={stats.oldest.releaseDate ? longDate(new Date(stats.oldest.releaseDate), 'UTC') : String(stats.oldest.year)}
+              note={cameOut(stats.oldest)}
             />
+            <Featured heading="Latest release" album={stats.latest} note={cameOut(stats.latest)} />
             <Featured
               heading="Newest addition"
               album={stats.newest}
@@ -187,7 +193,8 @@ export default function Stats() {
             />
             {stats.furthest?.albumNumber && (
               <Featured
-                heading="Highest album number"
+                heading="Deep in the discography"
+                subheading="Somebody's been cranking out albums!"
                 album={stats.furthest}
                 note={`Their ${albumNumberName(stats.furthest.albumNumber).toLowerCase()} studio album`}
               />

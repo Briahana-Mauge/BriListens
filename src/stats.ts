@@ -47,6 +47,8 @@ export function collectionStats(albums: Album[]) {
     clean: albums.filter(({ explicitness }) => explicitness !== 'explicit').length,
     explicit: albums.filter(({ explicitness }) => explicitness === 'explicit').length,
     oldest: albums.reduce((a, b) => (released(b) < released(a) ? b : a)),
+    latest: albums.reduce((a, b) => (released(b) > released(a) ? b : a)),
+    // By when I added it, not when it came out.
     newest: albums.reduce((a, b) => ((b.addedAt?.toMillis() ?? 0) > (a.addedAt?.toMillis() ?? 0) ? b : a)),
   }
 }

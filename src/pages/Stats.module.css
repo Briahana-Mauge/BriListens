@@ -64,18 +64,23 @@
   gap: 0 16px;
 }
 
-.three {
+.four {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
 }
 
-.three .cover {
+.four .cover {
   width: 104px;
 }
 
-.three .featured {
+.four .featured {
   gap: 14px;
+}
+
+/* Under the heading, with room before the album. */
+.card .subheading {
+  margin: 2px 0 10px;
 }
 
 .card a {
@@ -260,7 +265,7 @@ a.row:hover,
   }
 
   .two,
-  .three {
+  .four {
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -53,3 +53,9 @@ export function otherArtistNames(albums: Album[]) {
   }
   return [...found.values()]
 }
+
+// Symbols and numbers share one spot at the front, the way the collection is sorted.
+export function letterOf(name: string) {
+  const first = name.normalize('NFD')[0]?.toUpperCase() ?? ''
+  return /[A-Z]/.test(first) ? first : '#'
+}

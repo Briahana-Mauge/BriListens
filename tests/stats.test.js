@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { lastAlbumName } from '../src/albums.ts'
 import { biggestGaps, collectionStats, topWithTies } from '../src/stats.ts'
 
 const album = (title, artist, year, more = {}) => ({ id: title, title, artist, year, label: 'Jive', genre: 'Pop', explicitness: 'na', ...more })
@@ -19,6 +20,8 @@ test('works out the numbers', () => {
   assert.deepEqual(stats.artists, [{ name: 'Brandy', count: 3 }, { name: 'Chris Brown', count: 1 }, { name: 'Tyga', count: 1 }])
   assert.deepEqual(stats.labels, [{ name: 'Jive', count: 5 }, { name: 'Epic', count: 1 }])
   assert.equal(stats.newest.title, 'B')
+  assert.equal(stats.oldest.title, 'A')
+  assert.equal(stats.latest.title, 'C')
   assert.equal(stats.furthest.title, 'A')
   assert.deepEqual(stats.oneAndDone.map(({ title }) => title), ['A'])
   assert.deepEqual(stats.genres, [{ name: 'Pop', count: 5 }])
@@ -34,4 +37,10 @@ test('keeps everyone who is tied, unless the tie is very long', () => {
 test('finds the biggest disagreements', () => {
   const gaps = biggestGaps([{ album: 'same', bri: 4, visitors: 4 }, { album: 'small', bri: 4, visitors: 3.5 }, { album: 'big', bri: 1, visitors: 5 }])
   assert.deepEqual(gaps.map((gap) => gap.album), ['big', 'small'])
+})
+
+test('says when there are no more albums', () => {
+  assert.equal(lastAlbumName({ isOnlyAlbum: true }), 'Only album')
+  assert.equal(lastAlbumName({ isFinalAlbum: true }), 'Final album')
+  assert.equal(lastAlbumName({}), undefined)
 })

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { addAlbum, deleteAlbum, genreNames, labelNames, listAlbums, updateAlbum, type Album, type AlbumInput } from '../albums.ts'
 import { compareNames, hasWords } from '../artists.ts'
 import InsertsReminder from './InsertsReminder.tsx'
+import OnlyYou from './OnlyYou.tsx'
 import AlbumForm from './AlbumForm.tsx'
 import styles from './Catalogue.module.css'
 
@@ -59,7 +60,7 @@ export default function Catalogue({ db, onCount }: Props) {
 
   async function save(input: AlbumInput) {
     const isEdit = open !== null && open !== 'new'
-    if (isEdit) await updateAlbum(db, open.id, input)
+    if (isEdit) await updateAlbum(db, open.id, input, open.isPrivate)
     else await addAlbum(db, input)
     show(null)
     setMessage(`${isEdit ? 'Saved' : 'Added'} ${input.title}.`)
@@ -70,7 +71,7 @@ export default function Catalogue({ db, onCount }: Props) {
     setError('')
     setMessage('')
     try {
-      await deleteAlbum(db, album.id)
+      await deleteAlbum(db, album.id, album.isPrivate)
       show(null)
       setMessage(`Deleted ${album.title}.`)
       await load()
@@ -182,7 +183,7 @@ export default function Catalogue({ db, onCount }: Props) {
                     <small>
                       {album.artist}, {album.year}
                     </small>
-                    {album.needsInserts && <InsertsReminder />}
+                    {album.isPrivate && <OnlyYou />} {album.needsInserts && <InsertsReminder />}
                   </span>
                 </button>
               </li>

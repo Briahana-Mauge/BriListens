@@ -43,8 +43,8 @@ export default function CollectionFilters({ search, onSearch, filters, sort, onC
           </svg>
           <input
             type="search"
-            aria-label="Search by title, artist, or UPC"
-            placeholder="Search by title, artist, or UPC"
+            aria-label="Search by album, artist, or UPC"
+            placeholder="Search by album, artist, or UPC"
             value={search}
             onChange={(event) => onSearch(event.target.value)}
           />

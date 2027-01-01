@@ -204,7 +204,7 @@ export default function Favorites() {
                   <span className={styles.noCover} />
                 )}
                 <span className={styles.name}>
-                  <ExplicitTitle title={censor(title)} isExplicit={preview?.trackExplicitness === 'explicit'} />
+                  <ExplicitTitle title={censor(title)} isExplicit={song.isExplicit} />
                   <small>
                     {album.artist}, <Link to={`/album/${album.id}`}>{album.title}</Link>
                   </small>

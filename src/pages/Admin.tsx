@@ -6,6 +6,7 @@ import AdminSuggestions from '../components/AdminSuggestions.tsx'
 import BackupSetting from '../components/BackupSetting.tsx'
 import Catalogue from '../components/Catalogue.tsx'
 import FavoritesSetting from '../components/FavoritesSetting.tsx'
+import RelatedSetting from '../components/RelatedSetting.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
 import bar from '../components/SilverBar.module.css'
 import { db } from '../firebase.ts'
@@ -73,6 +74,7 @@ export default function Admin() {
         {tab === 'settings' && (
           <>
             <FavoritesSetting db={db} />
+            <RelatedSetting db={db} />
             <BackupSetting db={db} />
           </>
         )}

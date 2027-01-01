@@ -51,6 +51,21 @@ describe('albums', () => {
   })
 })
 
+describe('private albums', () => {
+  test('only I can see or change them', async () => {
+    const path = 'privateAlbums/p1'
+    await assertSucceeds(setDoc(doc(as(OWNER), path), { title: 'Secret' }))
+    await assertSucceeds(getDocs(collection(as(OWNER), 'privateAlbums')))
+    for (const db of [anon(), as('alice')]) {
+      await assertFails(getDoc(doc(db, path)))
+      await assertFails(getDocs(collection(db, 'privateAlbums')))
+      await assertFails(setDoc(doc(db, path), { title: 'x' }))
+      await assertFails(deleteDoc(doc(db, path)))
+    }
+    await assertSucceeds(deleteDoc(doc(as(OWNER), path)))
+  })
+})
+
 describe('owner accounts', () => {
   test('each one can write albums and read suggestions', async () => {
     for (const uid of OWNERS) {
@@ -301,6 +316,17 @@ describe('settings', () => {
     await assertFails(setDoc(doc(as(OWNER), 'settings/site'), { favoritesFirst: 'nope' }))
     await assertFails(setDoc(doc(as(OWNER), 'settings/other'), { favoritesFirst: 'songs' }))
     await assertSucceeds(setDoc(doc(as(OWNER), 'settings/site'), { favoritesFirst: 'songs' }))
+  })
+})
+
+describe('related artists', () => {
+  test('everyone can read them, and only I can change them', async () => {
+    const pairs = [{ one: 'Brandy', two: 'Monica', why: 'They sang together' }]
+    await assertSucceeds(getDoc(doc(anon(), 'settings/related')))
+    await assertFails(setDoc(doc(as('alice'), 'settings/related'), { pairs }))
+    await assertFails(setDoc(doc(as(OWNER), 'settings/related'), { pairs: 'nope' }))
+    await assertFails(setDoc(doc(as(OWNER), 'settings/related'), { pairs, favoritesFirst: 'songs' }))
+    await assertSucceeds(setDoc(doc(as(OWNER), 'settings/related'), { pairs }))
   })
 })
 

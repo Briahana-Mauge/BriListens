@@ -24,6 +24,7 @@ function toFields(album?: Album) {
     genre: album?.genre ?? '',
     artworkUrl: album?.artworkUrl ?? '',
     needsInserts: album?.needsInserts ?? false,
+    isPrivate: album?.isPrivate ?? false,
     myNotes: album?.myNotes ?? '',
     favorite: album?.favorite ?? false,
     favoriteCover: album?.favoriteCover ?? false,
@@ -39,6 +40,7 @@ function toFields(album?: Album) {
     secretSongs: album?.secretSongs ?? [],
     bonusSongs: album?.bonusSongs ?? [],
     specialBonusSongs: album?.specialBonusSongs ?? [],
+    explicitSongs: album?.explicitSongs ?? [],
     discCount: String(album?.discCount ?? 1),
     hasDvd: album?.hasDvd ?? false,
     hasComputerExtras: album?.hasComputerExtras ?? false,
@@ -48,6 +50,7 @@ function toFields(album?: Album) {
     isHoliday: album?.isHoliday ?? false,
     isLive: album?.isLive ?? false,
     isOnlyAlbum: album?.isOnlyAlbum ?? false,
+    isFinalAlbum: album?.isFinalAlbum ?? false,
   }
 }
 
@@ -105,6 +108,8 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
     const secretSongs = fields.secretSongs.filter(isOnCd)
     const bonusSongs = fields.bonusSongs.filter(isOnCd)
     const specialBonusSongs = fields.specialBonusSongs.filter(isOnCd)
+    // These can be hidden inside another track or a special mention too.
+    const explicitSongs = fields.explicitSongs.filter((name) => extraTracks.some((line) => readExtraSong(line).title === name))
     const otherNames = fields.otherNames.split('\n').map((name) => name.trim()).filter(Boolean)
     setSaving(true)
     setError('')
@@ -122,6 +127,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
         secretSongs: secretSongs.length ? secretSongs : undefined,
         bonusSongs: bonusSongs.length ? bonusSongs : undefined,
         specialBonusSongs: specialBonusSongs.length ? specialBonusSongs : undefined,
+        explicitSongs: explicitSongs.length ? explicitSongs : undefined,
         explicitness: fields.explicitness,
         year: Number(fields.year),
         myRating: fields.myRating ? Number(fields.myRating) : undefined,
@@ -132,6 +138,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
         albumNumber: fields.albumNumber && !fields.isCompilation ? Number(fields.albumNumber) : undefined,
         // Only a debut can be someone's only album, so this goes if I change the number.
         isOnlyAlbum: fields.isOnlyAlbum && fields.albumNumber === '1' && !fields.isCompilation,
+        isFinalAlbum: fields.isFinalAlbum && fields.albumNumber !== '1' && !fields.isCompilation,
       })
     } catch (caught) {
       setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
@@ -148,7 +155,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
     </label>
   )
 
-  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'isOnlyAlbum' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts'
+  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'isOnlyAlbum' | 'isFinalAlbum' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts' | 'isPrivate'
   const toggle = (key: ToggleKey, label: string) => (
     <label className={key.startsWith('favorite') ? `${styles.toggle} ${styles.favorite}` : styles.toggle}>
       <input type="checkbox" checked={fields[key]} onChange={(e) => set(key, e.target.checked)} />
@@ -232,6 +239,9 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
             {!fields.isCompilation && fields.albumNumber === '1' && (
               <div className={styles.toggles}>{toggle('isOnlyAlbum', "This is the artist's only studio album")}</div>
             )}
+            {!fields.isCompilation && fields.albumNumber !== '1' && (
+              <div className={styles.toggles}>{toggle('isFinalAlbum', "This is the artist's final studio album")}</div>
+            )}
             <label className={styles.field}>
               Filter under these artists
               <textarea rows={2} value={fields.filterArtists} onChange={(e) => set('filterArtists', e.target.value)} />
@@ -272,6 +282,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
               {toggle('hasComputerExtras', 'Has CD-ROM extras')}
             </div>
             <div className={styles.toggles}>{toggle('needsInserts', 'Needs artwork and liner notes (only you see this)')}</div>
+            <div className={styles.toggles}>{toggle('isPrivate', 'Only I can see this CD')}</div>
           </div>
         </Panel>
 
@@ -319,6 +330,8 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
               onBonusSongsChange={(names) => set('bonusSongs', names)}
               specialBonusSongs={fields.specialBonusSongs}
               onSpecialBonusSongsChange={(names) => set('specialBonusSongs', names)}
+              explicitSongs={fields.explicitSongs}
+              onExplicitSongsChange={(names) => set('explicitSongs', names)}
               discCount={Number(fields.discCount) || 1}
               discStarts={fields.discStarts}
               onDiscStartsChange={(ids) => set('discStarts', ids)}

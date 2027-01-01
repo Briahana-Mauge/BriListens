@@ -8,6 +8,7 @@ import {
   getDocs,
   serverTimestamp,
   updateDoc,
+  writeBatch,
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore'
@@ -16,6 +17,9 @@ import { compareArtists } from './artists.ts'
 export type Explicitness = 'explicit' | 'clean' | 'na'
 
 export interface AlbumInput {
+  // Only I can see it. Never saved as a field: these albums are kept in their own collection,
+  // which the rules open only for me.
+  isPrivate?: boolean
   title: string
   artist: string
   edition: string
@@ -61,6 +65,8 @@ export interface AlbumInput {
   bonusSongs?: string[]
   // Ones the CD itself calls special bonus tracks, apart from its other bonus tracks.
   specialBonusSongs?: string[]
+  // Titles of explicit songs from extraTracks. Apple's own songs use explicitTrackIds.
+  explicitSongs?: string[]
   // Left out for an ordinary single CD.
   discCount?: number
   hasDvd?: boolean
@@ -71,6 +77,8 @@ export interface AlbumInput {
   albumNumber?: number
   // A debut that was also the artist's last studio album.
   isOnlyAlbum?: boolean
+  // The artist's last studio album. Never on a debut, which is isOnlyAlbum instead.
+  isFinalAlbum?: boolean
   isCompilation?: boolean
   // From a movie or show. A CD can be this and a compilation, or have an album number too.
   isSoundtrack?: boolean
@@ -104,11 +112,13 @@ const optional = [
   'favoriteSongs',
   'bonusSongs',
   'specialBonusSongs',
+  'explicitSongs',
   'discCount',
   'hasDvd',
   'hasComputerExtras',
   'albumNumber',
   'isOnlyAlbum',
+  'isFinalAlbum',
   'isCompilation',
   'isSoundtrack',
   'isHoliday',
@@ -134,6 +144,12 @@ export function albumNumberName(number: number) {
   if (number === 2) return 'Sophomore'
   const endings: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
   return number + endings[new Intl.PluralRules('en', { type: 'ordinal' }).select(number)]
+}
+
+// For the colored pill on albums with no more after them: gold for only, red for final.
+export function lastAlbumName({ isOnlyAlbum, isFinalAlbum }: Pick<Album, 'isOnlyAlbum' | 'isFinalAlbum'>) {
+  if (isOnlyAlbum) return 'Only album'
+  return isFinalAlbum ? 'Final album' : undefined
 }
 
 export type EditionKind = 'deluxe' | 'limited' | 'special'
@@ -165,11 +181,34 @@ export function specialties(album: Album) {
   return names
 }
 
+// Says whether I am the one looking. auth.ts sets it, because only it knows who is signed in.
+let isOwnerLooking: () => Promise<boolean> = async () => false
+export function checkOwnerWith(check: () => Promise<boolean>) {
+  isOwnerLooking = check
+}
+
+const home = (isPrivate?: boolean) => (isPrivate ? 'privateAlbums' : 'albums')
+
+// Nothing for anyone else. Also nothing until the rules that open it for me are published.
+async function ifAllowed<T>(ask: () => Promise<T>, otherwise: T): Promise<T> {
+  if (!(await isOwnerLooking())) return otherwise
+  try {
+    return await ask()
+  } catch (caught) {
+    if ((caught as { code?: string }).code !== 'permission-denied') throw caught
+    console.error(caught)
+    return otherwise
+  }
+}
+
+async function loadFrom(db: Firestore, isPrivate: boolean): Promise<Album[]> {
+  const snapshot = await getDocs(collection(db, home(isPrivate)))
+  return snapshot.docs.map((item) => ({ ...(item.data() as AlbumInput), id: item.id, ...(isPrivate && { isPrivate }) }))
+}
+
 async function loadAlbums(db: Firestore): Promise<Album[]> {
-  const snapshot = await getDocs(collection(db, 'albums'))
-  return snapshot.docs
-    .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
-    .sort((a, b) => compareArtists(a, b) || a.year - b.year)
+  const [open, hidden] = await Promise.all([loadFrom(db, false), ifAllowed(() => loadFrom(db, true), [])])
+  return [...open, ...hidden].sort((a, b) => compareArtists(a, b) || a.year - b.year)
 }
 
 // Every album counts toward Firebase's free daily limit each time it loads, and most pages need
@@ -195,7 +234,9 @@ export async function listAlbums(db: Firestore, { fresh = false } = {}): Promise
 }
 
 export async function countAlbums(db: Firestore): Promise<number> {
-  return (await getCountFromServer(collection(db, 'albums'))).data().count
+  const count = async (isPrivate: boolean) => (await getCountFromServer(collection(db, home(isPrivate)))).data().count
+  const [open, hidden] = await Promise.all([count(false), ifAllowed(() => count(true), 0)])
+  return open + hidden
 }
 
 export async function getAlbum(db: Firestore, id: string): Promise<Album | null> {
@@ -206,29 +247,43 @@ export async function getAlbum(db: Firestore, id: string): Promise<Album | null>
     if (found) return found
   }
   const docSnap = await getDoc(doc(db, 'albums', id))
-  if (!docSnap.exists()) {
-    return null
-  }
-  return { ...(docSnap.data() as AlbumInput), id }
+  if (docSnap.exists()) return { ...(docSnap.data() as AlbumInput), id }
+  const hidden = await ifAllowed(() => getDoc(doc(db, 'privateAlbums', id)), null)
+  return hidden?.exists() ? { ...(hidden.data() as AlbumInput), id, isPrivate: true } : null
 }
 
 // Firestore rejects undefined, so empty optional fields are left out or removed.
-export async function addAlbum(db: Firestore, input: AlbumInput) {
+export async function addAlbum(db: Firestore, { isPrivate, ...input }: AlbumInput) {
   const data: Record<string, unknown> = { ...input, addedAt: serverTimestamp() }
   for (const key of optional) if (!data[key]) delete data[key]
-  const created = await addDoc(collection(db, 'albums'), data)
+  const created = await addDoc(collection(db, home(isPrivate)), data)
   kept.delete(db)
   return created.id
 }
 
-export async function updateAlbum(db: Firestore, id: string, input: AlbumInput) {
+// wasPrivate says where the album is now, and input.isPrivate says where it should be.
+export async function updateAlbum(db: Firestore, id: string, { isPrivate, ...input }: AlbumInput, wasPrivate = false) {
   const data: Record<string, unknown> = { ...input }
-  for (const key of optional) if (!data[key]) data[key] = deleteField()
-  await updateDoc(doc(db, 'albums', id), data)
+  const from = doc(db, home(wasPrivate), id)
+  if (Boolean(isPrivate) === wasPrivate) {
+    for (const key of optional) if (!data[key]) data[key] = deleteField()
+    await updateDoc(from, data)
+  } else {
+    // Moves it to the other collection in one step, so it is never in both or neither.
+    // It keeps its ID, for links, and the date I added it.
+    const before = await getDoc(from)
+    if (!before.exists()) throw new Error('This album is gone')
+    const moved: Record<string, unknown> = { ...before.data(), ...data }
+    for (const key of optional) if (!data[key]) delete moved[key]
+    const batch = writeBatch(db)
+    batch.set(doc(db, home(isPrivate), id), moved)
+    batch.delete(from)
+    await batch.commit()
+  }
   kept.delete(db)
 }
 
-export async function deleteAlbum(db: Firestore, id: string) {
-  await deleteDoc(doc(db, 'albums', id))
+export async function deleteAlbum(db: Firestore, id: string, isPrivate = false) {
+  await deleteDoc(doc(db, home(isPrivate), id))
   kept.delete(db)
 }

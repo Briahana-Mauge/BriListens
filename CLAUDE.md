@@ -66,6 +66,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - upc: string, optional. Digits under the barcode, as text because many start with 0. Searchable, not displayed yet. Apple can look albums up by it: `https://itunes.apple.com/lookup?upc=UPC` (tested 2026-12-27).
 - hiddenTrackIds: number[], optional. Apple track IDs that are not on my CD.
 - explicitTrackIds: number[], optional. All the explicit songs, saved only when Apple's own labels are wrong. An empty list means none are explicit.
+- explicitSongs: string[], optional. Titles of explicit songs from `extraTracks`, ticked in Admin. One with an Apple link is explicit when Apple says so too.
 - trackNumbers: map of Apple track ID to number, optional. Only songs whose spot on my CD differs from Apple's. The other songs fill in around them. With one music CD (`discCount` unset), all songs are numbered together even when Apple splits them into discs.
 - discStarts: number[], optional. Apple track IDs of the first song on disc 2, disc 3, and so on. Only for CDs where Apple lists several discs as one, such as Heartbreak on a Full Moon.
 - extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have. A line like `16. Rock With You` puts it at track 16; without a number it goes last. `2-1. Pop (Remix)` is the first song on disc 2, which also works for a bonus disc Apple does not have. `12+. Be Like That` is a hidden song inside track 12: it is named under that track, with no number of its own. With an Apple link, it gets its own line and play button there instead. `* Girlfriend (Remix)` is a special mention: a song that is not on the CD, listed under the others with no number. An Apple Music song link at the end of a line gives that song a preview, for songs Apple has only on another album.
@@ -80,6 +81,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - needsInserts: boolean, optional. My physical CD is missing its printed artwork and liner notes. Shows "Needs artwork and liner notes" on the collection, album, and Admin pages, only when I am signed in.
 - albumNumber: number, optional. Which of the artist's albums it is: 1 is the debut, 2 the sophomore.
 - isOnlyAlbum: boolean, optional. The artist's only studio album. Can be ticked only on a debut. Shown under "So good, they only did it once" on `/stats`.
+- isFinalAlbum: boolean, optional. The artist's last studio album. Cannot be ticked on a debut or a compilation. The album page shows a light red "Final album" pill after the album number, or a light gold "Only album" one for `isOnlyAlbum`.
 - isCompilation: boolean, optional. Saved only for compilations, which have no albumNumber.
 - isSoundtrack: boolean, optional. Saved only for CDs from a movie or show. Can go with isCompilation or an albumNumber.
 - isHoliday: boolean, optional. Saved only for Christmas and other holiday CDs. Can go with any other type.
@@ -89,6 +91,10 @@ These values end up in the browser and are not secrets. Security comes from the 
 - favorite: boolean. My favorite albums.
 - favoriteCover: boolean, optional. A favorite for its cover art, whatever I think of the music.
 - addedAt: timestamp
+
+`privateAlbums/{albumId}`
+- CDs only I can see, with the same fields as `albums`. "Only I can see this CD" in Admin moves a CD between the two, keeping its ID and addedAt. `listAlbums` adds them in only when I am signed in, marked `isPrivate`, which is never saved. They show an "Only you" pill and have no comments.
+- Kept apart because anyone can read everything in `albums`.
 
 `comments/{commentId}`
 - albumId, uid, username, text: string. Up to 1,000 characters, no links.
@@ -124,6 +130,9 @@ These values end up in the browser and are not secrets. Security comes from the 
 
 `settings/site`
 - favoritesFirst: `albums`, `songs`, or `covers`. What `/favorites` opens on. I change it in Admin. Albums when it is missing.
+
+`settings/related`
+- pairs: a list of `{ one, two, why }`. Artists who go together, shown under "Related artists" on album pages. I edit them in Admin under Settings. Artists on a joint album are linked without being listed.
 
 `listAlbums` keeps the albums for 10 minutes, so moving around the site does not load them all again. Saving, editing, or deleting one clears that. Admin always asks for fresh ones.
 
@@ -215,11 +224,11 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 
 ## Pages
 
-- `/` Collection: album art grid, filter by artist, genre, year, label, album number (debut, sophomore), specialty (compilation, holiday, joint album, live, soundtrack), sort by artist or release date. Artists sort by the name they are filed under, with symbols first, so *NSYNC is at the top. The filters are in one silver bar. On screens under 900px a "Filters" button opens and closes them instead. Picked filters show as tags that take them off. Shows how many albums there are, or how many match the filters.
+- `/` Collection: album art grid, filter by artist, genre, year, label, album number (debut, sophomore), specialty (compilation, holiday, joint album, live, soundtrack), sort by artist, album title, or release date (latest or earliest). Small A to Z letters filter the page, by artist or by album depending on the sort. They are hidden when sorting by date and on phones. Artists sort by the name they are filed under, with symbols first, so *NSYNC is at the top. The filters are in one silver bar. On screens under 900px a "Filters" button opens and closes them instead. Picked filters show as tags that take them off. Shows how many albums there are, or how many match the filters.
 - `/favorites` My favorite albums, songs, and cover art, with a switch between them. Music keeps playing on any of them. It opens on whichever one I picked in Admin, which also goes first in the switch. Albums are the ones marked `favorite`. `?show=albums` and `?show=songs` go straight to those, and `?show=covers` the ones marked `favoriteCover`, as a gallery of large flat covers. Albums with the most crowned songs come first, with the count under each. Covers go by date, oldest first. The songs side has every song I gave a crown, sorted by title, artist, or album, playing one preview after another. Autoplay (on at first) and Shuffle buttons control that. Shows 10 songs per page, as two columns of 5 on a computer. The page never turns by itself, so people stay in control. A "Show the song that's playing" link appears when it is on another page. Each shows its cover, artist, and album link. The player's disc is blue with a yellow crown instead of an album cover. Asks Apple for up to 100 songs per request. Each switch button shows its count.
 - `/about` My story and why I made the site. The main page has only the short "Take a look" paragraph.
-- `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, a speech bubble beside the artist that jumps down to the comments, previews, comments. I also see an "Edit this CD" button that opens `/admin?edit=ALBUM_ID`.
-- `/stats` Fun facts about the collection, worked out in `src/stats.ts`: totals, a random CD, decades, clean or explicit (`na` counts as clean), most collected artists, labels, and genres (with ties), the highest studio album number, oldest and newest, and where visitors and I disagree once five albums have both ratings. The bars open the collection with that filter on, such as `/?artist=Brandy` or `/?year=2000s`.
+- `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, a speech bubble beside the artist that jumps down to the comments, previews, related artists, comments. Previous and next links at the top follow the collection's order, and the songs and covers on both sides load early. The top part has a standard height so the player stays put when flipping through CDs. I also see an "Edit this CD" button that opens `/admin?edit=ALBUM_ID`.
+- `/stats` Fun facts about the collection, worked out in `src/stats.ts`: totals, a random CD, decades, clean or explicit (`na` counts as clean), most collected artists, labels, and genres (with ties), the CD furthest into an artist's career ("Deep in the discography"), earliest and latest release, newest addition, and where visitors and I disagree once five albums have both ratings. The bars open the collection with that filter on, such as `/?artist=Brandy` or `/?year=2000s`.
 - `/privacy` What the site saves, what is public, and how to contact me at listenwithbri@gmail.com. Linked from the bottom of every page and the username form.
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only, in four tabs: CDs, Comments, Suggestions, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is. Settings picks what Favorites opens on, and downloads a backup, because the free plan does not make any. Never commit one.
