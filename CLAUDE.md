@@ -121,6 +121,9 @@ These values end up in the browser and are not secrets. Security comes from the 
 - createdAt: timestamp
 - Shares the 30-second wait with comments. Suggestions of the same album are grouped by title and artist in `src/suggestions.ts`, ignoring capitals and endings like "(Deluxe)".
 
+`settings/site`
+- favoritesFirst: `albums`, `songs`, or `covers`. What `/favorites` opens on. I change it in Admin. Albums when it is missing.
+
 Get totals with Firestore's aggregation queries. Do not store a counter on the album.
 
 ## Firestore rules
@@ -209,8 +212,8 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 
 ## Pages
 
-- `/` Collection: album art grid, filter by artist, genre, year, label, album number (debut, sophomore), specialty (compilation, holiday, joint album, live, soundtrack), and favorites, sort by artist or release date. Artists sort by the name they are filed under, with symbols first, so *NSYNC is at the top. On small screens a "Filter and sort" button opens and closes the filters Shows how many albums there are, or how many match the filters.
-- `/favorites` My favorite songs, albums, and cover art, with a switch between them. Music keeps playing on any of them. `/favorites?show=albums` opens the albums marked `favorite`, and `?show=covers` the ones marked `favoriteCover`, as a gallery of large flat covers. Albums with the most crowned songs come first, with the count under each. Covers go by date, oldest first. The songs side has every song I gave a crown, by title A to Z or, with buttons, by artist or album, playing one preview after another. Autoplay (on at first) and Shuffle buttons control that. Shows 10 songs per page, as two columns of 5 on a computer. The page never turns by itself, so people stay in control. A "Show the song that's playing" link appears when it is on another page. Each shows its cover, artist, and album link. The player's disc is blue with a yellow crown instead of an album cover. Asks Apple for up to 100 songs per request. Each switch button shows its count.
+- `/` Collection: album art grid, filter by artist, genre, year, label, album number (debut, sophomore), specialty (compilation, holiday, joint album, live, soundtrack), sort by artist or release date. Artists sort by the name they are filed under, with symbols first, so *NSYNC is at the top. The filters are in one silver bar. On screens under 900px a "Filters" button opens and closes them instead. Picked filters show as tags that take them off. Shows how many albums there are, or how many match the filters.
+- `/favorites` My favorite albums, songs, and cover art, with a switch between them. Music keeps playing on any of them. It opens on whichever one I picked in Admin, which also goes first in the switch. Albums are the ones marked `favorite`. `?show=albums` and `?show=songs` go straight to those, and `?show=covers` the ones marked `favoriteCover`, as a gallery of large flat covers. Albums with the most crowned songs come first, with the count under each. Covers go by date, oldest first. The songs side has every song I gave a crown, sorted by title, artist, or album, playing one preview after another. Autoplay (on at first) and Shuffle buttons control that. Shows 10 songs per page, as two columns of 5 on a computer. The page never turns by itself, so people stay in control. A "Show the song that's playing" link appears when it is on another page. Each shows its cover, artist, and album link. The player's disc is blue with a yellow crown instead of an album cover. Asks Apple for up to 100 songs per request. Each switch button shows its count.
 - `/about` My story and why I made the site. The main page has only the short "Take a look" paragraph.
 - `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, a speech bubble beside the artist that jumps down to the comments, previews, comments. I also see an "Edit this CD" button that opens `/admin?edit=ALBUM_ID`.
 - `/stats` Fun facts about the collection

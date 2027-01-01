@@ -294,6 +294,16 @@ describe('suggestions', () => {
   })
 })
 
+describe('settings', () => {
+  test('everyone can read them, and only I can change them', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'settings/site')))
+    await assertFails(setDoc(doc(as('alice'), 'settings/site'), { favoritesFirst: 'songs' }))
+    await assertFails(setDoc(doc(as(OWNER), 'settings/site'), { favoritesFirst: 'nope' }))
+    await assertFails(setDoc(doc(as(OWNER), 'settings/other'), { favoritesFirst: 'songs' }))
+    await assertSucceeds(setDoc(doc(as(OWNER), 'settings/site'), { favoritesFirst: 'songs' }))
+  })
+})
+
 describe('everything else', () => {
   test('is closed', async () => {
     await assertFails(getDoc(doc(anon(), 'private/x')))

@@ -6,6 +6,7 @@ import { useAuth } from '../auth.ts'
 import { censor } from '../censor.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
+import bar from '../components/SilverBar.module.css'
 import buttons from '../components/Button.module.css'
 import Crown from '../components/Crown.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
@@ -13,14 +14,8 @@ import LoadingCD from '../components/LoadingCD.tsx'
 import Player, { PlayerToggle } from '../components/Player.tsx'
 import { getFavoriteSongs, type FavoriteSong } from '../favorites.ts'
 import { db } from '../firebase.ts'
+import { favoritesViews, getFavoritesFirst, type FavoritesView } from '../settings.ts'
 import styles from './Favorites.module.css'
-
-type View = 'songs' | 'albums' | 'covers'
-const views: { id: View; label: string }[] = [
-  { id: 'songs', label: 'Songs' },
-  { id: 'albums', label: 'Albums' },
-  { id: 'covers', label: 'Cover Art' },
-]
 
 const perPage = 10
 
@@ -35,7 +30,10 @@ export default function Favorites() {
   const { isOwner } = useAuth()
   // The address says what is showing, so it can be linked to: /favorites?show=albums
   const [params, setParams] = useSearchParams()
-  const view: View = views.find(({ id }) => id === params.get('show'))?.id ?? 'songs'
+  // What I picked in Admin to show first. Null until it loads, so the page does not switch on people.
+  const [first, setFirst] = useState<FavoritesView | null>(null)
+  const views = [...favoritesViews].sort((a, b) => Number(b.id === first) - Number(a.id === first))
+  const view: FavoritesView = views.find(({ id }) => id === params.get('show'))?.id ?? views[0].id
   const [albums, setAlbums] = useState<Album[] | null>(null)
   // As they load, which is by artist.
   const [byArtist, setByArtist] = useState<FavoriteSong[] | null>(null)
@@ -48,6 +46,11 @@ export default function Favorites() {
   const top = useRef<HTMLDivElement>(null)
   // Songs heard since the music last stopped, so shuffle does not repeat any.
   const [heard, setHeard] = useState<string[]>([])
+
+  useEffect(() => {
+    // Without the setting, albums go first.
+    if (db) getFavoritesFirst(db).then(setFirst, () => setFirst('albums'))
+  }, [])
 
   useEffect(() => {
     if (!db) return
@@ -86,8 +89,8 @@ export default function Favorites() {
     setHeard(song ? [...heard, song.key] : [])
   }
 
-  function show(next: View) {
-    setParams(next === 'songs' ? {} : { show: next }, { replace: true })
+  function show(next: FavoritesView) {
+    setParams(next === first ? {} : { show: next }, { replace: true })
   }
 
   // Keeps the player in view, since these buttons are at the bottom.
@@ -110,14 +113,23 @@ export default function Favorites() {
     if (choices.length) play(choices[Math.floor(Math.random() * choices.length)])
   }
 
+  if (!first) {
+    return (
+      <div className={styles.page}>
+        <h1>Bri's favorites</h1>
+        {error ? <p role="alert">{error}</p> : <LoadingCD message="Loading favorites..." />}
+      </div>
+    )
+  }
+
   return (
     <div className={styles.page}>
       <h1>Bri's favorites</h1>
-      <div className={styles.switch} role="group" aria-label="Show">
+      <div className={`${bar.bar} ${styles.switch}`} role="group" aria-label="Show">
         {views.map(({ id, label }) => (
-          <button key={id} type="button" className={buttons.silver} aria-pressed={view === id} onClick={() => show(id)}>
+          <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>
             {label}
-            {counts[id] ? ` (${counts[id]})` : ''}
+            {counts[id] ? <span className={bar.badge}>{counts[id]}</span> : null}
           </button>
         ))}
       </div>
@@ -158,23 +170,23 @@ export default function Favorites() {
         </p>
       )}
       {view === 'songs' && songs && songs.length > 1 && (
-        <div className={styles.sort} role="group" aria-label="Sort by">
+        <div className={styles.sort}>
           <span aria-hidden="true">Sort by</span>
-          {(['artist', 'album'] as const).map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              className={buttons.silver}
-              aria-pressed={sortBy === choice}
-              // Clicking the one that is on goes back to title order.
-              onClick={() => {
-                setSortBy(sortBy === choice ? 'title' : choice)
-                setPage(0)
-              }}
-            >
-              {choice === 'artist' ? 'Artist A to Z' : 'Album A to Z'}
-            </button>
-          ))}
+          <div className={`${bar.bar} ${bar.small}`} role="group" aria-label="Sort by">
+            {(['title', 'artist', 'album'] as const).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-pressed={sortBy === choice}
+                onClick={() => {
+                  setSortBy(choice)
+                  setPage(0)
+                }}
+              >
+                {choice === 'title' ? 'Title' : choice === 'artist' ? 'Artist' : 'Album'}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {view === 'songs' && songs && songs.length > 0 && (

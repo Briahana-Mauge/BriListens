@@ -1,0 +1,157 @@
+.filters {
+  display: grid;
+  gap: 12px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 280px;
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 17px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 18px 8px 46px;
+  color: #141a26;
+  font: inherit;
+  font-size: 16px;
+  background: white;
+  border: 1px solid #8793a5;
+  border-radius: 99px;
+}
+
+.search input::placeholder {
+  color: #5b6880;
+  opacity: 1;
+}
+
+.search input:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+.toggle.toggle {
+  gap: 9px;
+  min-height: 44px;
+}
+
+.badge {
+  padding: 1px 8px;
+  font-size: 13px;
+  background: rgb(255 255 255 / 25%);
+  border-radius: 99px;
+}
+
+.sort {
+  flex: 0 0 185px;
+}
+
+.sort select {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 18px 18px;
+  background: rgb(255 255 255 / 45%);
+  border-radius: 20px;
+  box-shadow: inset 0 1px #fff, 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  background: var(--silver);
+  border-radius: 25px;
+  box-shadow: var(--raised);
+}
+
+.bar > label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tags button:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+/* What is picked. Clicking one takes it off. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tags button:not(.clear) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 13px;
+  color: white;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--blue);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%), inset 0 1px rgb(255 255 255 / 60%);
+  cursor: pointer;
+}
+
+.clear {
+  margin-left: 4px;
+  font-size: 15px;
+}
+
+@media (max-width: 760px) {
+  .toggle.toggle,
+  .sort {
+    flex: 1 1 130px;
+  }
+
+  .panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+  }
+}
+
+@media (min-width: 901px) {
+  .toggle.toggle,
+  .panel {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .bar {
+    display: none;
+  }
+}

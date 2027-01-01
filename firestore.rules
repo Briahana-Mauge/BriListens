@@ -122,6 +122,14 @@ service cloud.firestore {
       allow delete: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
+    // Choices I make in Admin for the whole site, such as what Favorites opens on.
+    match /settings/site {
+      allow read: if true;
+      allow write: if isOwner()
+        && request.resource.data.keys().hasOnly(['favoritesFirst'])
+        && request.resource.data.favoritesFirst in ['albums', 'songs', 'covers'];
+    }
+
     match /suggestions/{id} {
       allow read: if resource.data.approved == true
         || isOwner()

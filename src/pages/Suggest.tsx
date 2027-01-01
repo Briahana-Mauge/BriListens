@@ -4,6 +4,7 @@ import { artistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
 import LabelKey from '../components/LabelKey.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
+import bar from '../components/SilverBar.module.css'
 import SuggestForm from '../components/SuggestForm.tsx'
 import SuggestionCard from '../components/SuggestionCard.tsx'
 import SuggestionCarousel from '../components/SuggestionCarousel.tsx'
@@ -108,7 +109,7 @@ export default function Suggest() {
         </p>
       )}
       {shown > 0 && (
-        <div className={styles.labels} role="group" aria-label="Show">
+        <div className={`${bar.bar} ${styles.labels}`} role="group" aria-label="Show">
           {[{ name: 'All', albums: approved }, ...labels].map(({ name, albums: inLabel }) => (
             <button
               key={name}
@@ -116,7 +117,7 @@ export default function Suggest() {
               aria-pressed={name === (current?.name ?? 'All')}
               onClick={() => setPicked(name)}
             >
-              {name} <span className={styles.badge}>{inLabel.length}</span>
+              {name} <span className={bar.badge}>{inLabel.length}</span>
             </button>
           ))}
         </div>
@@ -127,7 +128,7 @@ export default function Suggest() {
         </div>
       )}
       {inView.length > 0 && (
-        <div className={styles.views} role="group" aria-label="View">
+        <div className={`${bar.bar} ${bar.small} ${styles.views}`} role="group" aria-label="View">
           <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
             <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
               <path d="M2 1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm8 0h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 9h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zm8 0h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />

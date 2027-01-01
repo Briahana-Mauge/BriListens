@@ -45,3 +45,21 @@
   outline: 3px solid #245ce2;
   outline-offset: 2px;
 }
+
+/* Inside a silver bar that already has the color and the shadow. */
+.bar select:not(.active) {
+  font-size: 15px;
+  font-weight: 600;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23141a26' stroke-width='2'/%3E%3C/svg%3E")
+      right 12px center / 11px no-repeat;
+  box-shadow: none;
+}
+
+.bar select:not(.active):hover {
+  background-color: rgb(20 26 38 / 9%);
+}
+
+.bar select.active {
+  font-size: 15px;
+}

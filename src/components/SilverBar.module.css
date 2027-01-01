@@ -1,0 +1,78 @@
+/* One silver bar with the choices inside it, shaped like the main menu. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px;
+  background: var(--silver);
+  border-radius: 25px;
+  box-shadow: var(--raised);
+}
+
+.bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 16px;
+  color: #141a26;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.bar button:not([aria-pressed='true']):hover {
+  background: rgb(20 26 38 / 9%);
+}
+
+.bar [aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 30%), inset 0 1px rgb(255 255 255 / 60%);
+}
+
+.bar button:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+/* For choices that matter less. */
+.small button {
+  min-height: 34px;
+  padding: 5px 13px;
+  font-size: 14px;
+}
+
+/* A number beside a choice. */
+.badge {
+  min-width: 10px;
+  padding: 1px 7px;
+  font-size: 13px;
+  text-align: center;
+  background: rgb(20 26 38 / 13%);
+  border-radius: 99px;
+}
+
+[aria-pressed='true'] .badge {
+  background: rgb(255 255 255 / 25%);
+}
+
+/* A little tighter on phones, so more fits on one line. */
+@media (max-width: 480px) {
+  .bar button {
+    gap: 5px;
+    padding-inline: 11px;
+  }
+
+  .badge {
+    padding-inline: 5px;
+  }
+}

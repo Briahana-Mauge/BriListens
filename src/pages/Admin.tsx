@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router'
 import { useAuth } from '../auth.ts'
 import AdminSuggestions from '../components/AdminSuggestions.tsx'
 import Catalogue from '../components/Catalogue.tsx'
+import FavoritesSetting from '../components/FavoritesSetting.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
 import { db } from '../firebase.ts'
 import styles from './Admin.module.css'
@@ -31,6 +32,7 @@ export default function Admin() {
           <>
             <WaitingComments db={db} />
             <AdminSuggestions db={db} />
+            <FavoritesSetting db={db} />
           </>
         )}
         <Catalogue db={db} />
