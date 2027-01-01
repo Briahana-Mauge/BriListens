@@ -1,16 +1,16 @@
 import {
   arrayUnion,
   collection,
-  deleteField,
   doc,
-  getCountFromServer, getDoc,
+  getCountFromServer,
+  getDoc,
   getDocs,
-  serverTimestamp,
-  writeBatch,
+  runTransaction,
+  Timestamp,
   type Firestore,
-  type Timestamp,
-  type WriteBatch,
+  type Transaction,
 } from 'firebase/firestore'
+import { openCopy, readCopy, repairCopy, type SavedAlbum } from './albumCopy.ts'
 import { compareArtists } from './artists.ts'
 
 export type Explicitness = 'explicit' | 'clean' | 'na'
@@ -214,9 +214,23 @@ async function loadOwnNotes(db: Firestore) {
   return new Map(snapshot.docs.map((item) => [item.id, item.data().text as string]))
 }
 
-async function loadAlbums(db: Firestore): Promise<Album[]> {
+// The public ones, from the combined copy when there is one. Fresh reads the real albums, and
+// fixes the copy if it does not match.
+async function loadPublic(db: Firestore, fresh: boolean): Promise<Album[]> {
+  const load = () => loadFrom(db, false)
+  try {
+    if (fresh) return (await isOwnerLooking()) ? await repairCopy(db, load) : await load()
+    return (await readCopy(db)) ?? (await load())
+  } catch (caught) {
+    // The site still works without the copy.
+    console.error(caught)
+    return load()
+  }
+}
+
+async function loadAlbums(db: Firestore, fresh: boolean): Promise<Album[]> {
   const [open, hidden, notes] = await Promise.all([
-    loadFrom(db, false),
+    loadPublic(db, fresh),
     ifAllowed(() => loadFrom(db, true), []),
     ifAllowed(() => loadOwnNotes(db), new Map<string, string>()),
   ])
@@ -224,8 +238,7 @@ async function loadAlbums(db: Firestore): Promise<Album[]> {
   return albums.sort((a, b) => compareArtists(a, b) || a.year - b.year)
 }
 
-// Every album counts toward Firebase's free daily limit each time it loads, and most pages need
-// them all. So they are kept for a while, and shared as people move around the site.
+// Most pages need every album, so they are kept for a while, and shared as people move around.
 const keepFor = 10 * 60 * 1000
 const kept = new WeakMap<Firestore, { albums: Promise<Album[]>; until: number }>()
 
@@ -233,7 +246,7 @@ const kept = new WeakMap<Firestore, { albums: Promise<Album[]>; until: number }>
 export async function listAlbums(db: Firestore, { fresh = false } = {}): Promise<Album[]> {
   let current = kept.get(db)
   if (fresh || !current || current.until < Date.now()) {
-    current = { albums: loadAlbums(db), until: Date.now() + keepFor }
+    current = { albums: loadAlbums(db, fresh), until: Date.now() + keepFor }
     kept.set(db, current)
   }
   try {
@@ -269,62 +282,68 @@ export async function getAlbum(db: Firestore, id: string): Promise<Album | null>
 type Before = Pick<Album, 'isPrivate' | 'ownNote'>
 
 // Only when it changed, so nothing is lost if the old note did not load.
-function saveOwnNote(batch: WriteBatch, db: Firestore, id: string, ownNote = '', before = '') {
+function saveOwnNote(transaction: Transaction, db: Firestore, id: string, ownNote = '', before = '') {
   const text = ownNote.trim()
   if (text === before) return
   const ref = doc(db, 'privateNotes', id)
-  if (text) batch.set(ref, { text })
-  else batch.delete(ref)
+  if (text) transaction.set(ref, { text })
+  else transaction.delete(ref)
 }
 
-// Firestore rejects undefined, so empty optional fields are left out or removed.
+// Firestore rejects undefined, so empty optional fields are left out.
+function withoutEmpty(data: SavedAlbum): SavedAlbum {
+  const clean: Record<string, unknown> = { ...data }
+  for (const key of optional) if (!clean[key]) delete clean[key]
+  return clean as unknown as SavedAlbum
+}
+
+const getRatings = async (db: Firestore, id: string) => (await getDocs(collection(db, 'albums', id, 'ratings'))).docs
+
+// Each of these saves the album, my note, and the combined copy together, or none of them.
+
 export async function addAlbum(db: Firestore, { isPrivate, ownNote, ...input }: AlbumInput) {
-  const data: Record<string, unknown> = { ...input, addedAt: serverTimestamp() }
-  for (const key of optional) if (!data[key]) delete data[key]
   const ref = doc(collection(db, home(isPrivate)))
-  const batch = writeBatch(db)
-  batch.set(ref, data)
-  saveOwnNote(batch, db, ref.id, ownNote)
-  await batch.commit()
+  const album = withoutEmpty({ ...input, addedAt: Timestamp.now() })
+  await runTransaction(db, async (transaction) => {
+    const changeCopy = await openCopy(db, transaction)
+    transaction.set(ref, album)
+    if (!isPrivate) changeCopy(ref.id, album)
+    saveOwnNote(transaction, db, ref.id, ownNote)
+  })
   kept.delete(db)
   return ref.id
 }
 
 // input.isPrivate says where the album should be, and before.isPrivate where it is now.
 export async function updateAlbum(db: Firestore, id: string, { isPrivate, ownNote, ...input }: AlbumInput, before: Before = {}) {
-  const data: Record<string, unknown> = { ...input }
   const from = doc(db, home(before.isPrivate), id)
-  const batch = writeBatch(db)
-  if (Boolean(isPrivate) === Boolean(before.isPrivate)) {
-    for (const key of optional) if (!data[key]) data[key] = deleteField()
-    batch.update(from, data)
-  } else {
-    // Moves it to the other collection in one step, so it is never in both or neither.
-    // It keeps its ID, for links, and the date I added it.
-    const saved = await getDoc(from)
+  const isMoving = Boolean(isPrivate) !== Boolean(before.isPrivate)
+  // So people can still delete their rating of a hidden CD along with their account.
+  const hidesRatings = isMoving && isPrivate && (await getRatings(db, id)).length > 0
+  await runTransaction(db, async (transaction) => {
+    const saved = await transaction.get(from)
     if (!saved.exists()) throw new Error('This album is gone')
-    const moved: Record<string, unknown> = { ...saved.data(), ...data }
-    for (const key of optional) if (!data[key]) delete moved[key]
-    batch.set(doc(db, home(isPrivate), id), moved)
-    batch.delete(from)
-    // So people can still delete their rating of it along with their account.
-    if (isPrivate && (await getRatings(db, id)).length) {
-      batch.set(doc(db, 'settings', 'hiddenAlbums'), { ids: arrayUnion(id) }, { merge: true })
-    }
-  }
-  saveOwnNote(batch, db, id, ownNote, before.ownNote)
-  await batch.commit()
+    const changeCopy = await openCopy(db, transaction)
+    // Keeps its ID, for links, and the date I added it.
+    const album = withoutEmpty({ ...(saved.data() as SavedAlbum), ...input })
+    transaction.set(doc(db, home(isPrivate), id), album)
+    if (isMoving) transaction.delete(from)
+    changeCopy(id, isPrivate ? null : album)
+    if (hidesRatings) transaction.set(doc(db, 'settings', 'hiddenAlbums'), { ids: arrayUnion(id) }, { merge: true })
+    saveOwnNote(transaction, db, id, ownNote, before.ownNote)
+  })
   kept.delete(db)
 }
 
-const getRatings = async (db: Firestore, id: string) => (await getDocs(collection(db, 'albums', id, 'ratings'))).docs
-
 // Its ratings go too. Firestore would leave them behind.
 export async function deleteAlbum(db: Firestore, id: string, before: Before = {}) {
-  const batch = writeBatch(db)
-  for (const rating of await getRatings(db, id)) batch.delete(rating.ref)
-  batch.delete(doc(db, home(before.isPrivate), id))
-  saveOwnNote(batch, db, id, '', before.ownNote)
-  await batch.commit()
+  const ratings = await getRatings(db, id)
+  await runTransaction(db, async (transaction) => {
+    const changeCopy = await openCopy(db, transaction)
+    transaction.delete(doc(db, home(before.isPrivate), id))
+    ratings.forEach(({ ref }) => transaction.delete(ref))
+    changeCopy(id, null)
+    saveOwnNote(transaction, db, id, '', before.ownNote)
+  })
   kept.delete(db)
 }

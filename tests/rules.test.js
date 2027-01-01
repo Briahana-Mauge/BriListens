@@ -51,6 +51,17 @@ describe('albums', () => {
   })
 })
 
+describe('the combined copy', () => {
+  test('everyone can read it, and only I can change it', async () => {
+    const copy = (db) => doc(db, 'catalogue/all')
+    await assertSucceeds(setDoc(copy(as(OWNER)), { json: '[]' }))
+    await assertSucceeds(getDoc(copy(anon())))
+    await assertFails(setDoc(copy(as('alice')), { json: '[]' }))
+    await assertFails(deleteDoc(copy(as('alice'))))
+    await assertFails(setDoc(copy(as(OWNER)), { json: '[]', extra: 1 }))
+  })
+})
+
 describe('private albums', () => {
   test('only I can see or change them', async () => {
     const path = 'privateAlbums/p1'

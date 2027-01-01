@@ -7,7 +7,7 @@ const atOnce = 400
 // Every comment, suggestion, and rating by one person.
 async function findPosts(db: Firestore, uid: string): Promise<DocumentReference[]> {
   const [albums, hidden, ...posted] = await Promise.all([
-    listAlbums(db, { fresh: true }),
+    listAlbums(db),
     getDoc(doc(db, 'settings', 'hiddenAlbums')),
     ...['comments', 'suggestions'].map((name) => getDocs(query(collection(db, name), where('uid', '==', uid)))),
   ])

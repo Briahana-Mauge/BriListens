@@ -1,6 +1,6 @@
 // Runs the app's own save functions against the emulator, under the real rules.
 import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
@@ -127,4 +127,59 @@ test('notes to myself never touch the public album', async () => {
   await deleteAlbum(mine, id, { isPrivate: true, ownNote: 'again' })
   assert.equal(await note(), undefined)
   checkOwnerWith(async () => false)
+})
+
+test('visitors get every album from one document, and it follows every change', async () => {
+  checkOwnerWith(async () => true)
+  const mine = ownerDb()
+  const visit = () => env.unauthenticatedContext().firestore()
+  const copy = async () => JSON.parse((await getDoc(doc(visit(), 'catalogue/all'))).data()?.json ?? 'null')
+  const titles = async () => (await copy()).map(({ title }) => title).sort()
+  const first = await addAlbum(mine, { ...input, trackNumbers: { 12: 3 }, filterArtists: ['A', 'B'] })
+  assert.equal(await copy(), null)
+  // Visitors still see everything before there is a copy, and Admin makes it.
+  assert.equal((await listAlbums(visit())).length, 1)
+  await listAlbums(mine, { fresh: true })
+  assert.deepEqual(await titles(), ['Rumours'])
+
+  const second = await addAlbum(mine, { ...input, title: 'Tusk', ownNote: 'burned' })
+  await addAlbum(mine, { ...input, title: 'Secret', isPrivate: true })
+  await updateAlbum(mine, first, { ...input, title: 'Rumours 2', myRating: undefined, trackNumbers: { 12: 3 } })
+  assert.deepEqual(await titles(), ['Rumours 2', 'Tusk'])
+  assert.ok(!/burned|Secret|ownNote|isPrivate/.test(JSON.stringify(await copy())))
+
+  // The same as reading the real ones, dates included.
+  const real = (await getDoc(doc(mine, 'albums', first))).data()
+  const shown = (await listAlbums(visit())).find(({ id }) => id === first)
+  assert.deepEqual({ ...shown, addedAt: shown.addedAt.toMillis() }, { ...real, addedAt: real.addedAt.toMillis(), id: first })
+  assert.ok(!('myRating' in shown))
+
+  // Hidden and deleted ones are gone right away.
+  await updateAlbum(mine, second, { ...input, title: 'Tusk', isPrivate: true, ownNote: 'burned' }, { ownNote: 'burned' })
+  assert.deepEqual(await titles(), ['Rumours 2'])
+  await updateAlbum(mine, second, { ...input, title: 'Tusk' }, { isPrivate: true, ownNote: 'burned' })
+  assert.deepEqual(await titles(), ['Rumours 2', 'Tusk'])
+  await deleteAlbum(mine, second)
+  assert.deepEqual(await titles(), ['Rumours 2'])
+
+  // A change made in the Firebase console is fixed the next time I open Admin.
+  await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'albums/console'), { title: 'By hand', artist: 'Z', year: 2000, label: '', genre: '' }))
+  assert.equal((await listAlbums(visit())).length, 1)
+  await listAlbums(mine, { fresh: true })
+  assert.deepEqual(await titles(), ['By hand', 'Rumours 2'])
+  checkOwnerWith(async () => false)
+})
+
+test('the copy only needs one read', async () => {
+  const mine = ownerDb()
+  checkOwnerWith(async () => true)
+  await addAlbum(mine, input)
+  await listAlbums(mine, { fresh: true })
+  checkOwnerWith(async () => false)
+  // With the real albums gone, only the copy can answer.
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore()
+    for (const { ref } of (await getDocs(collection(db, 'albums'))).docs) await deleteDoc(ref)
+  })
+  assert.equal((await listAlbums(env.unauthenticatedContext().firestore()))[0].title, 'Rumours')
 })
