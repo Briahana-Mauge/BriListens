@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { albumNumberName, editionKinds, genreNames, getAlbum, labelNames, lastAlbumName, listAlbums, specialties, type Album as AlbumData, type IconKind } from '../albums.ts'
@@ -51,11 +52,12 @@ function jumpToComments(event: MouseEvent) {
   comments.scrollIntoView({ behavior: lessMotion ? 'instant' : 'smooth' })
 }
 
-const largeCover = (artworkUrl: string) => artworkUrl.replace('100x100bb', '600x600bb')
-
 // Gets a CD's songs and cover ready before anyone opens it. If that fails, its own page tries again.
 function loadEarly(album: AlbumData) {
-  if (album.artworkUrl) new Image().src = largeCover(album.artworkUrl)
+  if (album.artworkUrl) {
+    const { crossOrigin = null, src } = cover(album.artworkUrl, 600)
+    Object.assign(new Image(), { crossOrigin, src })
+  }
   if (album.itunesCollectionId) getTracks(album.itunesCollectionId).catch(() => {})
   const linked = linkedSongIds(album.extraTracks)
   if (linked.length) getSongs(linked).catch(() => {})
@@ -133,7 +135,7 @@ export default function Album() {
           <div className={album.artworkUrl ? styles.top : undefined}>
             {album.artworkUrl && (
               <div className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
-                <img src={largeCover(album.artworkUrl)} alt="" width={300} height={300} />
+                <img {...cover(album.artworkUrl, 600)} alt="" width={300} height={300} />
               </div>
             )}
             <div className={styles.details}>

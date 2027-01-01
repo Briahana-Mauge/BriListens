@@ -3,12 +3,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { removePerson } from '../comments.ts'
 import {
   approveSuggestion,
+  albumKey,
   deleteSuggestion,
+  getHistory,
   getSuggestions,
   getWaitingSuggestions,
   groupByAlbum,
+  removeFromHistory,
   setAlbumStatus,
   statusNames,
+  type PastAlbum,
   type Suggestion,
   type SuggestionStatus,
 } from '../suggestions.ts'
@@ -16,23 +20,38 @@ import { waitingChanged } from '../useWaitingCount.ts'
 import styles from './AdminSuggestions.module.css'
 import FlatCover from './FlatCover.tsx'
 import LabelKey from './LabelKey.tsx'
+import Pager from './Pager.tsx'
 import Panel from './Panel.tsx'
+import SuggestionHistory from './SuggestionHistory.tsx'
 import waitingStyles from './WaitingComments.module.css'
+
+const perPage = 12
 
 // Suggestions waiting for me, and under those, a status for each one I approved.
 export default function AdminSuggestions({ db }: { db: Firestore }) {
   const [waiting, setWaiting] = useState<Suggestion[] | null>(null)
   const [approved, setApproved] = useState<Suggestion[]>([])
+  const [page, setPage] = useState(0)
+  const [history, setHistory] = useState<PastAlbum[]>([])
   const [removing, setRemoving] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [message, setMessage] = useState('')
 
   const load = useCallback(
     () =>
-      Promise.all([getWaitingSuggestions(db), getSuggestions(db)]).then(
-        ([newWaiting, newApproved]) => {
+      Promise.all([
+        getWaitingSuggestions(db),
+        getSuggestions(db),
+        // The rest of the page still works without it.
+        getHistory(db).catch((caught) => {
+          console.error(caught)
+          return []
+        }),
+      ]).then(
+        ([newWaiting, newApproved, newHistory]) => {
           setWaiting(newWaiting)
           setApproved(newApproved)
+          setHistory(newHistory)
         },
         (caught) => {
           console.error(caught)
@@ -61,6 +80,9 @@ export default function AdminSuggestions({ db }: { db: Firestore }) {
   }
 
   const albums = groupByAlbum(approved)
+  // Deleting the only album on the last page goes back one.
+  const shownPage = Math.min(page, Math.max(Math.ceil(albums.length / perPage) - 1, 0))
+  const stillHere = new Set([...approved, ...(waiting ?? [])].map(albumKey))
 
   return (
     <>
@@ -123,7 +145,7 @@ export default function AdminSuggestions({ db }: { db: Firestore }) {
             <LabelKey forAdmin />
           </div>
           <ul className={`${waitingStyles.list} ${styles.columns}`}>
-            {albums.map((album) => (
+            {albums.slice(shownPage * perPage, (shownPage + 1) * perPage).map((album) => (
               <li key={album.key} className={styles.row}>
                 <FlatCover album={album} size={56} />
                 <div>
@@ -180,7 +202,15 @@ export default function AdminSuggestions({ db }: { db: Firestore }) {
               </li>
             ))}
           </ul>
+          <Pager page={shownPage} perPage={perPage} total={albums.length} name="Albums" onTurn={setPage} />
         </Panel>
+      )}
+      {history.length > 0 && (
+        <SuggestionHistory
+          history={history}
+          isStillHere={(album) => stillHere.has(album.key)}
+          onRemove={(album) => run(removeFromHistory(db, album), `Removed ${album.title} from the history.`)}
+        />
       )}
     </>
   )

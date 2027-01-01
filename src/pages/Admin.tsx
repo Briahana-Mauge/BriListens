@@ -70,6 +70,7 @@ export default function Admin() {
         )}
         {tab === 'cds' && <Catalogue db={db} onCount={setCds} />}
         {tab === 'comments' && <WaitingComments db={db} />}
+        {tab !== 'cds' && <h2 className={styles.hidden}>{tabs.find(({ id }) => id === tab)?.label}</h2>}
         {tab === 'suggestions' && <AdminSuggestions db={db} />}
         {tab === 'settings' && (
           <>

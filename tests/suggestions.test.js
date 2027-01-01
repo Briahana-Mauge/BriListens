@@ -1,11 +1,14 @@
 // Runs the site's own suggestion functions against the emulator, under the real rules.
-import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { collection, doc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
+import { deleteEverything } from '../src/account.ts'
 import { removePerson } from '../src/comments.ts'
 import {
-  addSuggestion, albumKey, approveSuggestion, countWaitingSuggestions, getSuggestions, getWaitingSuggestions, groupByAlbum,
+  addSuggestion, albumKey, approveSuggestion, countWaitingSuggestions, deleteSuggestion, getHistory, getSuggestions, getWaitingSuggestions,
+  groupByAlbum, removeFromHistory,
   setAlbumStatus, sortByLabel, suggestionProblem,
 } from '../src/suggestions.ts'
 import { claimUsername } from '../src/usernames.ts'
@@ -75,4 +78,28 @@ test('groups by label, newest to oldest inside each, with waiting ones first', (
     sortByLabel(groupByAlbum(list)).map((album) => album.title),
     ['waiting', 'new list', 'old list', 'listened', 'added', 'impossible', 'no cd'],
   )
+})
+
+test('the history outlives the suggestion and the account, without saying who', async () => {
+  for (const [uid, title] of [['amy', 'Goodies'], ['bob', 'Goodies (Deluxe)'], ['cat', 'Full Moon']]) {
+    await claimUsername(as(uid), uid, `${uid}_1`)
+    await addSuggestion(as(uid), { album: { title, artist: 'X' }, uid, username: `${uid}_1`, reason: 'Secret reason', approved: false })
+  }
+  const [{ id }] = await getSuggestions(as('cat'), 'cat')
+  await deleteSuggestion(as('cat'), id)
+  await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'users/amy'), { username: 'amy_1' }))
+  await deleteEverything(as('amy'), 'amy')
+
+  const past = await getHistory(as(OWNER))
+  assert.deepEqual(past.map(({ title, times }) => [title, times.length]), [['Full Moon', 1], ['Goodies', 2]])
+  const saved = JSON.stringify((await getDocs(collection(as(OWNER), 'suggestionHistory'))).docs.map((item) => item.data()))
+  assert.ok(!/amy|bob|cat|Secret/.test(saved))
+
+  await assertFails(getHistory(as('bob')))
+  await assertFails(getHistory(anyone()))
+  // Nobody can add to it without a real suggestion.
+  await assertFails(setDoc(doc(as('bob'), 'suggestionHistory/fake'), { title: 'Fake', artist: 'X', suggestedAt: serverTimestamp() }))
+  await assertFails(removeFromHistory(as('bob'), past[0]))
+  await removeFromHistory(as(OWNER), past[1])
+  assert.equal((await getHistory(as(OWNER))).length, 1)
 })

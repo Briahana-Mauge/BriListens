@@ -84,6 +84,8 @@ export interface AppleTrack {
   previewUrl?: string
   // The album's page on Apple Music.
   collectionViewUrl?: string
+  // The song's own page there.
+  trackViewUrl?: string
 }
 
 // Answers are kept until the page is reloaded, so the album page can ask early for the CDs on either side.

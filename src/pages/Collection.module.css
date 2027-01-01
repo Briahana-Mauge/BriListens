@@ -54,3 +54,8 @@
     text-align: left;
   }
 }
+
+/* Keeps the bottom of the page out of sight until the albums are in. */
+.loading {
+  min-height: 100vh;
+}

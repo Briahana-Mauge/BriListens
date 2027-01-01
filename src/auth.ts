@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
+import { deleteUser, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup, signOut, type User } from 'firebase/auth'
 import { useEffect, useState } from 'react'
 import { checkOwnerWith } from './albums.ts'
 import { auth } from './firebase.ts'
@@ -50,4 +50,14 @@ export async function signInWithGoogle() {
 
 export async function signOutUser() {
   if (auth) await signOut(auth)
+}
+
+// Firebase only deletes an account soon after signing in, so this asks Google again. It also
+// makes sure it is really them, and not someone else using their computer.
+export async function confirmWithGoogle() {
+  if (auth?.currentUser) await reauthenticateWithPopup(auth.currentUser, new GoogleAuthProvider())
+}
+
+export async function deleteSignIn() {
+  if (auth?.currentUser) await deleteUser(auth.currentUser)
 }

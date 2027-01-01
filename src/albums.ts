@@ -1,4 +1,5 @@
 import {
+  arrayUnion,
   collection,
   deleteField,
   doc,
@@ -306,14 +307,22 @@ export async function updateAlbum(db: Firestore, id: string, { isPrivate, ownNot
     for (const key of optional) if (!data[key]) delete moved[key]
     batch.set(doc(db, home(isPrivate), id), moved)
     batch.delete(from)
+    // So people can still delete their rating of it along with their account.
+    if (isPrivate && (await getRatings(db, id)).length) {
+      batch.set(doc(db, 'settings', 'hiddenAlbums'), { ids: arrayUnion(id) }, { merge: true })
+    }
   }
   saveOwnNote(batch, db, id, ownNote, before.ownNote)
   await batch.commit()
   kept.delete(db)
 }
 
+const getRatings = async (db: Firestore, id: string) => (await getDocs(collection(db, 'albums', id, 'ratings'))).docs
+
+// Its ratings go too. Firestore would leave them behind.
 export async function deleteAlbum(db: Firestore, id: string, before: Before = {}) {
   const batch = writeBatch(db)
+  for (const rating of await getRatings(db, id)) batch.delete(rating.ref)
   batch.delete(doc(db, home(before.isPrivate), id))
   saveOwnNote(batch, db, id, '', before.ownNote)
   await batch.commit()

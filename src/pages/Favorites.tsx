@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { listAlbums, type Album } from '../albums.ts'
@@ -7,10 +8,11 @@ import { censor } from '../censor.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
 import bar from '../components/SilverBar.module.css'
-import buttons from '../components/Button.module.css'
 import Crown from '../components/Crown.tsx'
+import AppleCredit from '../components/AppleCredit.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
+import Pager from '../components/Pager.tsx'
 import Player, { PlayerToggle } from '../components/Player.tsx'
 import { getFavoriteSongs, type FavoriteSong } from '../favorites.ts'
 import { db } from '../firebase.ts'
@@ -82,7 +84,6 @@ export default function Favorites() {
   const counts = { songs: songs?.length, albums: favoriteAlbums?.length, covers: favoriteCovers?.length }
   const playable = songs?.filter((song) => song.preview?.previewUrl) ?? []
   const playing = playable.find((song) => song.key === playingKey)
-  const pages = Math.ceil((songs?.length ?? 0) / perPage)
   // The page never turns by itself. A link offers to show the song when it is on another one.
   const playingPage = playing && songs ? Math.floor(songs.indexOf(playing) / perPage) : page
 
@@ -164,6 +165,11 @@ export default function Favorites() {
           <PlayerToggle on={shuffle} label="Shuffle" title="Play in a random order" onChange={setShuffle} />
         </Player>
       )}
+      {playable.length > 0 && (view === 'songs' || playing) && (
+        <div className={styles.source}>
+          <AppleCredit href={playing?.preview?.trackViewUrl ?? playing?.preview?.collectionViewUrl} />
+        </div>
+      )}
       {playing && (view !== 'songs' || playingPage !== page) && (
         <p className={styles.find}>
           <button type="button" onClick={() => turnTo(playingPage)}>
@@ -199,7 +205,7 @@ export default function Favorites() {
             return (
               <li key={key} className={isPlaying ? styles.current : undefined}>
                 {album.artworkUrl ? (
-                  <img src={album.artworkUrl.replace('100x100bb', '200x200bb')} alt="" width={46} height={46} loading="lazy" />
+                  <img loading="lazy" {...cover(album.artworkUrl, 200)} alt="" width={46} height={46} />
                 ) : (
                   <span className={styles.noCover} />
                 )}
@@ -228,20 +234,7 @@ export default function Favorites() {
           })}
         </ol>
       )}
-      {view === 'songs' && songs && pages > 1 && (
-        <nav className={styles.pages} aria-label="Pages of songs">
-          <button type="button" className={buttons.silver} disabled={page === 0} onClick={() => turnTo(page - 1)}>
-            Previous
-          </button>
-          <span role="status">
-            Songs {page * perPage + 1} to {Math.min((page + 1) * perPage, songs.length)} of {songs.length}
-          </span>
-          <button type="button" className={buttons.silver} disabled={page === pages - 1} onClick={() => turnTo(page + 1)}>
-            Next
-          </button>
-        </nav>
-      )}
-      {view === 'songs' && playable.length > 0 && <p className={styles.source}>30-second previews from Apple Music</p>}
+      {view === 'songs' && songs && <Pager page={page} perPage={perPage} total={songs.length} name="Songs" onTurn={turnTo} />}
       {view === 'albums' && favoriteAlbums?.length === 0 && <p>Bri is still picking favorite albums. Check back soon!</p>}
       {view === 'albums' && favoriteAlbums && favoriteAlbums.length > 0 && (
         <>
@@ -266,7 +259,7 @@ export default function Favorites() {
           {favoriteCovers.map((album) => (
             <li key={album.id}>
               <Link to={`/album/${album.id}`}>
-                <img src={album.artworkUrl.replace('100x100bb', '600x600bb')} alt="" loading="lazy" />
+                <img loading="lazy" {...cover(album.artworkUrl, 600)} alt="" />
                 <strong>{album.title}</strong>
                 <span>
                   {album.artist}, {album.year}

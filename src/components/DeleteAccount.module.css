@@ -1,0 +1,32 @@
+.box {
+  margin-top: 16px;
+}
+
+.box p {
+  margin: 0 0 14px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.buttons .delete {
+  color: white;
+  background: #b3182c;
+}
+
+.box .error {
+  margin: 14px 0 0;
+  color: #8f1020;
+  font-weight: 600;
+}
+
+.done {
+  padding: 12px 18px;
+  font-weight: 600;
+  background: var(--yellow);
+  border-radius: 12px;
+}

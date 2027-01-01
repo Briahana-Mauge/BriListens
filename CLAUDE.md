@@ -131,11 +131,17 @@ These values end up in the browser and are not secrets. Security comes from the 
 - createdAt: timestamp
 - Shares the 30-second wait with comments. Suggestions of the same album are grouped by title and artist in `src/suggestions.ts`, ignoring capitals and endings like "(Deluxe)".
 
+`suggestionHistory/{suggestionId}`
+- title, artist: string, and suggestedAt: timestamp. Saved together with each suggestion. Stays when the suggestion or the account is deleted, so it must never say who suggested it. Only I can read it, under "Every album ever suggested" in Admin. Long lists there show 12 at a time with `Pager.tsx`, which Favorites uses too.
+
 `settings/site`
 - favoritesFirst: `albums`, `songs`, or `covers`. What `/favorites` opens on. I change it in Admin. Albums when it is missing.
 
 `settings/related`
 - pairs: a list of `{ one, two, why }`. Artists who go together, shown under "Related artists" on album pages. I edit them in Admin under Settings. Artists on a joint album are linked without being listed.
+
+`settings/hiddenAlbums`
+- ids: string[]. CDs I hid after people rated them, so `src/account.ts` can still find those ratings. Only IDs, because anyone can read it.
 
 `listAlbums` keeps the albums for 10 minutes, so moving around the site does not load them all again. Saving, editing, or deleting one clears that. Admin always asks for fresh ones.
 
@@ -223,7 +229,7 @@ Matching the track list to my CD:
 - In Admin, a text box takes missing tracks, one per line, saved in `extraTracks`. This also covers CDs Apple does not have at all.
 - On the album page, leave out hidden tracks and list extra tracks after Apple's, with "No preview for this track".
 
-If neither route works, use the Spotify embed for all albums. Check Apple's current terms and attribution rules before launch. Do not use Spotify's Web API for previews, since new apps lost access to preview links in November 2024.
+If neither route works, use the Spotify embed for all albums. Apple's [terms](https://performance-partners.apple.com/search-api), checked January 1, 2027: stream previews only, never save them. Show "provided courtesy of iTunes" and Apple's official badge near them, unchanged, linked to that music (`AppleCredit.tsx`). Covers are credited at the bottom of every page. Do not use Spotify's Web API for previews, since new apps lost access to preview links in November 2024.
 
 ## Pages
 
@@ -232,11 +238,12 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 - `/about` My story and why I made the site. The main page has only the short "Take a look" paragraph.
 - `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, a speech bubble beside the artist that jumps down to the comments, previews, related artists, comments. Previous and next links at the top follow the collection's order, and the songs and covers on both sides load early. The top part has a standard height so the player stays put when flipping through CDs. I also see an "Edit this CD" button that opens `/admin?edit=ALBUM_ID`.
 - `/stats` Fun facts about the collection, worked out in `src/stats.ts`: totals, a random CD, decades, clean or explicit (`na` counts as clean), most collected artists, labels, and genres (with ties), the CD furthest into an artist's career ("Deep in the discography"), earliest and latest release, newest addition, and where visitors and I disagree once five albums have both ratings. The bars open the collection with that filter on, such as `/?artist=Brandy` or `/?year=2000s`.
+- `/account` Not in the menu, and hidden from search engines. Signed-in visitors get here from "Account" beside their name. Shows their username, what they can change, and the delete button.
 - `/privacy` What the site saves, what is public, and how to contact me at listenwithbri@gmail.com. Linked from the bottom of every page and the username form.
 - `/suggest` "What should Bri listen to next?"
 - `/admin` Owner only, in four tabs: CDs, Comments, Suggestions, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is. Settings picks what Favorites opens on, and downloads a backup, because the free plan does not make any. Never commit one.
 
-Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy blue (BriCoded's `#245ce2`) and metallic gold buttons, wide futuristic lettering, my crown in the logo in BriCoded's yellow (`#eff885`) with a solid dark outline, tipped on the B, which also wears wired earbuds whose cord underlines the rest of the name (the icons in `public` are the same B, crown, and earbuds on the glossy blue, with the name on the crown in the phone one, and under the B in the headphones one). An Easter egg: clicking the crown switches the earbuds for big headphones, in the logo and the browser tab, until a refresh, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as the same yellow crowns out of 5 on a glossy blue badge, instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockups: collection https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g (drawn before pink became blue), album page https://claude.ai/artifact/G3CNEsuWq62ebvayAK1BH8, suggestions page https://claude.ai/artifact/J4Xctm2u5TwCiVFMz1pKh9
+Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy blue (BriCoded's `#245ce2`) and metallic gold buttons, wide futuristic lettering, my crown in the logo in BriCoded's yellow (`#eff885`) with a solid dark outline, tipped on the B, which also wears wired earbuds whose cord underlines the rest of the name (the icons in `public` are the same B, crown, and earbuds on the glossy blue, with the name on the crown in the phone one, and under the B in the headphones one). An Easter egg: clicking the crown switches the earbuds for big headphones, in the logo and the browser tab, until a refresh, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as the same yellow crowns out of 5 on a glossy blue badge, instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. The fonts are our own copies in `public/fonts`. Show covers with `cover()` from `src/cover.ts`, which picks the size and refuses Wikipedia's cookie, and load them lazily unless they are at the top of the page. Hold space for anything that loads late, so the page does not jump. Mockups: collection https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g (drawn before pink became blue), album page https://claude.ai/artifact/G3CNEsuWq62ebvayAK1BH8, suggestions page https://claude.ai/artifact/J4Xctm2u5TwCiVFMz1pKh9
 
 ## Milestones
 
@@ -270,8 +277,8 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
    - An album several people suggest shows once, with "From 3 people" and everyone's reasons.
    - The reason is optional. People who leave it out are counted, and listed as "Also suggested by kay_plays" under the reasons.
 10. **Launch:** custom domain, accessibility pass, README for the portfolio. Built: backups, page titles, and the picture and description for shared links (`public/share.png` and `index.html`).
-   - **Privacy page** at `/privacy`. Built. Swap the "email me" line for the delete button. Linked from the bottom of every page and beside the username form. Says in plain words what is saved, what is public, who else is involved, and how to contact me. Update it whenever the site starts saving something new.
-   - **"Delete my account" button** on that page for signed-in visitors. Asks first, then deletes their comments, suggestions, ratings, username, and sign-in record. Build it after Suggestions so it covers everything.
+   - **Privacy page** at `/privacy`. Built. Linked from the bottom of every page and beside the username form. Says in plain words what is saved, what is public, who else is involved, and how to contact me. Update it whenever the site starts saving something new.
+   - **"Delete my account" button** on `/account` for signed-in visitors. Built, in `DeleteAccount.tsx` and `src/account.ts`. Asks first, checks with Google again, then deletes their comments, suggestions, ratings, username, and sign-in record. My own accounts have no button, because deleting one would lock me out. When the site starts saving something new about visitors, delete it here too.
 
 Deployment reminders:
 - Add a Netlify single-page app redirect so direct links to album pages work.

@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import type { Firestore } from 'firebase/firestore'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -165,11 +166,11 @@ export default function Catalogue({ db, onCount }: Props) {
           <ul className={styles.list}>
             {found?.map((album) => (
               <li key={album.id}>
-                <button type="button" aria-label={`Edit ${album.title} by ${album.artist}`} onClick={() => show(album.id)}>
+                <button type="button" onClick={() => show(album.id)}>
                   {album.artworkUrl ? (
                     <img
                       className={styles.cover}
-                      src={album.artworkUrl.replace('100x100bb', '200x200bb')}
+                      {...cover(album.artworkUrl, 200)}
                       alt=""
                       width={52}
                       height={52}
@@ -179,6 +180,7 @@ export default function Catalogue({ db, onCount }: Props) {
                     <span className={styles.cover} />
                   )}
                   <span className={styles.name}>
+                    <span className={styles.hidden}>Edit </span>
                     {album.title}
                     <small>
                       {album.artist}, {album.year}

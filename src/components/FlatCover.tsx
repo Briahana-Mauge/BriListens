@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import styles from './FlatCover.module.css'
 
 interface Props {
@@ -11,7 +12,7 @@ export default function FlatCover({ album, size }: Props) {
   return (
     <span className={styles.cover} style={size ? { width: size } : undefined}>
       {album.artworkUrl ? (
-        <img src={album.artworkUrl.replace('100x100bb', '600x600bb')} alt="" loading="lazy" />
+        <img loading="lazy" {...cover(album.artworkUrl, 600)} alt="" />
       ) : (
         // The title is always written beside the cover too.
         <span aria-hidden="true" className={size ? styles.small : undefined}>
