@@ -1,6 +1,6 @@
 # BriListens
 
-> A living catalogue of the CDs Bri owns. Visitors can play 30-second previews, rate albums, leave comments, and suggest what Bri should listen to next.
+> A living catalogue of the CDs Bri owns. Visitors can play 30-second previews, rate albums, leave comments, and suggest what CD Bri should add next.
 
 ## Pages
 
