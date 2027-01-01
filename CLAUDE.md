@@ -219,7 +219,7 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 - `/stats` Fun facts about the collection
 - `/privacy` What the site saves, what is public, and how to contact me at listenwithbri@gmail.com. Linked from the bottom of every page and the username form.
 - `/suggest` "What should Bri listen to next?"
-- `/admin` Owner only: add and edit albums, approve comments, review suggestions
+- `/admin` Owner only, in four tabs: CDs, Comments, Suggestions, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is.
 
 Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy blue (BriCoded's `#245ce2`) and metallic gold buttons, wide futuristic lettering, my crown in the logo in BriCoded's yellow (`#eff885`) with a solid dark outline, tipped on the B, which also wears wired earbuds whose cord underlines the rest of the name (the icons in `public` are the same B, crown, and earbuds on the glossy blue, with the name on the crown in the phone one, and under the B in the headphones one). An Easter egg: clicking the crown switches the earbuds for big headphones, in the logo and the browser tab, until a refresh, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as the same yellow crowns out of 5 on a glossy blue badge, instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockups: collection https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g (drawn before pink became blue), album page https://claude.ai/artifact/G3CNEsuWq62ebvayAK1BH8, suggestions page https://claude.ai/artifact/J4Xctm2u5TwCiVFMz1pKh9
 

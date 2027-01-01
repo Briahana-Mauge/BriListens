@@ -21,7 +21,7 @@ import waitingStyles from './WaitingComments.module.css'
 
 // Suggestions waiting for me, and under those, a status for each one I approved.
 export default function AdminSuggestions({ db }: { db: Firestore }) {
-  const [waiting, setWaiting] = useState<Suggestion[]>([])
+  const [waiting, setWaiting] = useState<Suggestion[] | null>(null)
   const [approved, setApproved] = useState<Suggestion[]>([])
   const [removing, setRemoving] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -67,7 +67,8 @@ export default function AdminSuggestions({ db }: { db: Firestore }) {
       <p role="status" className={waitingStyles.message}>
         {message}
       </p>
-      {waiting.length > 0 && (
+      {waiting?.length === 0 && <p>You're all caught up! No suggestions are waiting.</p>}
+      {waiting && waiting.length > 0 && (
         <Panel title={`Suggestions waiting for you (${waiting.length})`}>
           <ul className={waitingStyles.list}>
             {waiting.map((item) => (

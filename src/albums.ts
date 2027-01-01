@@ -4,7 +4,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
-  getDoc,
+  getCountFromServer, getDoc,
   getDocs,
   serverTimestamp,
   updateDoc,
@@ -165,6 +165,10 @@ export async function listAlbums(db: Firestore): Promise<Album[]> {
   return snapshot.docs
     .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
     .sort((a, b) => compareArtists(a, b) || a.year - b.year)
+}
+
+export async function countAlbums(db: Firestore): Promise<number> {
+  return (await getCountFromServer(collection(db, 'albums'))).data().count
 }
 
 export async function getAlbum(db: Firestore, id: string): Promise<Album | null> {

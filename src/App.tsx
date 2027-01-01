@@ -5,7 +5,7 @@ import AccountControls from './components/AccountControls.tsx'
 import BackToTop from './components/BackToTop.tsx'
 import Logo from './components/Logo.tsx'
 import MotionNote from './components/MotionNote.tsx'
-import { useWaitingCount } from './useWaitingCount.ts'
+import { useWaitingCounts } from './useWaitingCount.ts'
 import About from './pages/About.tsx'
 import Admin from './pages/Admin.tsx'
 import Album from './pages/Album.tsx'
@@ -17,7 +17,8 @@ import Suggest from './pages/Suggest.tsx'
 
 export default function App() {
   const { isOwner } = useAuth()
-  const waiting = useWaitingCount(isOwner)
+  const { comments, suggestions } = useWaitingCounts(isOwner)
+  const waiting = comments + suggestions
 
   return (
     <>

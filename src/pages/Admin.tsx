@@ -1,15 +1,35 @@
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { countAlbums } from '../albums.ts'
 import { useAuth } from '../auth.ts'
 import AdminSuggestions from '../components/AdminSuggestions.tsx'
 import Catalogue from '../components/Catalogue.tsx'
 import FavoritesSetting from '../components/FavoritesSetting.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
+import bar from '../components/SilverBar.module.css'
 import { db } from '../firebase.ts'
+import { useWaitingCounts } from '../useWaitingCount.ts'
 import styles from './Admin.module.css'
+
+const tabs = [
+  { id: 'cds', label: 'CDs' },
+  { id: 'comments', label: 'Comments' },
+  { id: 'suggestions', label: 'Suggestions' },
+  { id: 'settings', label: 'Settings' },
+]
 
 export default function Admin() {
   const { user, loading, isOwner } = useAuth()
-  const [params] = useSearchParams()
+  // The address says which one is open, so a refresh stays on it: /admin?tab=comments
+  const [params, setParams] = useSearchParams()
+  const tab = params.has('edit') ? 'cds' : (tabs.find(({ id }) => id === params.get('tab'))?.id ?? 'cds')
+  const [cds, setCds] = useState(0)
+  const waiting: Record<string, number> = { ...useWaitingCounts(isOwner) }
+
+  useEffect(() => {
+    // Only the number on a tab, so a failure just leaves it off.
+    if (db && isOwner) countAlbums(db).then(setCds, console.error)
+  }, [isOwner])
 
   function body() {
     if (loading) return <p role="status">Checking your sign-in...</p>
@@ -29,13 +49,25 @@ export default function Admin() {
       <>
         {/* Out of the way while I add or edit a CD. */}
         {!params.has('edit') && (
-          <>
-            <WaitingComments db={db} />
-            <AdminSuggestions db={db} />
-            <FavoritesSetting db={db} />
-          </>
+          <div className={`${bar.bar} ${styles.tabs}`} role="group" aria-label="Admin pages">
+            {tabs.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setParams(id === 'cds' ? {} : { tab: id })}>
+                {label}
+                {id === 'cds' && cds > 0 && <span className={bar.badge}>{cds}</span>}
+                {waiting[id] ? (
+                  <span className={`${bar.badge} ${styles.waiting}`}>
+                    {waiting[id]}
+                    <span className={styles.hidden}> waiting</span>
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
         )}
-        <Catalogue db={db} />
+        {tab === 'cds' && <Catalogue db={db} onCount={setCds} />}
+        {tab === 'comments' && <WaitingComments db={db} />}
+        {tab === 'suggestions' && <AdminSuggestions db={db} />}
+        {tab === 'settings' && <FavoritesSetting db={db} />}
       </>
     )
   }
