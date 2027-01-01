@@ -2,7 +2,7 @@
 
 **A living catalogue of my CD collection, where you can play previews, rate albums, and suggest what I should listen to next.**
 
-[**Visit the site**](https://brilistens.netlify.app)
+[**Visit the site**](https://brilistens.bricoded.com)
 
 ![The collection page, with album covers in CD cases and a search box and filters above them](docs/screenshots/collection.jpg)
 
