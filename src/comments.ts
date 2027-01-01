@@ -1,4 +1,4 @@
-import { markCommented } from './albumCopy.ts'
+import { setCommented } from './albumCopy.ts'
 import {
   collection,
   deleteDoc,
@@ -70,7 +70,7 @@ export async function addComment(
   batch.update(doc(db, 'users', uid), { lastPostAt: serverTimestamp(), lastPostId: comment.id })
   await batch.commit()
   // Mine are approved already. Only I can change the copy, and the comment is saved either way.
-  if (approved) await markCommented(db, albumId).catch(console.error)
+  if (approved) await setCommented(db, albumId, true).catch(console.error)
 }
 
 // An edited comment waits for approval again. Mine never have to.
@@ -93,7 +93,7 @@ export async function countWaitingComments(db: Firestore): Promise<number> {
 
 export async function approveComment(db: Firestore, { id, albumId }: Pick<Comment, 'id' | 'albumId'>) {
   await updateDoc(doc(db, 'comments', id), { approved: true })
-  await markCommented(db, albumId).catch(console.error)
+  await setCommented(db, albumId, true).catch(console.error)
 }
 
 // The IDs of every album with a comment people can see.
@@ -111,4 +111,8 @@ export async function removePerson(db: Firestore, uid: string, username: string)
   batch.delete(doc(db, 'users', uid))
   batch.delete(doc(db, 'usernames', username.toLowerCase()))
   await batch.commit()
+  // Takes the comments icon off any album that has none left.
+  const albumIds = new Set(posted[0].docs.map((item) => item.data().albumId as string))
+  const left = await getCommentedAlbums(db)
+  for (const albumId of albumIds) await setCommented(db, albumId, left.has(albumId)).catch(console.error)
 }

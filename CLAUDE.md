@@ -76,7 +76,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - specialBonusSongs: string[], optional. The same, for songs the CD itself calls special bonus tracks. Shows as "Special bonus track".
 - discCount: number, optional. Music CDs in the case, saved only when there are 2 or more.
 - `hasDvd` and `hasComputerExtras` each add an icon too, in the same places as the edition icons.
-- On the collection page, 📝 marks albums with `myNotes`, and 💬 ones with approved comments, with no numbers. The comments one comes from `hasComments`, which is kept only in `catalogue/all`. Approving a comment adds it, and opening Admin takes it off when there are none left.
+- On the collection page, 📝 marks albums with `myNotes`, and 💬 ones with approved comments, with no numbers. The comments one comes from `hasComments`, which is kept only in `catalogue/all`. Approving a comment adds it, and deleting the last one takes it off (`noteComments`). Visitors can't change the copy, so when one of them deletes the last comment, it stays for everyone else until I open that album or Admin.
 - hasDvd: boolean, optional. Saved only when the album is a CD and DVD combo.
 - hasComputerExtras: boolean, optional. Saved only when a CD doubles as a CD-ROM.
 - needsInserts: boolean, optional. My physical CD is missing its printed artwork and liner notes. Shows "Needs artwork and liner notes" on the collection, album, and Admin pages, only when I am signed in.

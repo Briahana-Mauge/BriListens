@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase/firestore'
 import { useCallback, useEffect, useState } from 'react'
+import { forgetAlbums } from '../albums.ts'
 import { removePerson } from '../comments.ts'
 import {
   approveSuggestion,
@@ -73,6 +74,8 @@ export default function AdminSuggestions({ db }: { db: Firestore }) {
       await action
       setMessage(done)
       waitingChanged()
+      // The icons on the collection page may have changed.
+      forgetAlbums(db)
       await load()
     } catch {
       setMessage('That did not work. Try again.')
