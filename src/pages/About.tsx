@@ -22,7 +22,7 @@ export default function About() {
       </p>
       <p>
         Got an opinion? I'd love to hear it! Sign in with Google to rate the albums, leave a comment, or{' '}
-        <Link to="/suggest">suggest what I should listen to next</Link>. You'll pick a username, so your real name
+        <Link to="/suggest">suggest what CD I should add next</Link>. You'll pick a username, so your real name
         stays private. <Link to="/privacy">Here's how I keep your info safe.</Link>
       </p>
       <p>Now go have a listen. Your next favorite album might be in here!</p>

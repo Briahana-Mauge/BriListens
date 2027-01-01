@@ -94,7 +94,7 @@ export default function Suggest() {
 
   return (
     <div className={styles.page}>
-      <h1>What should Bri listen to next?</h1>
+      <h1>What CD should Bri add next?</h1>
       <p className={styles.intro}>Know an album that belongs in this collection? Find it, say why you love it, and send it over!</p>
       <section className={styles.panel} aria-label="Suggest an album">
         <SuggestForm suggestions={suggestions ?? []} ownedId={ownedId} onSent={load} />

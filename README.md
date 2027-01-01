@@ -1,6 +1,6 @@
 # BriListens
 
-**A living catalogue of my CD collection, where you can play previews, rate albums, and suggest what I should listen to next.**
+**A living catalogue of my CD collection, where you can play previews, rate albums, and suggest what CD I should add next.**
 
 [**Visit the site**](https://brilistens.bricoded.com)
 
