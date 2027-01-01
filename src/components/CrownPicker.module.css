@@ -1,0 +1,57 @@
+/* The same glossy blue badge as the ratings, but clickable. */
+.picker {
+  display: inline-flex;
+  margin: 0;
+  padding: 0 10px;
+  background: var(--blue);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%), inset 0 1px rgb(255 255 255 / 60%);
+}
+
+.picker:disabled {
+  opacity: 0.6;
+}
+
+/* Tall enough for a thumb, with the crown in the middle. */
+.spot {
+  box-sizing: content-box;
+  padding: 11px 4px;
+}
+
+.spot > span {
+  inset: 11px 4px;
+}
+
+.half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  cursor: pointer;
+}
+
+.half + .half {
+  left: 50%;
+}
+
+.picker:disabled .half {
+  cursor: default;
+}
+
+.picker:has(:focus-visible) {
+  outline: 3px solid #141a26;
+  outline-offset: 2px;
+}
+
+/* Still there for the keyboard and screen readers. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

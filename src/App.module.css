@@ -6,13 +6,6 @@
   margin-bottom: 32px;
 }
 
-.home {
-  margin: 0 auto 0 8px;
-  color: inherit;
-  text-decoration: none;
-  border-radius: 8px;
-}
-
 /* The menu, with my sign-in underneath. */
 .right {
   display: flex;
@@ -48,26 +41,29 @@
   box-shadow: inset 0 1px rgb(255 255 255 / 60%);
 }
 
-.home:focus-visible,
 .nav a:focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
 
-.signIn {
-  margin: 0 16px 0 0;
-  font-size: 15px;
-}
-
-.signIn a {
+.credit a {
   color: inherit;
   font-weight: 600;
 }
 
-.signIn a:focus-visible {
+.credit a:focus-visible {
   outline: 3px solid #245ce2;
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  margin: 32px 0 0;
+  font-size: 15px;
 }
 
 /* On phones: the logo on top, then the menu across the full width. */
@@ -79,12 +75,16 @@
   .nav {
     width: 100%;
     justify-content: space-between;
+    /* A second row on very small screens, instead of running off the edge. */
+    flex-wrap: wrap;
+    border-radius: 24px;
     box-sizing: border-box;
   }
 
   .nav a {
     flex: 1 1 auto;
-    padding: 9px 6px;
+    padding: 9px 3px;
+    font-size: 14.5px;
     text-align: center;
   }
 }

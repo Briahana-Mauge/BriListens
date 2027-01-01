@@ -1,0 +1,67 @@
+.ratings h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.ratings p {
+  margin: 0;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 18px;
+}
+
+/* As tall as the ones people can click, so the words underneath line up. */
+.columns [role='img'] {
+  padding-block: 11px;
+}
+
+.columns [role='img'],
+.columns fieldset {
+  display: flex;
+  width: fit-content;
+}
+
+/* A bit smaller when there is room for all three side by side. */
+@media (min-width: 1080px) {
+  .columns > div {
+    max-width: 184px;
+  }
+
+  .columns [role='img'],
+  .columns fieldset {
+    zoom: 0.83;
+  }
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 14px;
+}
+
+.note button {
+  padding: 4px;
+  color: #1a48b0;
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.note button:focus-visible {
+  outline: 3px solid #245ce2;
+  border-radius: 4px;
+}
+
+.mustSignIn {
+  margin-top: 5px;
+  color: #8f1020;
+  font-size: 14px;
+  font-weight: 600;
+}

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { getTracks, type AppleTrack } from '../apple.ts'
 import { orderSongs, songName, specialMentions } from '../trackOrder.ts'
+import Crown from './Crown.tsx'
 import styles from './TrackPicker.module.css'
 
 interface Props {
@@ -15,11 +16,15 @@ interface Props {
   numbers: Record<string, number>
   onNumbersChange: (numbers: Record<string, number>) => void
   extraTracks: string[]
-  // Hidden and bonus tracks, as songName saves them.
+  // Favorite, hidden, and bonus tracks, as songName saves them.
+  favoriteSongs: string[]
+  onFavoriteSongsChange: (names: string[]) => void
   secretSongs: string[]
   onSecretSongsChange: (names: string[]) => void
   bonusSongs: string[]
   onBonusSongsChange: (names: string[]) => void
+  specialBonusSongs: string[]
+  onSpecialBonusSongsChange: (names: string[]) => void
   discCount: number
   discStarts: number[]
   onDiscStartsChange: (ids: number[]) => void
@@ -60,10 +65,14 @@ export default function TrackPicker({
   numbers,
   onNumbersChange,
   extraTracks,
+  favoriteSongs,
+  onFavoriteSongsChange,
   secretSongs,
   onSecretSongsChange,
   bonusSongs,
   onBonusSongsChange,
+  specialBonusSongs,
+  onSpecialBonusSongsChange,
   discCount,
   discStarts,
   onDiscStartsChange,
@@ -129,10 +138,27 @@ export default function TrackPicker({
       </label>
     )
   }
+  const crownButton = (title: string, track?: AppleTrack) => {
+    const name = songName({ title, track })
+    const on = favoriteSongs.includes(name)
+    return (
+      <button
+        type="button"
+        className={styles.crown}
+        aria-pressed={on}
+        aria-label={`${title}: my favorite`}
+        title="My favorite"
+        onClick={() => onFavoriteSongsChange(on ? favoriteSongs.filter((other) => other !== name) : [...favoriteSongs, name])}
+      >
+        <Crown on={on} />
+      </button>
+    )
+  }
   const markBoxes = (title: string, track?: AppleTrack) => (
     <>
       {markBox('Hidden track', secretSongs, onSecretSongsChange, title, track)}
       {markBox('Bonus track', bonusSongs, onBonusSongsChange, title, track)}
+      {markBox('Special bonus track', specialBonusSongs, onSpecialBonusSongsChange, title, track)}
     </>
   )
 
@@ -170,9 +196,10 @@ export default function TrackPicker({
           spot, type its track number and the others will move around it. Clear the number to undo that.
         </p>
       )}
+      <p>Click the crown beside a song to add it to your favorites. Those play on the Favorites page.</p>
       <p>
         Tick "Hidden track" for a secret song that isn't listed on the back of the CD, and "Bonus track" for an extra song
-        that only some versions have.
+        that only some versions have. Use "Special bonus track" if that's what the CD calls it.
       </p>
       {error && <p role="alert">{error}</p>}
       {tracks === null && !error && <p>Loading songs...</p>}
@@ -207,7 +234,7 @@ export default function TrackPicker({
                   <span className={styles.number}>{number}</span>
                 )}
                 <span>
-                  {title}
+                  {crownButton(title, track)} {title}
                   {hiddenInside.map((name) => (
                     <small key={name}>Hidden inside: {name}</small>
                   ))}

@@ -27,6 +27,8 @@ export interface AlbumInput {
   artworkUrl: string
   myNotes: string
   favorite: boolean
+  // For the cover art itself, whatever I think of the music.
+  favoriteCover?: boolean
   // Separate names for a CD by more than one artist. Left out when `artist` is enough.
   filterArtists?: string[]
   // Other names this artist has used, for the filter and search. One CD by them is enough.
@@ -52,12 +54,18 @@ export interface AlbumInput {
   // Hidden tracks, the secret songs that the back of the CD does not list. Holds Apple's
   // track ID as text, or the title of a song I typed in. Not the same as hiddenTrackIds.
   secretSongs?: string[]
+  // My favorite songs on the CD, saved the same way. `favorite` is for the whole album.
+  favoriteSongs?: string[]
   // Extra songs that only some versions of the album have, saved the same way.
   bonusSongs?: string[]
+  // Ones the CD itself calls special bonus tracks, apart from its other bonus tracks.
+  specialBonusSongs?: string[]
   // Left out for an ordinary single CD.
   discCount?: number
   hasDvd?: boolean
   hasComputerExtras?: boolean
+  // My case is missing its printed artwork and liner notes. A reminder only I see.
+  needsInserts?: boolean
   // Which of the artist's albums this is: 1 is the debut. Compilations have no number.
   albumNumber?: number
   isCompilation?: boolean
@@ -74,6 +82,8 @@ export interface Album extends AlbumInput {
 }
 
 const optional = [
+  'favoriteCover',
+  'needsInserts',
   'filterArtists',
   'otherNames',
   'myRating',
@@ -87,7 +97,9 @@ const optional = [
   'discStarts',
   'extraTracks',
   'secretSongs',
+  'favoriteSongs',
   'bonusSongs',
+  'specialBonusSongs',
   'discCount',
   'hasDvd',
   'hasComputerExtras',

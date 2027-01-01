@@ -1,5 +1,6 @@
 .page {
   max-width: 1080px;
+  margin: 0 auto;
 }
 
 /* Cover on the left, details on the right. The wide gap leaves room for the disc. */
@@ -70,8 +71,38 @@
   overflow-wrap: break-word;
 }
 
-.artist {
+/* The artist, with a link down to the comments beside it. */
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
   margin: 6px 0 14px;
+}
+
+.bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  color: #1a48b0;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bubble:hover {
+  text-decoration: underline;
+}
+
+.bubble:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.artist {
+  margin: 0;
   font-size: 22px;
 }
 
@@ -115,12 +146,13 @@
   font-size: 16px;
 }
 
-.rating {
-  margin: 0;
-  font-weight: 600;
-}
-
 .edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 8px 12px;
   margin: 18px 0 0;
 }
 

@@ -3,6 +3,7 @@ import type { Explicitness } from '../albums.ts'
 import { getSongs, getTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
 import { orderSongs, readExtraSong, songName, specialMentions, type CdSong } from '../trackOrder.ts'
+import { FavoriteCrown } from './Crown.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
 import Player from './Player.tsx'
 import styles from './TrackList.module.css'
@@ -19,7 +20,9 @@ interface Props {
     trackNumbers?: Record<string, number>
     extraTracks?: string[]
     secretSongs?: string[]
+    favoriteSongs?: string[]
     bonusSongs?: string[]
+    specialBonusSongs?: string[]
     discCount?: number
     discStarts?: number[]
 }
@@ -36,7 +39,9 @@ export default function TrackList({
     trackNumbers,
     extraTracks,
     secretSongs,
+    favoriteSongs,
     bonusSongs,
+    specialBonusSongs,
     discCount,
     discStarts,
 }: Props) {
@@ -105,14 +110,19 @@ export default function TrackList({
         if (choices.length) setPlayingKey(choices[Math.floor(Math.random() * choices.length)].key)
     }
 
-    // "Hidden track", "Bonus track", or both. A special mention is not on the CD, so it is neither.
+    // Such as "Hidden track", "Special bonus track", or "Hidden bonus track". A special mention is not on the CD, so it is neither.
     function markOf(song: Row) {
         if (song.number === undefined) return undefined
         const isHidden = secretSongs?.includes(songName(song))
-        const isBonus = bonusSongs?.includes(songName(song))
-        if (isHidden && isBonus) return 'Hidden bonus track'
-        if (isHidden) return 'Hidden track'
-        if (isBonus) return 'Bonus track'
+        const isSpecial = specialBonusSongs?.includes(songName(song))
+        const isBonus = isSpecial || bonusSongs?.includes(songName(song))
+        if (!isHidden && !isBonus) return undefined
+        const words = [isHidden && 'hidden', isSpecial && 'special', isBonus && 'bonus', 'track'].filter(Boolean).join(' ')
+        return words[0].toUpperCase() + words.slice(1)
+    }
+
+    function isFavorite(song: Row) {
+        return song.number !== undefined && Boolean(favoriteSongs?.includes(songName(song)))
     }
 
     function songRow(song: Row) {
@@ -121,6 +131,8 @@ export default function TrackList({
         const mark = markOf(song)
         return (
             <li key={key} className={isPlaying ? styles.current : undefined}>
+                {/* Every song gets the space, so the numbers stay lined up. */}
+                {favoriteSongs && <span className={styles.crown}>{isFavorite(song) && <FavoriteCrown />}</span>}
                 <span className={styles.number}>{number}</span>
                 <span className={styles.name}>
                     <ExplicitTitle title={shown(title)} isExplicit={preview?.trackExplicitness === 'explicit'} />
@@ -169,6 +181,7 @@ export default function TrackList({
                 <Player
                     title={playing ? shown(playing.title) : undefined}
                     mark={playing && markOf(playing)}
+                    isFavorite={playing && isFavorite(playing)}
                     src={playing?.preview?.previewUrl}
                     cover={artworkUrl.replace('100x100bb', '200x200bb')}
                     onEnded={() => setPlayingKey(null)}

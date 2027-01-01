@@ -1,18 +1,46 @@
 .logo {
   position: relative;
   display: inline-block;
+  margin: 0 auto 0 8px;
   font-family: Michroma, sans-serif;
-  font-size: clamp(26px, 4vw, 34px);
+  font-size: clamp(34px, 4.5vw, 46px);
   font-weight: 400;
 }
 
+.home {
+  display: block;
+  border-radius: 8px;
+}
+
+/* Sized from the letters, so it grows and shrinks with the font size above.
+   The headband reaches just above the edge, so the page does not move when it appears. */
+.logo svg {
+  display: block;
+  width: 6.8em;
+  height: 1.47em;
+  overflow: visible;
+}
+
+/* A button that looks like part of the drawing. */
 .crown {
-  aspect-ratio: 239 / 231;
-  filter: var(--crown-outline);
   position: absolute;
-  left: -0.40em;
-  top: -0.08em;
-  width: 0.90em;
+  left: 0.064em;
+  top: 0;
+  width: 0.64em;
+  aspect-ratio: 239 / 231;
+  padding: 0;
+  font-size: inherit;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  filter: var(--crown-outline);
+  transform: rotate(14deg);
+  transition: transform 250ms;
+}
+
+.crown:hover {
+  transform: rotate(4deg);
 }
 
 /* The crown picture is a stencil, and the yellow shows through it. */
@@ -22,4 +50,16 @@
   inset: 0;
   background: var(--yellow);
   mask: url('../assets/crown_black.png') center / 100% 100% no-repeat;
+}
+
+.home:focus-visible,
+.crown:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crown {
+    transition: none;
+  }
 }

@@ -53,6 +53,12 @@
   background: #fff;
 }
 
+.crown {
+  flex: none;
+  width: 26px;
+  margin-right: -6px;
+}
+
 .number {
   width: 2ch;
   text-align: right;
@@ -72,7 +78,7 @@
 }
 
 .noPreview {
-  font-size: 14px;
+  font-size: 12px;
   opacity: 0.75;
   text-align: right;
 }
@@ -121,8 +127,7 @@
   /* Wraps onto two short lines, leaving more room for the title. */
   .noPreview {
     flex: none;
-    width: 82px;
-    font-size: 13px;
+    width: 74px;
     line-height: 1.25;
   }
 

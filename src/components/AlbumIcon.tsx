@@ -1,4 +1,5 @@
 import { albumIcons, type Album, type IconKind } from '../albums.ts'
+import Tip from './Tip.tsx'
 import styles from './AlbumIcon.module.css'
 
 const icons: Record<IconKind, { label: string; shape: string; color: string }> = {
@@ -22,11 +23,11 @@ const icons: Record<IconKind, { label: string; shape: string; color: string }> =
 export function AlbumIcon({ kind }: { kind: IconKind }) {
   const { label, shape, color } = icons[kind]
   return (
-    <span className={`${styles.icon} ${color}`} role="img" aria-label={label} title={label}>
+    <Tip label={label} className={`${styles.icon} ${color}`}>
       <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true">
         <path d={shape} />
       </svg>
-    </span>
+    </Tip>
   )
 }
 

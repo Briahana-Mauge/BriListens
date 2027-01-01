@@ -11,30 +11,115 @@ service cloud.firestore {
       return value is string && value.size() > 0 && value.size() <= max;
     }
 
+    // Names people could use to pretend to be me, such as "real_bri" or "BriListens".
+    function isReserved(name) {
+      return name.matches('_*(the|real|its|im)?_*br[i1l]_*[0-9_]*')
+        || name.matches('_*cheetah_*girl[0-9_]*')
+        || name.matches('.*pri?n_*cess_*bri[0-9_]*')
+        || name.matches('.*(bri_*listens|bri_*coded|briahana|moderator).*')
+        || name.matches('(.*_)?(site|real|the)?admin([_0-9].*)?');
+    }
+
+    // Catches the worst words, even with underscores or numbers mixed in, such as "sh1t".
+    // No list is perfect. Names only show beside posts I approve, so I see the rest.
+    function isRude(name) {
+      let spelled = name.replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('4', 'a').replace('5', 's').replace('7', 't');
+      let joined = spelled.replace('_', '');
+      // Blocked anywhere in a name.
+      return joined.matches('.*(f+u+c+k|b+i+t+c+h|n+[il]+[gq][gq]+(a|e|u|y|let)|f+a+g+g+o|whore|slut|retard|asshole|motherf|hitler|porn|wetback|tranny).*')
+        // Keeps the underscores, so "greatest_hits" is fine.
+        || spelled.matches('.*(sh+i(ii+)?t|s_+h_+i_*t).*')
+        // Blocked only as separate words, because they are part of ordinary ones, such as
+        // "peacock", "pussycat", "therapist", "raccoon", and the name Nazir.
+        || isRudeWord(name) || isRudeWord(spelled);
+    }
+    function isRudeWord(name) {
+      return name.matches('(.*[_0-9])?(cock|cocks|dick|dicks|pussy|cunt|cunts|cum|rapist|rape|spic|coon|kike|chink|fag|fags|tits|anal|dyke|nazi|nazis|nigg|niga|nigas|nigah|niglet)([_0-9].*)?');
+    }
+
+    // Visitors pick a username once. Two documents are saved together: this one says what
+    // a person's name is, and the one in /usernames stops anyone else from taking it.
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isOwner());
+      allow list, delete: if isOwner();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('[A-Za-z0-9_]{3,20}')
+        && (isOwner() || !(isReserved(request.resource.data.username.lower()) || isRude(request.resource.data.username.lower())))
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.uid == uid;
+      // The name itself never changes. This only records a new post, at most once a minute.
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt', 'lastPostId'])
+        && request.resource.data.lastPostAt == request.time
+        && request.resource.data.lastPostId is string
+        && (!('lastPostAt' in resource.data) || request.time > resource.data.lastPostAt + duration.value(1, 'm'));
+    }
+
+    // The document ID is the username in lowercase, so "DJ_Kay" and "dj_kay" are the same name.
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow list, delete: if isOwner();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == name;
+    }
+
     match /albums/{albumId} {
       allow read: if true;
       allow write: if isOwner();
 
-      match /comments/{commentId} {
-        allow read: if isOwner() || resource.data.approved == true;
-        allow create: if signedIn()
-          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'text', 'approved', 'createdAt'])
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.approved == false
-          && request.resource.data.createdAt == request.time
-          && shortText(request.resource.data.displayName, 80)
-          && shortText(request.resource.data.text, 1000);
-        allow update, delete: if isOwner();
-      }
-
-      match /plusOnes/{uid} {
+      // The document ID is the visitor's own ID, so each person gets one rating per album.
+      match /ratings/{uid} {
         allow read: if true;
-        allow create: if signedIn()
+        allow create, update: if signedIn()
           && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['createdAt'])
-          && request.resource.data.createdAt == request.time;
-        allow delete: if signedIn() && request.auth.uid == uid;
+          && request.resource.data.keys().hasOnly(['stars', 'updatedAt'])
+          && request.resource.data.stars in [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+          && request.resource.data.updatedAt == request.time
+          && exists(/databases/$(database)/documents/albums/$(albumId));
+        allow delete: if signedIn() && (request.auth.uid == uid || isOwner());
       }
+    }
+
+    // True when this post is the one just recorded in the visitor's own document. That ties
+    // every post to the one-minute wait, and to the username they really have.
+    function isNewPost(uid, username, postId) {
+      let person = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      return person.username == username && person.lastPostAt == request.time && person.lastPostId == postId;
+    }
+    function hasLink(text) {
+      return text.lower().matches('(?s).*(https?:|www[.]|[.](com|net|org|io|ru|xyz|shop|site|online|info|biz|link|top|club)([^a-z0-9]|$)).*');
+    }
+
+    match /comments/{commentId} {
+      // Everyone sees approved ones. People also see their own while they wait.
+      allow read: if resource.data.approved == true
+        || isOwner()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['albumId', 'uid', 'username', 'text', 'approved', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.approved == false || (isOwner() && request.resource.data.approved == true))
+        && request.resource.data.createdAt == request.time
+        && shortText(request.resource.data.text, 1000)
+        && !hasLink(request.resource.data.text)
+        && exists(/databases/$(database)/documents/albums/$(request.resource.data.albumId))
+        && isNewPost(request.auth.uid, request.resource.data.username, commentId);
+      // An edit goes back to waiting. Only I can approve.
+      allow update: if isOwner()
+        || (signedIn()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'approved'])
+          && request.resource.data.approved == false
+          && shortText(request.resource.data.text, 1000)
+          && !hasLink(request.resource.data.text));
+      allow delete: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     match /suggestions/{id} {

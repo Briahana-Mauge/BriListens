@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { albumNumberName, genreNames, labelNames, listAlbums, specialties, type Album } from '../albums.ts'
-import { artistNames, compareArtists, compareNames, otherArtistNames, plainText } from '../artists.ts'
+import { artistNames, compareArtists, compareNames, hasWords, otherArtistNames } from '../artists.ts'
+import { useAuth } from '../auth.ts'
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
@@ -17,12 +18,12 @@ function matchesSearch(album: Album, search: string, otherNames: string[]) {
   // Six or more digits also searches the UPC, ignoring spaces and leading zeros.
   const digits = search.replace(/[\s-]/g, '')
   if (/^\d{6,}$/.test(digits) && album.upc?.includes(digits.replace(/^0+/, ''))) return true
-  const wanted = plainText(search)
-  return [`${album.title} ${album.artist}`, ...artistNames(album), ...otherNames].some((text) => plainText(text).includes(wanted))
+  return hasWords([album.title, album.artist, ...artistNames(album), ...otherNames].join(' '), search)
 }
 
 
 export default function Collection() {
+  const { isOwner } = useAuth()
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [error, setError] = useState('')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
@@ -108,6 +109,11 @@ export default function Collection() {
         Take a look through my ever-growing collection and play a few previews. You just might find your next favorite
         song, album, or artist!
       </p>
+      {albums && albums.length > 0 && (
+        <p className={styles.count}>
+          <strong>{albums.length} albums</strong> in the collection, and counting!
+        </p>
+      )}
       <section className={styles.filters} aria-label="Filters">
         <label className={styles.search}>
           Search by title, artist, or UPC
@@ -200,12 +206,20 @@ export default function Collection() {
       {albums?.length === 0 && <p> No albums yet.</p>}
       {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
 
+      {/* Always here, so screen readers announce it when it changes. */}
+      <p className={styles.showing} role="status">
+        {albums && visibleAlbums && visibleAlbums.length > 0 && visibleAlbums.length < albums.length && (
+          <>
+            Showing <strong>{visibleAlbums.length}</strong> of {albums.length} albums
+          </>
+        )}
+      </p>
       <IconKey albums={visibleAlbums ?? []} />
       <ul className={styles.grid}>
         {visibleAlbums?.map((album) => (
 
           <li key={album.id}>
-            <AlbumCard album={album} />
+            <AlbumCard album={album} isOwner={isOwner} />
           </li>
 
         ))}
