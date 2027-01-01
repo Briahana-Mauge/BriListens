@@ -148,3 +148,15 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* My note to myself, cut short so the cards stay small. */
+.name .ownNote {
+  display: -webkit-box;
+  overflow: hidden;
+  width: fit-content;
+  padding: 1px 6px;
+  background: var(--yellow);
+  border-radius: 3px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

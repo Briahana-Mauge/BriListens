@@ -60,7 +60,7 @@ export default function Catalogue({ db, onCount }: Props) {
 
   async function save(input: AlbumInput) {
     const isEdit = open !== null && open !== 'new'
-    if (isEdit) await updateAlbum(db, open.id, input, open.isPrivate)
+    if (isEdit) await updateAlbum(db, open.id, input, open)
     else await addAlbum(db, input)
     show(null)
     setMessage(`${isEdit ? 'Saved' : 'Added'} ${input.title}.`)
@@ -71,7 +71,7 @@ export default function Catalogue({ db, onCount }: Props) {
     setError('')
     setMessage('')
     try {
-      await deleteAlbum(db, album.id, album.isPrivate)
+      await deleteAlbum(db, album.id, album)
       show(null)
       setMessage(`Deleted ${album.title}.`)
       await load()
@@ -84,7 +84,7 @@ export default function Catalogue({ db, onCount }: Props) {
   const needInserts = albums?.filter((album) => album.needsInserts).length ?? 0
   const found = albums?.filter(
     (album) =>
-      hasWords(`${album.title} ${album.artist}`, search) &&
+      hasWords(`${album.title} ${album.artist} ${album.ownNote ?? ''}`, search) &&
       // Shows everything again once the last one is fixed.
       (!onlyNeedsInserts || needInserts === 0 || album.needsInserts),
   )
@@ -151,7 +151,7 @@ export default function Catalogue({ db, onCount }: Props) {
           {albums?.length === 0 && <p>No CDs yet. Add your first one with the blue button.</p>}
           {albums && albums.length > 0 && (
             <label className={styles.search}>
-              Find a CD by title or artist
+              Find a CD by title, artist, or your notes to yourself
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
           )}
@@ -183,6 +183,7 @@ export default function Catalogue({ db, onCount }: Props) {
                     <small>
                       {album.artist}, {album.year}
                     </small>
+                    {album.ownNote && <small className={styles.ownNote}>{album.ownNote}</small>}
                     {album.isPrivate && <OnlyYou />} {album.needsInserts && <InsertsReminder />}
                   </span>
                 </button>

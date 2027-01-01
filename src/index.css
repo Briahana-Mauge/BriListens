@@ -27,9 +27,10 @@ body {
   --crown-outline: drop-shadow(1px 0 0 #141a26) drop-shadow(-1px 0 0 #141a26) drop-shadow(0 1px 0 #141a26) drop-shadow(0 -1px 0 #141a26);
   --disc:
     radial-gradient(circle, #dfe6ee 0 9%, #8793a5 9% 10%, #f4f7fa 10% 19%, transparent 85%),
+    /* Silver, with a soft rainbow on two sides where the light hits. */
     conic-gradient(
-      #e8edf5, #ffb5de, #fff3a8, #a9f5d2, #a8d4ff, #e2b8ff,
-      #e8edf5, #ffb5de, #fff3a8, #a9f5d2, #a8d4ff, #e8edf5
+      #f6f8fb, #b4bfcd 6%, #eef2f7 12%, #efdbe8 17%, #f1edd7 21%, #d4ece3 25%, #d3e3f5 29%, #e2daf2 33%, #f6f8fb 39%, #b4bfcd 45%,
+      #f6f8fb 50%, #b4bfcd 56%, #eef2f7 62%, #efdbe8 67%, #f1edd7 71%, #d4ece3 75%, #d3e3f5 79%, #e2daf2 83%, #f6f8fb 89%, #b4bfcd 95%, #f6f8fb
     );
 }
 

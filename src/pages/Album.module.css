@@ -200,6 +200,18 @@
   margin: 18px 0 0;
 }
 
+/* Only I see this one. Looks like a sticky note. */
+.ownNote {
+  width: fit-content;
+  max-width: 56ch;
+  margin: 14px 0 0;
+  padding: 8px 14px;
+  white-space: pre-line;
+  background: var(--yellow);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+}
+
 .notes {
   max-width: 56ch;
   margin-top: 20px;
