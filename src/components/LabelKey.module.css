@@ -1,0 +1,33 @@
+.key {
+  max-width: 560px;
+  font-size: 15px;
+}
+
+.key summary {
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.key summary:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.key dl {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 14px 18px;
+  background: rgb(255 255 255 / 60%);
+  border-radius: 14px;
+}
+
+.key dt {
+  font-weight: 600;
+}
+
+.key dd {
+  margin: 0;
+}

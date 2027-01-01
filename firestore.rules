@@ -50,13 +50,13 @@ service cloud.firestore {
         && request.resource.data.username.matches('[A-Za-z0-9_]{3,20}')
         && (isOwner() || !(isReserved(request.resource.data.username.lower()) || isRude(request.resource.data.username.lower())))
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.uid == uid;
-      // The name itself never changes. This only records a new post, at most once a minute.
+      // The name itself never changes. This only records a new post, at most every 30 seconds.
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt', 'lastPostId'])
         && request.resource.data.lastPostAt == request.time
         && request.resource.data.lastPostId is string
-        && (!('lastPostAt' in resource.data) || request.time > resource.data.lastPostAt + duration.value(1, 'm'));
+        && (!('lastPostAt' in resource.data) || request.time > resource.data.lastPostAt + duration.value(30, 's'));
     }
 
     // The document ID is the username in lowercase, so "DJ_Kay" and "dj_kay" are the same name.
@@ -88,7 +88,7 @@ service cloud.firestore {
     }
 
     // True when this post is the one just recorded in the visitor's own document. That ties
-    // every post to the one-minute wait, and to the username they really have.
+    // every post to the 30-second wait, and to the username they really have.
     function isNewPost(uid, username, postId) {
       let person = getAfter(/databases/$(database)/documents/users/$(uid)).data;
       return person.username == username && person.lastPostAt == request.time && person.lastPostId == postId;
@@ -123,16 +123,34 @@ service cloud.firestore {
     }
 
     match /suggestions/{id} {
-      allow read, update, delete: if isOwner();
+      allow read: if resource.data.approved == true
+        || isOwner()
+        || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'albumTitle', 'artist', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'title', 'artist', 'artworkUrl', 'itunesCollectionId', 'reason', 'approved', 'status', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.approved == false || (isOwner() && request.resource.data.approved == true))
         && request.resource.data.status == 'new'
         && request.resource.data.createdAt == request.time
-        && shortText(request.resource.data.displayName, 80)
-        && shortText(request.resource.data.albumTitle, 200)
+        && shortText(request.resource.data.title, 200)
         && shortText(request.resource.data.artist, 200)
-        && shortText(request.resource.data.reason, 1000);
+        && !hasLink(request.resource.data.title)
+        && !hasLink(request.resource.data.artist)
+        // The reason is optional, and empty when they skip it.
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500
+        && !hasLink(request.resource.data.reason)
+        && isAppleArtwork(request.resource.data.get('artworkUrl', null))
+        && request.resource.data.get('itunesCollectionId', 1) is int
+        && isNewPost(request.auth.uid, request.resource.data.username, id);
+      // Only I can approve one or change its status. People can take theirs back.
+      allow update: if isOwner();
+      allow delete: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    // Covers can only come from Apple, so nobody can post a picture of their own.
+    function isAppleArtwork(url) {
+      return url == null
+        || (url is string && url.size() <= 500 && url.matches('https://is[0-9]-ssl[.]mzstatic[.]com/image/thumb/[!-~]+'));
     }
   }
 }

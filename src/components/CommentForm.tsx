@@ -38,8 +38,8 @@ export default function CommentForm({ label, start = '', button, hint, blocked, 
       // The rules said no, and the usual reason is the wait.
       setProblem(
         (caught as { code?: string }).code === 'permission-denied'
-          ? 'Hang on! You can post once a minute. Your words are still here, so try again in a bit.'
-          : 'That did not send. Your words are still here, so try again.',
+          ? 'Slow down! Try again in 30 seconds.'
+          : 'That did not send. Try again.',
       )
     }
     setSaving(false)

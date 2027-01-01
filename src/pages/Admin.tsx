@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { useAuth } from '../auth.ts'
+import AdminSuggestions from '../components/AdminSuggestions.tsx'
 import Catalogue from '../components/Catalogue.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
 import { db } from '../firebase.ts'
@@ -26,7 +27,12 @@ export default function Admin() {
     return (
       <>
         {/* Out of the way while I add or edit a CD. */}
-        {!params.has('edit') && <WaitingComments db={db} />}
+        {!params.has('edit') && (
+          <>
+            <WaitingComments db={db} />
+            <AdminSuggestions db={db} />
+          </>
+        )}
         <Catalogue db={db} />
       </>
     )

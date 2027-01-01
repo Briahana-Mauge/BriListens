@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
+import { contactEmail } from '../contact.ts'
 import about from './About.module.css'
 import styles from './Privacy.module.css'
-
-const email = 'listenwithbri@gmail.com'
 
 // Keep this true. Update it, and the date, whenever the site starts saving something new.
 export default function Privacy() {
@@ -28,7 +27,7 @@ export default function Privacy() {
       <h2>What everyone can see</h2>
       <ul>
         <li>Your username</li>
-        <li>Your comments, once I approve them</li>
+        <li>Your comments and album suggestions, once I approve them</li>
         <li>
           The average rating for each album. The site doesn't show who gave which rating, but ratings are stored
           publicly under a random ID that could be matched to your username.
@@ -45,13 +44,13 @@ export default function Privacy() {
 
       <h2>Changing your mind</h2>
       <p>
-        You can edit or delete your comments, and change or remove your ratings, at any time. To have everything
+        You can edit or delete your comments, delete your suggestions, and change or remove your ratings at any time. To have everything
         deleted, email me from the Google account you sign in with, so I know it's you.
       </p>
 
       <h2>Questions?</h2>
       <p>
-        Email me at <a href={`mailto:${email}`}>{email}</a>.
+        Email me at <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
       </p>
 
       <p className={styles.updated}>Last updated: December 31, 2026</p>

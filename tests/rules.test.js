@@ -16,7 +16,8 @@ const as = (uid) => env.authenticatedContext(uid).firestore()
 const anon = () => env.unauthenticatedContext().firestore()
 
 const comment = (extra = {}) => ({ albumId: 'a1', uid: 'alice', username: 'alice_1', text: 'Great', approved: false, createdAt: serverTimestamp(), ...extra })
-const suggestion = (extra = {}) => ({ uid: 'alice', displayName: 'Alice', albumTitle: 'Rumours', artist: 'Fleetwood Mac', reason: 'Classic', status: 'new', createdAt: serverTimestamp(), ...extra })
+const artwork = 'https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/0e/de/33/a/mzi.mgs.jpg/100x100bb.jpg'
+const suggestion = (extra = {}) => ({ uid: 'alice', username: 'alice_1', title: 'Rumours', artist: 'Fleetwood Mac', reason: 'Classic', approved: false, status: 'new', createdAt: serverTimestamp(), ...extra })
 
 before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-brilistens', firestore: { rules } })
@@ -30,7 +31,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'albums/a1'), { title: 'Rumours' })
     await setDoc(doc(db, 'comments/ok'), { albumId: 'a1', uid: 'bob', username: 'bob', text: 'Yes', approved: true })
     await setDoc(doc(db, 'comments/pending'), { albumId: 'a1', uid: 'alice', username: 'alice', text: 'Hm', approved: false })
-    await setDoc(doc(db, 'suggestions/s1'), { uid: 'alice', status: 'new' })
+    await setDoc(doc(db, 'suggestions/s1'), { uid: 'alice', approved: false, status: 'new' })
+    await setDoc(doc(db, 'suggestions/ok'), { uid: 'bob', approved: true, status: 'new' })
   })
 })
 
@@ -56,27 +58,6 @@ describe('owner accounts', () => {
       await assertSucceeds(deleteDoc(doc(as(uid), 'albums/mine')))
       await assertSucceeds(getDoc(doc(as(uid), 'suggestions/s1')))
     }
-  })
-})
-
-describe('suggestions', () => {
-  test('a signed-in visitor can create a new one', async () => {
-    await assertSucceeds(setDoc(doc(as('alice'), 'suggestions/n'), suggestion()))
-  })
-  test('bad suggestions are rejected', async () => {
-    await assertFails(setDoc(doc(anon(), 'suggestions/x'), suggestion()))
-    const bad = [{ status: 'added' }, { uid: 'bob' }, { reason: '' }, { artist: 'a'.repeat(201) }, { extra: 1 }]
-    for (const [i, change] of bad.entries()) {
-      await assertFails(setDoc(doc(as('alice'), `suggestions/bad${i}`), suggestion(change)))
-    }
-  })
-  test('only the owner can read, update or delete', async () => {
-    await assertFails(getDoc(doc(as('alice'), 'suggestions/s1')))
-    await assertFails(updateDoc(doc(as('alice'), 'suggestions/s1'), { status: 'added' }))
-    await assertFails(deleteDoc(doc(as('alice'), 'suggestions/s1')))
-    await assertSucceeds(getDoc(doc(as(OWNER), 'suggestions/s1')))
-    await assertSucceeds(updateDoc(doc(as(OWNER), 'suggestions/s1'), { status: 'listened' }))
-    await assertSucceeds(deleteDoc(doc(as(OWNER), 'suggestions/s1')))
   })
 })
 
@@ -192,8 +173,8 @@ function post(uid, change = {}, { id = 'new', person = {} } = {}) {
   batch.update(doc(db, 'users', uid), { lastPostAt: serverTimestamp(), lastPostId: id, ...person })
   return batch.commit()
 }
-const waited = (uid) =>
-  env.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), 'users', uid), { lastPostAt: new Date(Date.now() - 61_000) }))
+const waited = (uid, seconds = 31) =>
+  env.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), 'users', uid), { lastPostAt: new Date(Date.now() - seconds * 1000) }))
 
 describe('comments', () => {
   test('approved ones are public, and waiting ones are only for their writer and me', async () => {
@@ -214,13 +195,15 @@ describe('comments', () => {
     await assertFails(updateDoc(doc(as('alice'), 'comments/new'), { approved: true }))
     await assertSucceeds(updateDoc(doc(as(OWNER), 'comments/new'), { approved: true }))
   })
-  test('there is a one-minute wait, with no way around it', async () => {
+  test('there is a 30-second wait, with no way around it', async () => {
     await claim('alice', 'alice_1')
     await assertSucceeds(post('alice', {}, { id: 'c1' }))
     await assertFails(post('alice', {}, { id: 'c2' }))
     // Without the time of the post, with a made-up time, or two at once.
     await assertFails(setDoc(doc(as('alice'), 'comments/c2'), comment()))
     await assertFails(updateDoc(doc(as('alice'), 'users/alice'), { lastPostAt: new Date(2000, 0, 1) }))
+    await waited('alice', 20)
+    await assertFails(post('alice', {}, { id: 'c2' }))
     await waited('alice')
     const db = as('alice')
     const two = writeBatch(db)
@@ -260,6 +243,54 @@ describe('comments', () => {
   test('mine do not have to wait for approval', async () => {
     await claim(OWNER, 'Bri')
     await assertSucceeds(post(OWNER, { username: 'Bri', approved: true }))
+  })
+})
+
+describe('suggestions', () => {
+  const suggest = (uid, extra = {}, id = 'new') => {
+    const db = as(uid)
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'suggestions', id), suggestion({ uid, ...extra }))
+    batch.update(doc(db, 'users', uid), { lastPostAt: serverTimestamp(), lastPostId: id })
+    return batch.commit()
+  }
+  test('approved ones are public, and waiting ones are only for their sender and me', async () => {
+    await assertSucceeds(getDocs(query(collection(anon(), 'suggestions'), where('approved', '==', true))))
+    await assertFails(getDoc(doc(anon(), 'suggestions/s1')))
+    await assertFails(getDoc(doc(as('bob'), 'suggestions/s1')))
+    await assertFails(getDocs(collection(as('bob'), 'suggestions')))
+    await assertSucceeds(getDocs(query(collection(as('alice'), 'suggestions'), where('uid', '==', 'alice'))))
+    await assertSucceeds(getDocs(query(collection(as(OWNER), 'suggestions'), where('approved', '==', false))))
+  })
+  test('a visitor needs a username, and shares the 30-second wait with comments', async () => {
+    await assertFails(suggest('alice'))
+    await claim('alice', 'alice_1')
+    await assertFails(setDoc(doc(as('alice'), 'suggestions/new'), suggestion()))
+    await assertSucceeds(suggest('alice', { artworkUrl: artwork, itunesCollectionId: 594061854 }))
+    await assertFails(suggest('alice', {}, 'two'))
+    await assertFails(post('alice'))
+    await waited('alice')
+    await assertSucceeds(suggest('alice', { reason: '' }, 'two'))
+  })
+  test('bad suggestions are rejected', async () => {
+    await claim('alice', 'alice_1')
+    const bad = [
+      { status: 'added' }, { approved: true }, { uid: 'bob' }, { username: 'Bri' }, { title: '' }, { artist: 'a'.repeat(201) },
+      { reason: 'a'.repeat(501) }, { reason: 'see spam.com' }, { title: 'www.spam' }, { reason: null }, { email: 'a@example.com' },
+      { itunesCollectionId: 'x' }, { createdAt: new Date(2000, 0, 1) },
+      { artworkUrl: 'https://example.com/rude.jpg' }, { artworkUrl: 'http://is1-ssl.mzstatic.com/image/thumb/a.jpg' },
+      { artworkUrl: 'https://evil.net/https://is1-ssl.mzstatic.com/image/thumb/a.jpg' }, { artworkUrl: 'https://is1-ssl.mzstatic.com.evil.net/image/thumb/a.jpg' },
+    ]
+    for (const change of bad) await assertFails(suggest('alice', change))
+    await assertSucceeds(suggest('alice'))
+  })
+  test('only I can change one, and people can delete only their own', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'suggestions/s1'), { approved: true }))
+    await assertFails(updateDoc(doc(as('bob'), 'suggestions/ok'), { status: 'added' }))
+    await assertFails(deleteDoc(doc(as('bob'), 'suggestions/s1')))
+    await assertSucceeds(updateDoc(doc(as(OWNER), 'suggestions/s1'), { approved: true, status: 'listened' }))
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'suggestions/s1')))
+    await assertSucceeds(deleteDoc(doc(as(OWNER), 'suggestions/ok')))
   })
 })
 

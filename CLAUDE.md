@@ -104,7 +104,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 `users/{uid}`
 - username: string, 3 to 20 letters, numbers, or underscores. Chosen once.
 - createdAt: timestamp
-- lastPostAt: timestamp, and lastPostId: string, optional. Saved together with each new comment. The rules use them to keep posts one minute apart.
+- lastPostAt: timestamp, and lastPostId: string, optional. Saved together with each new comment. The rules use them to keep posts 30 seconds apart.
 - Only that person and I can read it. Never save a real name or email here.
 
 `usernames/{username in lowercase}`
@@ -113,9 +113,13 @@ These values end up in the browser and are not secrets. Security comes from the 
 - Saved together with `users/{uid}`. Because the document ID is the name, nobody else can take it.
 
 `suggestions/{id}`
-- uid, displayName, albumTitle, artist, reason: string
-- status: `new`, `listened`, `added`, or `passed`. Always `new` on create.
+- uid, username, title, artist: string. No links.
+- artworkUrl: string, and itunesCollectionId: number, optional. Left out when someone types the album in. The rules only accept covers from Apple.
+- reason: string, up to 500 characters, no links. Empty when they skip it.
+- approved: boolean. False on create, except on my own.
+- status: `new` (shown as "On the list"), `impossible` ("Impossible to find"), `noCd` ("Never made on CD"), `secondListen` ("Needs a second listen", which Admin calls Passed), `listened`, or `added`. Always `new` on create. I set it for every suggestion of an album at once.
 - createdAt: timestamp
+- Shares the 30-second wait with comments. Suggestions of the same album are grouped by title and artist in `src/suggestions.ts`, ignoring capitals and endings like "(Deluxe)".
 
 Get totals with Firestore's aggregation queries. Do not store a counter on the album.
 
@@ -233,21 +237,22 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
    3. **Ratings.** Built. One per person for each album, half a crown to 5, and they can change it. Rating needs only Google sign-in, because no name is shown. The username comes in with the first comment or suggestion. Show the visitor average and count apart from mine.
    4. No plus-ones for now, since ratings do nearly the same job.
 7. **Stats and extras:** CDs by decade chart, most-collected artists and labels, oldest CD and newest addition, explicit versus clean split, a "Pick a CD for me" random button, and where visitors and I disagree most on ratings.
-8. **Comments** with my approval. Built, except the suggestions half of the Admin count. Do this right after ratings, before milestone 7. As many as people like, but one minute apart, enforced by the rules. No links. People can edit or delete their own, and an edit needs approval again. Admin lists waiting comments with Approve and Delete buttons and a count. It also has a "Remove username" button for a rude name that gets past the filter, which makes that person pick a new one.
+8. **Comments** with my approval. Built. Do this right after ratings, before milestone 7. As many as people like, but 30 seconds apart, enforced by the rules. No links. People can edit or delete their own, and an edit needs approval again. Admin lists waiting comments with Approve and Delete buttons and a count. It also has a "Remove username" button for a rude name that gets past the filter, which makes that person pick a new one.
    - People see their own comments and suggestions right away, labelled "Waiting for approval", even after a refresh. Nobody else sees them until I approve them. The rules let people read their own unapproved posts. Ratings need no approval.
    - The Admin button in the menu shows how many comments and suggestions are waiting, such as "Admin (3)". Only I see it. No emails, since that would need another service.
-9. **Suggestions** on `/suggest`. Do this right after comments, before milestone 7. Uses the same Google sign-in, username, one-minute wait, and no-links rule. The form asks for album, artist, and why, and says that suggestions are shown on the page with the username. There is no option to keep one private. Each appears on `/suggest` with the reason and my status once I approve it. Admin lists them and lets me approve, delete, or mark each as listened, added, or passed.
+9. **Suggestions** on `/suggest`. Built so far: the form, approval and statuses in Admin, the waiting count, and the grid with grouping. Still to build: the carousel, search, sort, filters, and loading 24 at a time. Do this right after comments, before milestone 7. Uses the same Google sign-in, username, 30-second wait, and no-links rule. The form asks for album, artist, and why, and says that suggestions are shown on the page with the username. There is no option to keep one private. Each appears on `/suggest` with the reason and my status once I approve it. Admin lists them and lets me approve, delete, or mark each as listened, added, or passed. Passed shows as "Needs a second listen" to everyone else.
    - Visitors find the album with the same Apple search as Admin, which fills in the title, artist, and cover. They can type it in if Apple does not have it, and it shows a plain cover with the title on it.
    - The rules only accept artwork links from Apple's image servers, so nobody can post their own picture.
    - Two views with a switch. Grid comes first: cover, title, artist, username, status, and a shortened reason. Carousel: one large cover at a time with the full reason. It moves only with arrow buttons on each side of the cover, swiping, or the left and right keys, never by itself. Build it without a library.
    - Covers are flat, with no CD case and no disc peeking out. Those are only for CDs I own.
    - One marked as added links to that album in the collection.
-   - Search by album, artist, or username. Sort by newest, oldest, most suggested, or artist A to Z. Show all, on the list, listened, or added. Both views follow these. Hide them until there are about 12 suggestions, and load 24 at a time.
-   - Show a count above the covers, such as "42 albums suggested so far", changing to "Showing 5 of 42 albums" when searching or filtering. The Listened and Added choices show their own counts.
+   - Built: buttons with counts for All, On the list, Listened, Needs a second listen, In the collection, and Can't get (impossible to find or never made on CD). A label with no albums has no button. All groups them in that order, newest to oldest inside each.
+   - Search by album, artist, or username. Sort by newest, oldest, most suggested, or artist A to Z, inside the picked label. Both views follow these. Hide them until there are about 12 suggestions, and load 24 at a time.
+   - Show a count above the covers, such as "42 albums suggested so far", changing to "Showing 5 of 42 albums" when searching.
    - An album several people suggest shows once, with "From 3 people" and everyone's reasons.
    - The reason is optional. People who leave it out are counted, and listed as "Also suggested by kay_plays" under the reasons.
 10. **Launch:** custom domain, accessibility pass, README for the portfolio
-   - **Privacy page** at `/privacy`. Built. Add suggestions to it when they are built, and swap the "email me" line for the delete button. Linked from the bottom of every page and beside the username form. Says in plain words what is saved, what is public, who else is involved, and how to contact me. Update it whenever the site starts saving something new.
+   - **Privacy page** at `/privacy`. Built. Swap the "email me" line for the delete button. Linked from the bottom of every page and beside the username form. Says in plain words what is saved, what is public, who else is involved, and how to contact me. Update it whenever the site starts saving something new.
    - **"Delete my account" button** on that page for signed-in visitors. Asks first, then deletes their comments, suggestions, ratings, username, and sign-in record. Build it after Suggestions so it covers everything.
 
 Deployment reminders:
