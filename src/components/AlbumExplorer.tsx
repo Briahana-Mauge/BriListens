@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import { Link } from 'react-router'
 import type { Album } from '../albums.ts'
 import { neighbors, relatedArtists, type ArtistPair } from '../related.ts'
@@ -27,7 +28,7 @@ export function PreviousNext({ album, albums }: { album: Album; albums: Album[] 
 }
 
 function SmallCover({ album }: { album: Album }) {
-  return album.artworkUrl ? <img src={album.artworkUrl} alt="" width={30} height={30} /> : <i />
+  return album.artworkUrl ? <img {...cover(album.artworkUrl, 100)} alt="" width={30} height={30} /> : <i />
 }
 
 export function RelatedArtists({ album, albums, pairs }: { album: Album; albums: Album[]; pairs: ArtistPair[] }) {
@@ -40,7 +41,7 @@ export function RelatedArtists({ album, albums, pairs }: { album: Album; albums:
         {related.map(({ name, why, album: theirs }) => (
           <li key={name}>
             <Link to={`/?${new URLSearchParams({ artist: name })}`}>
-              {theirs.artworkUrl ? <img src={theirs.artworkUrl.replace('100x100bb', '200x200bb')} alt="" width={64} height={64} loading="lazy" /> : <span className={styles.blank} />}
+              {theirs.artworkUrl ? <img loading="lazy" {...cover(theirs.artworkUrl, 200)} alt="" width={64} height={64} /> : <span className={styles.blank} />}
               <span>
                 <b>{name}</b>
                 <small>{why}</small>

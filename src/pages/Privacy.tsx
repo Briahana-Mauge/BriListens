@@ -39,9 +39,9 @@ export default function Privacy() {
 
       <h2>Who helps run the site</h2>
       <ul>
-        <li>Google handles sign-in, the database, and the lettering.</li>
+        <li>Google handles sign-in and the database.</li>
         <li>Netlify hosts the site.</li>
-        <li>Apple provides album covers and song previews.</li>
+        <li>Apple provides song previews and most album covers. A few covers come from Wikipedia and other sites.</li>
       </ul>
       <p>Like any website you visit, these companies can see basic details such as your IP address.</p>
 

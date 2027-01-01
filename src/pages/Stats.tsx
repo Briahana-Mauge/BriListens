@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { albumNumberName, listAlbums, type Album } from '../albums.ts'
@@ -25,7 +26,7 @@ function Tile({ number, children }: { number: number; children: string }) {
 
 function Cover({ album }: { album: Album }) {
   return album.artworkUrl ? (
-    <img className={styles.cover} src={album.artworkUrl.replace('100x100bb', '400x400bb')} alt="" />
+    <img className={styles.cover} loading="lazy" {...cover(album.artworkUrl, 400)} alt="" />
   ) : (
     <span className={styles.cover} />
   )

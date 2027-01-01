@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { listAlbums, type Album } from '../albums.ts'
@@ -204,7 +205,7 @@ export default function Favorites() {
             return (
               <li key={key} className={isPlaying ? styles.current : undefined}>
                 {album.artworkUrl ? (
-                  <img src={album.artworkUrl.replace('100x100bb', '200x200bb')} alt="" width={46} height={46} loading="lazy" />
+                  <img loading="lazy" {...cover(album.artworkUrl, 200)} alt="" width={46} height={46} />
                 ) : (
                   <span className={styles.noCover} />
                 )}
@@ -258,7 +259,7 @@ export default function Favorites() {
           {favoriteCovers.map((album) => (
             <li key={album.id}>
               <Link to={`/album/${album.id}`}>
-                <img src={album.artworkUrl.replace('100x100bb', '600x600bb')} alt="" loading="lazy" />
+                <img loading="lazy" {...cover(album.artworkUrl, 600)} alt="" />
                 <strong>{album.title}</strong>
                 <span>
                   {album.artist}, {album.year}

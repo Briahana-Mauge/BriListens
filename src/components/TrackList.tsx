@@ -198,7 +198,7 @@ export default function TrackList({
                     mark={playing && markOf(playing)}
                     isFavorite={playing && isFavorite(playing)}
                     src={playing?.preview?.previewUrl}
-                    cover={artworkUrl.replace('100x100bb', '200x200bb')}
+                    cover={artworkUrl}
                     onEnded={() => setPlayingKey(null)}
                     onShuffle={playRandom}
                 />

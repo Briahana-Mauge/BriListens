@@ -1,0 +1,12 @@
+# BriListens
+
+> A living catalogue of the CDs Bri owns. Visitors can play 30-second previews, rate albums, leave comments, and suggest what Bri should listen to next.
+
+## Pages
+
+- [Collection](https://brilistens.bricoded.com/): every album, with search and filters
+- [Favorites](https://brilistens.bricoded.com/favorites): Bri's favorite albums, songs, and cover art
+- [Stats](https://brilistens.bricoded.com/stats): the collection by decade, genre, artist, and label
+- [Suggest](https://brilistens.bricoded.com/suggest): albums visitors have suggested
+- [About](https://brilistens.bricoded.com/about): the story behind the site
+- [Privacy](https://brilistens.bricoded.com/privacy): what the site saves

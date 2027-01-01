@@ -1,3 +1,4 @@
+import { cover as coverImage } from '../cover.ts'
 import { useRef, useState, type ReactNode } from 'react'
 import { FavoriteCrown } from './Crown.tsx'
 import styles from './Player.module.css'
@@ -76,7 +77,7 @@ export default function Player({ title, artist, mark, src, cover, isFavorite, on
         title="Play a random song"
         onClick={onShuffle}
       >
-        {cover === 'crown' ? <span className={styles.printedCrown} /> : cover && <img src={cover} alt="" />}
+        {cover === 'crown' ? <span className={styles.printedCrown} /> : cover && <img {...coverImage(cover, 200)} alt="" />}
       </button>
 
       <button

@@ -1,3 +1,4 @@
+import { cover } from '../cover.ts'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { albumIcons, type Album } from '../albums.ts'
@@ -7,7 +8,7 @@ import OnlyYou from './OnlyYou.tsx'
 import { AlbumIcon } from './AlbumIcon.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
 
-export default function AlbumCard({ album, isOwner }: { album: Album; isOwner: boolean }) {
+export default function AlbumCard({ album, isOwner, isFirst = false }: { album: Album; isOwner: boolean; isFirst?: boolean }) {
     const navigate = useNavigate()
     const [opening, setOpening] = useState(false)
     const card = useRef<HTMLAnchorElement>(null)
@@ -46,7 +47,17 @@ export default function AlbumCard({ album, isOwner }: { album: Album; isOwner: b
         >
             {album.artworkUrl && (
                 <span className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
-                    <img src={album.artworkUrl.replace('100x100bb', '400x400bb')} alt="" width={200} height={200} />
+                    {/* The first few load right away, and the rest as people scroll to them. */}
+                    <img
+                        loading={isFirst ? 'eager' : 'lazy'}
+                        fetchPriority={isFirst ? 'high' : 'auto'}
+                        {...cover(album.artworkUrl, 400)}
+                        // Smaller ones for screens that are not extra sharp.
+                        srcSet={`${cover(album.artworkUrl, 200).src} 1x, ${cover(album.artworkUrl, 400).src} 2x`}
+                        alt=""
+                        width={200}
+                        height={200}
+                    />
                 </span>
             )}
             {isOwner && (album.needsInserts || album.isPrivate) && (

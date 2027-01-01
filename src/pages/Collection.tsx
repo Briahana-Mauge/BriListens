@@ -136,6 +136,8 @@ export default function Collection() {
         Take a look through my ever-growing collection and play a few previews. You just might find your next favorite
         song, album, or artist!
       </p>
+      {/* Holds its spot while the albums load, so nothing gets pushed down. */}
+      {albums === null && !error && <p className={styles.count}>&nbsp;</p>}
       {albums && albums.length > 0 && (
         <p className={styles.count}>
           <strong>{albums.length} albums</strong> in the collection, and counting!
@@ -160,7 +162,7 @@ export default function Collection() {
       />
 
       {error && <p role="alert">{error}</p>}
-      {albums === null && !error && <p>Loading albums...</p>}
+      {albums === null && !error && <p className={styles.loading}>Loading albums...</p>}
       {albums?.length === 0 && <p> No albums yet.</p>}
       {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
 
@@ -175,10 +177,10 @@ export default function Collection() {
       </p>
       <IconKey albums={visibleAlbums ?? []} />
       <ul className={styles.grid}>
-        {visibleAlbums?.map((album) => (
+        {visibleAlbums?.map((album, index) => (
 
           <li key={album.id}>
-            <AlbumCard album={album} isOwner={isOwner} />
+            <AlbumCard album={album} isOwner={isOwner} isFirst={index < 4} />
           </li>
 
         ))}

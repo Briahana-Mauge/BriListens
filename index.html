@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png?v=4" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Outfit:wght@400;600;700&display=swap" />
+    <!-- Gets the lettering, the album list, and the covers started right away. -->
+    <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/michroma.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://is1-ssl.mzstatic.com" />
     <title>BriListens</title>
     <meta name="description" content="A living catalogue of the CDs I own. Browse the collection, play previews, and tell me what to listen to next." />
     <meta property="og:type" content="website" />
