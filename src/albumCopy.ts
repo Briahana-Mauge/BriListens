@@ -10,10 +10,12 @@ const copyRef = (db: Firestore) => doc(db, 'catalogue', 'all')
 
 // What is saved for an album, without its ID.
 export type SavedAlbum = AlbumInput & { addedAt?: Timestamp }
-type Packed = Omit<SavedAlbum, 'addedAt'> & { id: string; addedAt?: number }
+// The copy also says which ones have comments, so the collection page can show it for free.
+type CopiedAlbum = SavedAlbum & Pick<Album, 'hasComments'>
+type Packed = Omit<CopiedAlbum, 'addedAt'> & { id: string; addedAt?: number }
 
 // Always in the same order, so two copies of the same albums are the same text.
-function pack(albums: Map<string, SavedAlbum>) {
+function pack(albums: Map<string, CopiedAlbum>) {
   const packed = [...albums]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([id, { addedAt, ...rest }]) => {
@@ -23,7 +25,7 @@ function pack(albums: Map<string, SavedAlbum>) {
   return JSON.stringify(packed)
 }
 
-function unpack(json: string): Map<string, SavedAlbum> {
+function unpack(json: string): Map<string, CopiedAlbum> {
   const packed = JSON.parse(json) as Packed[]
   return new Map(packed.map(({ id, addedAt, ...rest }) => [id, { ...rest, ...(addedAt && { addedAt: Timestamp.fromMillis(addedAt) }) }]))
 }
@@ -44,17 +46,30 @@ export async function openCopy(db: Firestore, transaction: Parameters<Parameters
     // Without a copy, Admin makes one the next time it loads.
     if (!json) return
     const albums = unpack(json)
-    if (album) albums.set(id, album)
+    if (album) albums.set(id, { ...album, ...(albums.get(id)?.hasComments && { hasComments: true }) })
     else albums.delete(id)
     transaction.set(copyRef(db), { json: pack(albums) })
   }
 }
 
+// For when I approve a comment. Opening Admin takes the mark off again once an album has none.
+export async function markCommented(db: Firestore, albumId: string) {
+  await runTransaction(db, async (transaction) => {
+    const json = jsonIn(await transaction.get(copyRef(db)))
+    const albums = json ? unpack(json) : null
+    const album = albums?.get(albumId)
+    if (!albums || !album || album.hasComments) return
+    albums.set(albumId, { ...album, hasComments: true })
+    transaction.set(copyRef(db), { json: pack(albums) })
+  })
+}
+
 // Makes the copy the first time, and fixes it if an album was ever changed some other way, such
-// as in the Firebase console. Takes a function that loads the real albums.
-export async function repairCopy(db: Firestore, load: () => Promise<Album[]>): Promise<Album[]> {
+// as in the Firebase console. Takes functions that load the real albums, and the IDs of the ones with comments.
+export async function repairCopy(db: Firestore, load: () => Promise<Album[]>, loadCommented: () => Promise<Set<string>>): Promise<Album[]> {
   const before = jsonIn(await getDoc(copyRef(db)))
-  const albums = await load()
+  const [real, commented] = await Promise.all([load(), loadCommented()])
+  const albums = real.map((album) => (commented.has(album.id) ? { ...album, hasComments: true } : album))
   const json = pack(new Map(albums.map(({ id, ...album }) => [id, album])))
   if (json !== before) {
     await runTransaction(db, async (transaction) => {

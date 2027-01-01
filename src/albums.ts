@@ -10,6 +10,7 @@ import {
   type Firestore,
   type Transaction,
 } from 'firebase/firestore'
+import { getCommentedAlbums } from './comments.ts'
 import { openCopy, readCopy, repairCopy, type SavedAlbum } from './albumCopy.ts'
 import { compareArtists } from './artists.ts'
 
@@ -92,6 +93,8 @@ export interface AlbumInput {
 
 export interface Album extends AlbumInput {
   id: string
+  // At least one comment I approved. Kept only in the combined copy, never with the album.
+  hasComments?: boolean
   addedAt?: Timestamp
 }
 
@@ -155,7 +158,7 @@ export function lastAlbumName({ isOnlyAlbum, isFinalAlbum }: Pick<Album, 'isOnly
 }
 
 export type EditionKind = 'deluxe' | 'limited' | 'special'
-export type IconKind = EditionKind | 'dvd' | 'cdRom'
+export type IconKind = EditionKind | 'dvd' | 'cdRom' | 'notes' | 'comments'
 
 // Which icons an edition gets. "Target Limited Edition" counts as limited.
 export function editionKinds(edition: string) {
@@ -168,6 +171,8 @@ export function albumIcons(album: Album) {
   const kinds: IconKind[] = editionKinds(album.edition)
   if (album.hasDvd) kinds.push('dvd')
   if (album.hasComputerExtras) kinds.push('cdRom')
+  if (album.myNotes?.trim()) kinds.push('notes')
+  if (album.hasComments) kinds.push('comments')
   return kinds
 }
 
@@ -219,7 +224,7 @@ async function loadOwnNotes(db: Firestore) {
 async function loadPublic(db: Firestore, fresh: boolean): Promise<Album[]> {
   const load = () => loadFrom(db, false)
   try {
-    if (fresh) return (await isOwnerLooking()) ? await repairCopy(db, load) : await load()
+    if (fresh) return (await isOwnerLooking()) ? await repairCopy(db, load, () => getCommentedAlbums(db)) : await load()
     return (await readCopy(db)) ?? (await load())
   } catch (caught) {
     // The site still works without the copy.
