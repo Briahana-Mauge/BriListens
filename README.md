@@ -14,7 +14,7 @@ I come from a family of musicians, artists, DJs, and producers, and I still buy 
 - **Play 30-second previews** of the songs on my copy of each CD
 - **Hear my favorites** back to back, with autoplay and shuffle
 - **See the stats**, such as my most collected artists and the decade I can't let go of
-- **Rate albums, leave comments, and suggest CDs** after signing in with Google. Only a username is ever shown.
+- **Rate albums, leave comments, and suggest CDs** after signing in with Google. Only a username is ever shown, and people can delete their account and everything in it themselves.
 
 | An album | The stats |
 | --- | --- |
@@ -45,9 +45,11 @@ It runs entirely on free plans, with no server of its own.
 
 **Private means private.** Anyone can read the public albums, so CDs I'm not ready to share, and my notes to myself, are kept in separate collections that only my accounts can open. Making a CD public moves it across in a single step, so it is never in both places or neither.
 
+**One read instead of 111.** Firebase's free plan allows 50,000 reads a day, and loading each album separately would have used that up in about 440 visits. Now the whole collection loads from one combined document. It changes in the same transaction as the album itself, so a CD I hide disappears from both at once, and it repairs itself if the two ever stop matching.
+
 **Matching the CD in my hand.** Apple's track list often differs from my copy. I can hide songs, reorder them, fix explicit labels, split discs, and add what Apple doesn't have, down to the secret song hidden at the end of the last track.
 
-**A page that holds still.** Flipping between albums used to make everything jump around. Now the top of the page keeps a standard height, and the songs and covers on either side load early, so the next CD is ready before you click.
+**A page that holds still.** Flipping between albums used to make everything jump around. Now the top of the page keeps a standard height, and the songs and covers on either side load early, so the next CD is ready before you click. Covers load only as people scroll to them, which took the first visit on a computer from about 6 MB to 1.4 MB.
 
 **Small on purpose.** The only libraries in the finished site are React, React Router, and Firebase. The charts, the carousel, and the music player are all built from scratch.
 

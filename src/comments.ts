@@ -1,3 +1,4 @@
+import { markCommented } from './albumCopy.ts'
 import {
   collection,
   deleteDoc,
@@ -68,6 +69,8 @@ export async function addComment(
   batch.set(comment, { albumId, uid, username, text: text.trim(), approved, createdAt: serverTimestamp() })
   batch.update(doc(db, 'users', uid), { lastPostAt: serverTimestamp(), lastPostId: comment.id })
   await batch.commit()
+  // Mine are approved already. Only I can change the copy, and the comment is saved either way.
+  if (approved) await markCommented(db, albumId).catch(console.error)
 }
 
 // An edited comment waits for approval again. Mine never have to.
@@ -88,8 +91,14 @@ export async function countWaitingComments(db: Firestore): Promise<number> {
   return (await getCountFromServer(query(comments(db), where('approved', '==', false)))).data().count
 }
 
-export async function approveComment(db: Firestore, id: string) {
+export async function approveComment(db: Firestore, { id, albumId }: Pick<Comment, 'id' | 'albumId'>) {
   await updateDoc(doc(db, 'comments', id), { approved: true })
+  await markCommented(db, albumId).catch(console.error)
+}
+
+// The IDs of every album with a comment people can see.
+export async function getCommentedAlbums(db: Firestore): Promise<Set<string>> {
+  return new Set((await load(query(comments(db), where('approved', '==', true)))).map(({ albumId }) => albumId))
 }
 
 // Frees a rude username and deletes everything posted under it. They can pick a new one.

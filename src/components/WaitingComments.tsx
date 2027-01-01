@@ -69,7 +69,7 @@ export default function WaitingComments({ db }: { db: Firestore }) {
                   </div>
                 ) : (
                   <div key="actions" className={styles.actions}>
-                    <button type="button" className={styles.approve} onClick={() => run(approveComment(db, comment.id), 'Approved! Everyone can see it now.')}>
+                    <button type="button" className={styles.approve} onClick={() => run(approveComment(db, comment), 'Approved! Everyone can see it now.')}>
                       Approve
                     </button>
                     <button type="button" className={styles.danger} onClick={() => run(deleteComment(db, comment.id), 'Deleted.')}>

@@ -2,7 +2,8 @@ import { albumIcons, type Album, type IconKind } from '../albums.ts'
 import Tip from './Tip.tsx'
 import styles from './AlbumIcon.module.css'
 
-const icons: Record<IconKind, { label: string; shape: string; color: string }> = {
+// Most are drawn. The last two are emoji, because those are about people and not the CD.
+const icons: Record<IconKind, { label: string; color: string } & ({ shape: string } | { emoji: string })> = {
   deluxe: { label: 'Deluxe edition', shape: 'M6 4h12l4 6-10 11L2 10z', color: styles.deluxe },
   limited: {
     label: 'Limited edition',
@@ -18,15 +19,21 @@ const icons: Record<IconKind, { label: string; shape: string; color: string }> =
   dvd: { label: 'Comes with a DVD', shape: 'M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM8.5 6l10 6-10 6z', color: styles.dvd },
   // A computer screen on a stand.
   cdRom: { label: 'CD-ROM extras', shape: 'M1 2h22v15H1zM4 5v9h16V5zM7 19h10v3H7z', color: styles.cdRom },
+  notes: { label: "Bri's notes", emoji: '📝', color: styles.emoji },
+  comments: { label: 'Has comments', emoji: '💬', color: styles.emoji },
 }
 
 export function AlbumIcon({ kind }: { kind: IconKind }) {
-  const { label, shape, color } = icons[kind]
+  const icon = icons[kind]
   return (
-    <Tip label={label} className={`${styles.icon} ${color}`}>
-      <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true">
-        <path d={shape} />
-      </svg>
+    <Tip label={icon.label} className={`${styles.icon} ${icon.color}`}>
+      {'emoji' in icon ? (
+        icon.emoji
+      ) : (
+        <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+          <path d={icon.shape} />
+        </svg>
+      )}
     </Tip>
   )
 }
