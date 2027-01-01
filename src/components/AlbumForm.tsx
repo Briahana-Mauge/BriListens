@@ -47,6 +47,7 @@ function toFields(album?: Album) {
     isSoundtrack: album?.isSoundtrack ?? false,
     isHoliday: album?.isHoliday ?? false,
     isLive: album?.isLive ?? false,
+    isOnlyAlbum: album?.isOnlyAlbum ?? false,
   }
 }
 
@@ -129,6 +130,8 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
         hiddenTrackIds: fields.hiddenTrackIds.length ? fields.hiddenTrackIds : undefined,
         discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
         albumNumber: fields.albumNumber && !fields.isCompilation ? Number(fields.albumNumber) : undefined,
+        // Only a debut can be someone's only album, so this goes if I change the number.
+        isOnlyAlbum: fields.isOnlyAlbum && fields.albumNumber === '1' && !fields.isCompilation,
       })
     } catch (caught) {
       setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
@@ -145,7 +148,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
     </label>
   )
 
-  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts'
+  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'isOnlyAlbum' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts'
   const toggle = (key: ToggleKey, label: string) => (
     <label className={key.startsWith('favorite') ? `${styles.toggle} ${styles.favorite}` : styles.toggle}>
       <input type="checkbox" checked={fields[key]} onChange={(e) => set(key, e.target.checked)} />
@@ -225,6 +228,9 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
                 </select>
                 <small>Count only studio albums. Leave this as "Not set" for anything else.</small>
               </label>
+            )}
+            {!fields.isCompilation && fields.albumNumber === '1' && (
+              <div className={styles.toggles}>{toggle('isOnlyAlbum', "This is the artist's only studio album")}</div>
             )}
             <label className={styles.field}>
               Filter under these artists

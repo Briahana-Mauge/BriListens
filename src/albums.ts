@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   updateDoc,
   type Firestore,
+  type Timestamp,
 } from 'firebase/firestore'
 import { compareArtists } from './artists.ts'
 
@@ -68,6 +69,8 @@ export interface AlbumInput {
   needsInserts?: boolean
   // Which of the artist's albums this is: 1 is the debut. Compilations have no number.
   albumNumber?: number
+  // A debut that was also the artist's last studio album.
+  isOnlyAlbum?: boolean
   isCompilation?: boolean
   // From a movie or show. A CD can be this and a compilation, or have an album number too.
   isSoundtrack?: boolean
@@ -79,6 +82,7 @@ export interface AlbumInput {
 
 export interface Album extends AlbumInput {
   id: string
+  addedAt?: Timestamp
 }
 
 const optional = [
@@ -104,6 +108,7 @@ const optional = [
   'hasDvd',
   'hasComputerExtras',
   'albumNumber',
+  'isOnlyAlbum',
   'isCompilation',
   'isSoundtrack',
   'isHoliday',

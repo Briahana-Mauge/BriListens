@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router'
+import { decadeOf } from '../stats.ts'
 import { albumNumberName, genreNames, labelNames, listAlbums, specialties, type Album } from '../albums.ts'
 import { artistNames, compareArtists, compareNames, hasWords, otherArtistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
@@ -25,10 +27,12 @@ export default function Collection() {
   const { isOwner } = useAuth()
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [error, setError] = useState('')
-  const [genre, setGenre] = useState('')
-  const [year, setYear] = useState('')
-  const [artist, setArtist] = useState('')
-  const [label, setLabel] = useState('')
+  // The charts on /stats link here with one picked, such as /?artist=Brandy or /?year=2000s
+  const [params, setParams] = useSearchParams()
+  const [genre, setGenre] = useState(params.get('genre') ?? '')
+  const [year, setYear] = useState(params.get('year') ?? '')
+  const [artist, setArtist] = useState(params.get('artist') ?? '')
+  const [label, setLabel] = useState(params.get('label') ?? '')
   const [number, setNumber] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [sortBy, setSortBy] = useState('')
@@ -51,7 +55,9 @@ export default function Collection() {
   }, [])
 
   const genres = [...new Set(albums?.flatMap(genreNames))].sort()
-  const years = [...new Set(albums?.map((album) => album.year))].sort()
+  // Whole decades first, then single years.
+  const years = [...new Set(albums?.map((album) => decadeOf(album.year)))].sort()
+    .concat([...new Set(albums?.map((album) => String(album.year)))].sort())
   const otherNames = otherArtistNames(albums ?? [])
   const artists = [...new Set([...(albums?.flatMap(artistNames) ?? []), ...otherNames.map(({ name }) => name)])].sort(compareNames)
   const artistNotes = new Map(otherNames.map(({ name, artist: filedUnder }) => [name, filedUnder]))
@@ -66,7 +72,7 @@ export default function Collection() {
 
   const visibleAlbums = albums?.filter((album) =>
     (genre === '' || genreNames(album).includes(genre)) &&
-    (year === '' || String(album.year) === year) &&
+    (year === '' || String(album.year) === year || decadeOf(album.year) === year) &&
     (artist === '' || artistNames(album).includes(wantedArtist)) &&
     (label === '' || labelNames(album).includes(label)) &&
     (number === '' || (album.albumNumber !== undefined && albumNumberName(album.albumNumber) === number)) &&
@@ -84,13 +90,19 @@ export default function Collection() {
     if (sortBy === 'Artist Z to A') return compareArtists(b, a)
     return 0
   })
+  // Takes a link's filter out of the address once the filters change, so a refresh does not bring it back.
+  const change = (set: (value: string) => void) => (value: string) => {
+    set(value)
+    if (params.size > 0) setParams({}, { replace: true })
+  }
+
   const filters: Filter[] = [
-    { label: 'Genre', allLabel: 'All genres', value: genre, options: genres, onChange: setGenre },
-    { label: 'Year', allLabel: 'All years', value: year, options: years, onChange: setYear },
-    { label: 'Artist', allLabel: 'All artists', value: artist, options: artists, notes: artistNotes, onChange: setArtist },
-    { label: 'Label', allLabel: 'All labels', value: label, options: labels, onChange: setLabel },
-    { label: 'Album number', allLabel: 'All numbers', value: number, options: numbers, onChange: setNumber },
-    { label: 'Specialty', allLabel: 'All CDs', value: specialty, options: usedSpecialties, onChange: setSpecialty },
+    { label: 'Genre', allLabel: 'All genres', value: genre, options: genres, onChange: change(setGenre) },
+    { label: 'Year', allLabel: 'All years', value: year, options: years, onChange: change(setYear) },
+    { label: 'Artist', allLabel: 'All artists', value: artist, options: artists, notes: artistNotes, onChange: change(setArtist) },
+    { label: 'Label', allLabel: 'All labels', value: label, options: labels, onChange: change(setLabel) },
+    { label: 'Album number', allLabel: 'All numbers', value: number, options: numbers, onChange: change(setNumber) },
+    { label: 'Specialty', allLabel: 'All CDs', value: specialty, options: usedSpecialties, onChange: change(setSpecialty) },
   ]
 
   function clearFilters() {
@@ -101,6 +113,7 @@ export default function Collection() {
     setNumber('')
     setSpecialty('')
     setSearch('')
+    if (params.size > 0) setParams({}, { replace: true })
   }
   return (
     <>
