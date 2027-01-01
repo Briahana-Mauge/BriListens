@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router'
 import { contactEmail } from '../contact.ts'
 import about from './About.module.css'
 import styles from './Privacy.module.css'
@@ -44,10 +45,11 @@ export default function Privacy() {
       </ul>
       <p>Like any website you visit, these companies can see basic details such as your IP address.</p>
 
-      <h2>Changing your mind</h2>
+      <h2>If you change your mind</h2>
       <p>
-        You can edit or delete your comments, delete your suggestions, and change or remove your ratings at any time. To have everything
-        deleted, email me from the Google account you sign in with, so I know it's you.
+        You can change or delete anything you post, or delete everything at once on{' '}
+        <Link to="/account">your account page</Link>. After that, only two things stay with me: old backups of the site, until I
+        replace them, and a list of every album people suggest, without who suggested it.
       </p>
 
       <h2>Questions?</h2>
@@ -55,7 +57,7 @@ export default function Privacy() {
         Email me at <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
       </p>
 
-      <p className={styles.updated}>Last updated: December 31, 2026</p>
+      <p className={styles.updated}>Last updated: January 1, 2027</p>
     </article>
   )
 }

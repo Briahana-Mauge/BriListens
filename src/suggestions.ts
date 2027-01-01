@@ -61,6 +61,7 @@ export interface Suggestion extends PickedAlbum {
 export const maxReasonLength = 500
 
 const suggestions = (db: Firestore) => collection(db, 'suggestions')
+const history = (db: Firestore) => collection(db, 'suggestionHistory')
 
 async function load(wanted: Query): Promise<Suggestion[]> {
   const found = await getDocs(wanted)
@@ -158,6 +159,8 @@ export async function addSuggestion(db: Firestore, { album, uid, username, reaso
     status: 'new',
     createdAt: serverTimestamp(),
   })
+  // For my history. Never who it was from, because this stays if they delete it or their account.
+  batch.set(doc(history(db), suggestion.id), { title: album.title.trim(), artist: album.artist.trim(), suggestedAt: serverTimestamp() })
   batch.update(doc(db, 'users', uid), { lastPostAt: serverTimestamp(), lastPostId: suggestion.id })
   await batch.commit()
 }
@@ -183,5 +186,37 @@ export async function approveSuggestion(db: Firestore, id: string) {
 export async function setAlbumStatus(db: Firestore, album: SuggestedAlbum, status: SuggestionStatus) {
   const batch = writeBatch(db)
   album.from.forEach(({ id }) => batch.update(doc(db, 'suggestions', id), { status }))
+  await batch.commit()
+}
+
+export interface PastAlbum {
+  key: string
+  title: string
+  artist: string
+  // Every time someone suggested it, oldest first.
+  times: { id: string; at: Timestamp }[]
+}
+
+// Every album ever suggested, even ones deleted since. The latest comes first.
+export async function getHistory(db: Firestore): Promise<PastAlbum[]> {
+  const found = (await getDocs(history(db))).docs.map((item) => ({
+    ...(item.data() as { title: string; artist: string; suggestedAt: Timestamp }),
+    id: item.id,
+  }))
+  found.sort((a, b) => a.suggestedAt.toMillis() - b.suggestedAt.toMillis())
+  const albums = new Map<string, PastAlbum>()
+  for (const { id, title, artist, suggestedAt } of found) {
+    const key = albumKey({ title, artist })
+    const album = albums.get(key) ?? { key, title, artist, times: [] }
+    album.times.push({ id, at: suggestedAt })
+    albums.set(key, album)
+  }
+  const latest = ({ times }: PastAlbum) => times[times.length - 1].at.toMillis()
+  return [...albums.values()].sort((a, b) => latest(b) - latest(a))
+}
+
+export async function removeFromHistory(db: Firestore, album: PastAlbum) {
+  const batch = writeBatch(db)
+  album.times.forEach(({ id }) => batch.delete(doc(history(db), id)))
   await batch.commit()
 }

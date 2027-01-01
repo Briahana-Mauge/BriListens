@@ -1,0 +1,20 @@
+/* Always as tall as the badge, so nothing moves when it shows up. */
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  min-height: 42px;
+}
+
+.credit a {
+  display: block;
+  line-height: 0;
+  border-radius: 7px;
+}
+
+.credit a:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 3px;
+}

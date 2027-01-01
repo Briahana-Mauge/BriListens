@@ -57,6 +57,20 @@
   border-radius: 4px;
 }
 
+.covers {
+  margin: 8px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Narrow enough to stay clear of the button that goes back to the top. */
+@media (max-width: 600px) {
+  .covers {
+    max-width: 230px;
+    margin-inline: auto;
+  }
+}
+
 .credit {
   display: flex;
   flex-wrap: wrap;

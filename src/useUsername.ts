@@ -21,6 +21,10 @@ export function setUsername(uid: string, username: string) {
   set({ uid, username })
 }
 
+export function forgetUsername() {
+  set(null)
+}
+
 export function useUsername(): string | null | undefined {
   const uid = useAuth().user?.uid
   const saved = useSyncExternalStore(subscribe, () => current)

@@ -41,7 +41,14 @@ service cloud.firestore {
     // a person's name is, and the one in /usernames stops anyone else from taking it.
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isOwner());
-      allow list, delete: if isOwner();
+      allow list: if isOwner();
+      // For deleting an account. Both documents go together, and not within 30 seconds of a post,
+      // or starting over would be a way around the wait.
+      allow delete: if isOwner()
+        || (signedIn()
+          && request.auth.uid == uid
+          && hasWaited(resource.data)
+          && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.username.lower())));
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['username', 'createdAt'])
@@ -56,13 +63,20 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt', 'lastPostId'])
         && request.resource.data.lastPostAt == request.time
         && request.resource.data.lastPostId is string
-        && (!('lastPostAt' in resource.data) || request.time > resource.data.lastPostAt + duration.value(30, 's'));
+        && hasWaited(resource.data);
+    }
+    function hasWaited(person) {
+      return !('lastPostAt' in person) || request.time > person.lastPostAt + duration.value(30, 's');
     }
 
     // The document ID is the username in lowercase, so "DJ_Kay" and "dj_kay" are the same name.
     match /usernames/{name} {
       allow get: if signedIn();
-      allow list, delete: if isOwner();
+      allow list: if isOwner();
+      allow delete: if isOwner()
+        || (signedIn()
+          && resource.data.uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)));
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
@@ -148,6 +162,15 @@ service cloud.firestore {
         && request.resource.data.pairs is list;
     }
 
+    // IDs of CDs I hid after people rated them, and nothing else about them. Someone deleting
+    // their account needs these to find all their ratings.
+    match /settings/hiddenAlbums {
+      allow read: if true;
+      allow write: if isOwner()
+        && request.resource.data.keys().hasOnly(['ids'])
+        && request.resource.data.ids is list;
+    }
+
     match /suggestions/{id} {
       allow read: if resource.data.approved == true
         || isOwner()
@@ -173,6 +196,17 @@ service cloud.firestore {
       allow update: if isOwner();
       allow delete: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
     }
+    // Every album ever suggested, for me. It stays when the suggestion is deleted, so it never
+    // says who suggested it. Each one has to match a suggestion saved at the same moment.
+    match /suggestionHistory/{id} {
+      allow read, delete: if isOwner();
+      allow create: if request.resource.data.keys().hasOnly(['title', 'artist', 'suggestedAt'])
+        && request.resource.data.suggestedAt == request.time
+        && !exists(/databases/$(database)/documents/suggestions/$(id))
+        && getAfter(/databases/$(database)/documents/suggestions/$(id)).data.title == request.resource.data.title
+        && getAfter(/databases/$(database)/documents/suggestions/$(id)).data.artist == request.resource.data.artist;
+    }
+
     // Covers can only come from Apple, so nobody can post a picture of their own.
     function isAppleArtwork(url) {
       return url == null

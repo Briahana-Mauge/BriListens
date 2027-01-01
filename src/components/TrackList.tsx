@@ -3,6 +3,7 @@ import type { Explicitness } from '../albums.ts'
 import { getSongs, getTracks, savedSongs, savedTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
 import { linkedSongIds, orderSongs, songName, specialMentions, type CdSong } from '../trackOrder.ts'
+import AppleCredit from './AppleCredit.tsx'
 import { FavoriteCrown } from './Crown.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
 import Player from './Player.tsx'
@@ -236,12 +237,8 @@ export default function TrackList({
             )}
             {hasPlayer && (
                 <div className={styles.footer}>
-                    <span>Previews from Apple Music</span>
-                    {tracks?.[0]?.collectionViewUrl && (
-                        <a className={styles.apple} href={tracks[0].collectionViewUrl} target="_blank" rel="noreferrer">
-                            Listen on Apple Music
-                        </a>
-                    )}
+                    {/* The album, or a song from it when Apple has it only on other albums. */}
+                    <AppleCredit href={tracks?.[0]?.collectionViewUrl ?? everySong.find((song) => song.preview)?.preview?.trackViewUrl} />
                 </div>
             )}
         </section>

@@ -165,7 +165,7 @@ export default function Catalogue({ db, onCount }: Props) {
           <ul className={styles.list}>
             {found?.map((album) => (
               <li key={album.id}>
-                <button type="button" aria-label={`Edit ${album.title} by ${album.artist}`} onClick={() => show(album.id)}>
+                <button type="button" onClick={() => show(album.id)}>
                   {album.artworkUrl ? (
                     <img
                       className={styles.cover}
@@ -179,6 +179,7 @@ export default function Catalogue({ db, onCount }: Props) {
                     <span className={styles.cover} />
                   )}
                   <span className={styles.name}>
+                    <span className={styles.hidden}>Edit </span>
                     {album.title}
                     <small>
                       {album.artist}, {album.year}

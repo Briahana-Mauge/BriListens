@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { signOutUser, useAuth } from '../auth.ts'
 import { auth } from '../firebase.ts'
 import styles from './AccountControls.module.css'
@@ -23,7 +23,7 @@ export default function AccountControls() {
   const { pathname } = useLocation()
   const [shown, setShown] = useState({ pathname, turn: 0 })
   if (shown.pathname !== pathname) setShown({ pathname, turn: shown.turn + 1 })
-  const { user, loading } = useAuth()
+  const { user, loading, isOwner } = useAuth()
   const username = useUsername()
   const [error, setError] = useState('')
 
@@ -43,6 +43,12 @@ export default function AccountControls() {
       {user ? (
         <>
           <span>Signed in as {username ?? user.displayName ?? user.email}</span>
+          {/* Where they can delete it. Mine can't be deleted, so I don't need it. */}
+          {!isOwner && (
+            <Link to="/account" className={buttons.link}>
+              Account
+            </Link>
+          )}
           <button type="button" className={buttons.silver} onClick={signOut}>
             Sign out
           </button>

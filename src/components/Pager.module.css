@@ -1,0 +1,27 @@
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  margin-top: 18px;
+  font-weight: 600;
+}
+
+.pages button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* On phones: the count on top, and the two buttons side by side. */
+@media (max-width: 600px) {
+  .pages span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+
+  .pages button {
+    flex: 1;
+  }
+}

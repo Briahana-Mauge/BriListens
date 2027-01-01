@@ -150,8 +150,11 @@ export default function Stats() {
               <ul className={styles.columns}>
                 {stats.decades.map(({ name, count }) => (
                   <li key={name}>
-                    <Link to={`/?year=${name}`} aria-label={`${name}: ${count} ${count === 1 ? 'album' : 'albums'}`}>
-                      <b>{count}</b>
+                    <Link to={`/?year=${name}`}>
+                      <b>
+                        {count}
+                        <span className={styles.hidden}> {count === 1 ? 'album' : 'albums'} from the </span>
+                      </b>
                       <i style={{ height: `${(count / mostDecade) * 150}px` }} />
                       <span>{name}</span>
                     </Link>

@@ -7,6 +7,7 @@ import Logo from './components/Logo.tsx'
 import MotionNote from './components/MotionNote.tsx'
 import { useWaitingCounts } from './useWaitingCount.ts'
 import About from './pages/About.tsx'
+import Account from './pages/Account.tsx'
 import Admin from './pages/Admin.tsx'
 import Album from './pages/Album.tsx'
 import Collection from './pages/Collection.tsx'
@@ -32,8 +33,8 @@ export default function App() {
             </NavLink>
             <NavLink to="/favorites">Favorites</NavLink>
             <NavLink to="/stats">Stats</NavLink>
-            <NavLink to="/about">About</NavLink>
             <NavLink to="/suggest">Suggest</NavLink>
+            <NavLink to="/about">About</NavLink>
             {isOwner && <NavLink to="/admin">Admin{waiting > 0 && ` (${waiting})`}</NavLink>}
           </nav>
           <AccountControls />
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/album/:id" element={<Album />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/about" element={<About />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/suggest" element={<Suggest />} />
@@ -60,6 +62,7 @@ export default function App() {
             Built by <a href="https://bricoded.com">BriCoded</a>
           </span>
         </p>
+        <p className={styles.covers}>Album covers and previews provided courtesy of iTunes.</p>
       </footer>
       <BackToTop />
     </>

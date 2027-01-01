@@ -107,28 +107,8 @@
 }
 
 .play:focus-visible,
-.apple:focus-visible {
-  outline: 3px solid #141a26;
-  outline-offset: 2px;
-}
-
 .footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin-top: 22px;
-}
-
-.apple {
-  padding: 10px 20px;
-  color: #2b1c00;
-  font-weight: 600;
-  text-decoration: none;
-  background: var(--gold);
-  border-radius: 99px;
-  box-shadow: 0 2px 5px rgb(0 0 0 / 30%), inset 0 1px #fff;
 }
 
 @media (max-width: 760px) {

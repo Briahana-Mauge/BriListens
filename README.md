@@ -84,7 +84,7 @@ export JAVA_HOME="$HOME/.local/jdk-25/Contents/Home" PATH="$HOME/.local/jdk-25/C
 
 ## Credits
 
-Previews and artwork come from Apple Music and belong to their owners. Everything is shown to celebrate the albums.
+Album covers and previews are provided courtesy of iTunes and belong to their owners. Everything is shown to celebrate the albums.
 
 <details>
 <summary>There's a surprise in the logo. Want a hint?</summary>
