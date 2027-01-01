@@ -22,8 +22,10 @@ import {
 } from '../suggestions.ts'
 import { waitingChanged } from '../useWaitingCount.ts'
 import styles from './Suggest.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 export default function Suggest() {
+  usePageTitle('Suggest an album')
   const { user, loading } = useAuth()
   const uid = user?.uid
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null)

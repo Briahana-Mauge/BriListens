@@ -27,8 +27,8 @@ interface Props {
     discStarts?: number[]
 }
 
-// A song on the CD, or a special mention, which has no number.
-type Row = Pick<CdSong, 'key' | 'title' | 'track'> & Partial<Pick<CdSong, 'number' | 'hiddenInside'>> & { preview?: AppleTrack }
+// A song on the CD, one hidden inside another, or a special mention. Only the first has a number.
+type Row = Pick<CdSong, 'key' | 'title' | 'track'> & Partial<Pick<CdSong, 'number'>> & { preview?: AppleTrack; isInside?: boolean; alsoInside?: string[] }
 
 export default function TrackList({
     collectionId,
@@ -86,22 +86,29 @@ export default function TrackList({
         )
 
     const isLoading = Boolean(collectionId) && allTracks === null && !error
+    const linked = (previewId?: number) => linkedTracks.find((track) => track.trackId === previewId)
     const songs = orderSongs(tracks ?? [], { trackNumbers, extraTracks, discCount, discStarts }).map((song) => ({
         ...song,
-        preview: song.track ?? linkedTracks.find((track) => track.trackId === song.previewId),
+        preview: song.track ?? linked(song.previewId),
+        // With a link, a hidden song gets its own line and play button, right under this one.
+        hiddenInside: song.hiddenInside
+            .filter((hidden) => hidden.previewId)
+            .map((hidden) => ({ ...hidden, preview: linked(hidden.previewId), isInside: true })),
+        // Without one it is only part of this track, so this line names it.
+        alsoInside: song.hiddenInside.filter((hidden) => !hidden.previewId).map(({ title }) => title),
     }))
     const mentions = specialMentions(extraTracks).map((song) => ({
         ...song,
-        preview: linkedTracks.find((track) => track.trackId === song.previewId),
+        preview: linked(song.previewId),
     }))
-    const everySong: Row[] = [...songs, ...mentions]
+    const everySong: Row[] = [...songs.flatMap((song) => [song, ...song.hiddenInside]), ...mentions]
     const playing = everySong.find((song) => song.key === playingKey)
     const hasPlayer = Boolean(tracks) || everySong.some((song) => song.preview)
     const hasDiscs = songs.some(({ disc }) => disc !== songs[0].disc)
 
     const hasExplicit = tracks?.some((track) => track.trackExplicitness === 'explicit')
     const hasClean = tracks?.some((track) => track.trackExplicitness === 'cleaned')
-    const hasSwearing = everySong.some(({ title, hiddenInside = [] }) => [title, ...hiddenInside].some((name) => censor(name) !== name))
+    const hasSwearing = everySong.some(({ title, alsoInside = [] }) => [title, ...alsoInside].some((name) => censor(name) !== name))
     const shown = (title: string) => (showUncensored ? title : censor(title))
 
     function playRandom() {
@@ -112,6 +119,7 @@ export default function TrackList({
 
     // Such as "Hidden track", "Special bonus track", or "Hidden bonus track". A special mention is not on the CD, so it is neither.
     function markOf(song: Row) {
+        if (song.isInside) return 'Hidden track'
         if (song.number === undefined) return undefined
         const isHidden = secretSongs?.includes(songName(song))
         const isSpecial = specialBonusSongs?.includes(songName(song))
@@ -126,18 +134,18 @@ export default function TrackList({
     }
 
     function songRow(song: Row) {
-        const { key, title, number, preview, hiddenInside = [] } = song
+        const { key, title, number, preview, isInside, alsoInside = [] } = song
         const isPlaying = key === playingKey
         const mark = markOf(song)
         return (
-            <li key={key} className={isPlaying ? styles.current : undefined}>
+            <li key={key} className={[isPlaying && styles.current, isInside && styles.inside].filter(Boolean).join(' ') || undefined}>
                 {/* Every song gets the space, so the numbers stay lined up. */}
                 {favoriteSongs && <span className={styles.crown}>{isFavorite(song) && <FavoriteCrown />}</span>}
                 <span className={styles.number}>{number}</span>
                 <span className={styles.name}>
                     <ExplicitTitle title={shown(title)} isExplicit={preview?.trackExplicitness === 'explicit'} />
                     {mark && <small className={styles.mark}>{mark}</small>}
-                    {hiddenInside.map((name) => (
+                    {alsoInside.map((name) => (
                         <small key={name} className={styles.mark}>
                             Hidden track: {shown(name)}
                         </small>
@@ -206,6 +214,7 @@ export default function TrackList({
                         <Fragment key={song.key}>
                             {hasDiscs && song.number === 1 && <li className={styles.disc}>Disc {song.disc}</li>}
                             {songRow(song)}
+                            {song.hiddenInside.map(songRow)}
                         </Fragment>
                     ))}
                     {mentions.length > 0 && (

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { countAlbums } from '../albums.ts'
 import { useAuth } from '../auth.ts'
 import AdminSuggestions from '../components/AdminSuggestions.tsx'
+import BackupSetting from '../components/BackupSetting.tsx'
 import Catalogue from '../components/Catalogue.tsx'
 import FavoritesSetting from '../components/FavoritesSetting.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
@@ -10,6 +11,7 @@ import bar from '../components/SilverBar.module.css'
 import { db } from '../firebase.ts'
 import { useWaitingCounts } from '../useWaitingCount.ts'
 import styles from './Admin.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 const tabs = [
   { id: 'cds', label: 'CDs' },
@@ -19,6 +21,7 @@ const tabs = [
 ]
 
 export default function Admin() {
+  usePageTitle('Admin')
   const { user, loading, isOwner } = useAuth()
   // The address says which one is open, so a refresh stays on it: /admin?tab=comments
   const [params, setParams] = useSearchParams()
@@ -67,7 +70,12 @@ export default function Admin() {
         {tab === 'cds' && <Catalogue db={db} onCount={setCds} />}
         {tab === 'comments' && <WaitingComments db={db} />}
         {tab === 'suggestions' && <AdminSuggestions db={db} />}
-        {tab === 'settings' && <FavoritesSetting db={db} />}
+        {tab === 'settings' && (
+          <>
+            <FavoritesSetting db={db} />
+            <BackupSetting db={db} />
+          </>
+        )}
       </>
     )
   }

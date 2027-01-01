@@ -235,8 +235,11 @@ export default function TrackPicker({
                 )}
                 <span>
                   {crownButton(title, track)} {title}
-                  {hiddenInside.map((name) => (
-                    <small key={name}>Hidden inside: {name}</small>
+                  {hiddenInside.map((hidden) => (
+                    <small key={hidden.key}>
+                      Hidden inside: {hidden.title}
+                      {hidden.previewId && ' (with a preview)'}
+                    </small>
                   ))}
                 </span>
                 {track ? (

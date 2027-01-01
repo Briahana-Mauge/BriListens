@@ -165,11 +165,33 @@ export function specialties(album: Album) {
   return names
 }
 
-export async function listAlbums(db: Firestore): Promise<Album[]> {
+async function loadAlbums(db: Firestore): Promise<Album[]> {
   const snapshot = await getDocs(collection(db, 'albums'))
   return snapshot.docs
     .map((item) => ({ ...(item.data() as AlbumInput), id: item.id }))
     .sort((a, b) => compareArtists(a, b) || a.year - b.year)
+}
+
+// Every album counts toward Firebase's free daily limit each time it loads, and most pages need
+// them all. So they are kept for a while, and shared as people move around the site.
+const keepFor = 10 * 60 * 1000
+const kept = new WeakMap<Firestore, { albums: Promise<Album[]>; until: number }>()
+
+// Fresh skips the kept ones, for Admin.
+export async function listAlbums(db: Firestore, { fresh = false } = {}): Promise<Album[]> {
+  let current = kept.get(db)
+  if (fresh || !current || current.until < Date.now()) {
+    current = { albums: loadAlbums(db), until: Date.now() + keepFor }
+    kept.set(db, current)
+  }
+  try {
+    // A copy, so a page that sorts its list does not change everyone else's.
+    return [...(await current.albums)]
+  } catch (caught) {
+    // Tries again next time, instead of remembering the failure.
+    if (kept.get(db) === current) kept.delete(db)
+    throw caught
+  }
 }
 
 export async function countAlbums(db: Firestore): Promise<number> {
@@ -177,6 +199,12 @@ export async function countAlbums(db: Firestore): Promise<number> {
 }
 
 export async function getAlbum(db: Firestore, id: string): Promise<Album | null> {
+  const current = kept.get(db)
+  if (current && current.until > Date.now()) {
+    // Not there could mean it is brand new, so that still asks Firebase.
+    const found = (await current.albums.catch(() => [])).find((album) => album.id === id)
+    if (found) return found
+  }
   const docSnap = await getDoc(doc(db, 'albums', id))
   if (!docSnap.exists()) {
     return null
@@ -189,6 +217,7 @@ export async function addAlbum(db: Firestore, input: AlbumInput) {
   const data: Record<string, unknown> = { ...input, addedAt: serverTimestamp() }
   for (const key of optional) if (!data[key]) delete data[key]
   const created = await addDoc(collection(db, 'albums'), data)
+  kept.delete(db)
   return created.id
 }
 
@@ -196,8 +225,10 @@ export async function updateAlbum(db: Firestore, id: string, input: AlbumInput) 
   const data: Record<string, unknown> = { ...input }
   for (const key of optional) if (!data[key]) data[key] = deleteField()
   await updateDoc(doc(db, 'albums', id), data)
+  kept.delete(db)
 }
 
 export async function deleteAlbum(db: Firestore, id: string) {
   await deleteDoc(doc(db, 'albums', id))
+  kept.delete(db)
 }

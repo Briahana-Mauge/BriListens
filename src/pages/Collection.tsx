@@ -9,6 +9,7 @@ import AlbumCard from '../components/AlbumCard.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
 import CollectionFilters, { type Filter } from '../components/CollectionFilters.tsx'
 import styles from './Collection.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 
 
@@ -24,6 +25,7 @@ function matchesSearch(album: Album, search: string, otherNames: string[]) {
 
 
 export default function Collection() {
+  usePageTitle()
   const { isOwner } = useAuth()
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [error, setError] = useState('')

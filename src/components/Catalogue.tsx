@@ -31,7 +31,7 @@ export default function Catalogue({ db, onCount }: Props) {
 
   const load = useCallback(
     () =>
-      listAlbums(db)
+      listAlbums(db, { fresh: true })
         .then((found) => {
           setAlbums(found)
           onCount(found.length)

@@ -12,6 +12,7 @@ import Ratings from '../components/Ratings.tsx'
 import TrackList from '../components/TrackList.tsx'
 import { db } from '../firebase.ts'
 import { countHiddenTracks } from '../trackOrder.ts'
+import { usePageTitle } from '../usePageTitle.ts'
 import styles from './Album.module.css'
 
 function longDate(date: string) {
@@ -57,6 +58,7 @@ export default function Album() {
   const [album, setAlbum] = useState<AlbumData | null | undefined>(undefined)
   const [error, setError] = useState('')
   const [commentCount, setCommentCount] = useState(0)
+  usePageTitle(album ? `${album.title} by ${album.artist}` : undefined)
 
   useEffect(() => {
     const fetchAlbum = async () => {

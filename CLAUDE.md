@@ -68,7 +68,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - explicitTrackIds: number[], optional. All the explicit songs, saved only when Apple's own labels are wrong. An empty list means none are explicit.
 - trackNumbers: map of Apple track ID to number, optional. Only songs whose spot on my CD differs from Apple's. The other songs fill in around them. With one music CD (`discCount` unset), all songs are numbered together even when Apple splits them into discs.
 - discStarts: number[], optional. Apple track IDs of the first song on disc 2, disc 3, and so on. Only for CDs where Apple lists several discs as one, such as Heartbreak on a Full Moon.
-- extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have. A line like `16. Rock With You` puts it at track 16; without a number it goes last. `2-1. Pop (Remix)` is the first song on disc 2, which also works for a bonus disc Apple does not have. `12+. Be Like That` is a hidden song inside track 12: it shows under that track with no number of its own. `* Girlfriend (Remix)` is a special mention: a song that is not on the CD, listed under the others with no number. An Apple Music song link at the end of a line gives that song a preview, for songs Apple has only on another album.
+- extraTracks: string[], optional. Titles of tracks on my CD that Apple does not have. A line like `16. Rock With You` puts it at track 16; without a number it goes last. `2-1. Pop (Remix)` is the first song on disc 2, which also works for a bonus disc Apple does not have. `12+. Be Like That` is a hidden song inside track 12: it is named under that track, with no number of its own. With an Apple link, it gets its own line and play button there instead. `* Girlfriend (Remix)` is a special mention: a song that is not on the CD, listed under the others with no number. An Apple Music song link at the end of a line gives that song a preview, for songs Apple has only on another album.
 - favoriteSongs: string[], optional. My favorite songs on the CD, saved the same way as `secretSongs`. Each gets a crown on the album page and plays on `/favorites`. Separate from `favorite`, which is for whole albums.
 - secretSongs: string[], optional. Hidden tracks, meaning secret songs not listed on the back of the CD. Each is an Apple track ID as text, or the title of a song from `extraTracks`. Not the same as `hiddenTrackIds`.
 - bonusSongs: string[], optional. Extra songs that only some versions of the album have, saved the same way as `secretSongs`. A song can be in both, and then shows as "Hidden bonus track".
@@ -124,6 +124,8 @@ These values end up in the browser and are not secrets. Security comes from the 
 
 `settings/site`
 - favoritesFirst: `albums`, `songs`, or `covers`. What `/favorites` opens on. I change it in Admin. Albums when it is missing.
+
+`listAlbums` keeps the albums for 10 minutes, so moving around the site does not load them all again. Saving, editing, or deleting one clears that. Admin always asks for fresh ones.
 
 Get totals with Firestore's aggregation queries. Do not store a counter on the album.
 
@@ -220,7 +222,7 @@ If neither route works, use the Spotify embed for all albums. Check Apple's curr
 - `/stats` Fun facts about the collection, worked out in `src/stats.ts`: totals, a random CD, decades, clean or explicit (`na` counts as clean), most collected artists, labels, and genres (with ties), the highest studio album number, oldest and newest, and where visitors and I disagree once five albums have both ratings. The bars open the collection with that filter on, such as `/?artist=Brandy` or `/?year=2000s`.
 - `/privacy` What the site saves, what is public, and how to contact me at listenwithbri@gmail.com. Linked from the bottom of every page and the username form.
 - `/suggest` "What should Bri listen to next?"
-- `/admin` Owner only, in four tabs: CDs, Comments, Suggestions, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is.
+- `/admin` Owner only, in four tabs: CDs, Comments, Suggestions, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is. Settings picks what Favorites opens on, and downloads a backup, because the free plan does not make any. Never commit one.
 
 Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy blue (BriCoded's `#245ce2`) and metallic gold buttons, wide futuristic lettering, my crown in the logo in BriCoded's yellow (`#eff885`) with a solid dark outline, tipped on the B, which also wears wired earbuds whose cord underlines the rest of the name (the icons in `public` are the same B, crown, and earbuds on the glossy blue, with the name on the crown in the phone one, and under the B in the headphones one). An Easter egg: clicking the crown switches the earbuds for big headphones, in the logo and the browser tab, until a refresh, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as the same yellow crowns out of 5 on a glossy blue badge, instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. Mockups: collection https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g (drawn before pink became blue), album page https://claude.ai/artifact/G3CNEsuWq62ebvayAK1BH8, suggestions page https://claude.ai/artifact/J4Xctm2u5TwCiVFMz1pKh9
 
@@ -255,7 +257,7 @@ Design: responsive, keyboard accessible, with loading, empty, and error states. 
    - Show a count above the covers, such as "42 albums suggested so far", changing to "Showing 5 of 42 albums" when searching.
    - An album several people suggest shows once, with "From 3 people" and everyone's reasons.
    - The reason is optional. People who leave it out are counted, and listed as "Also suggested by kay_plays" under the reasons.
-10. **Launch:** custom domain, accessibility pass, README for the portfolio
+10. **Launch:** custom domain, accessibility pass, README for the portfolio. Built: backups, page titles, and the picture and description for shared links (`public/share.png` and `index.html`).
    - **Privacy page** at `/privacy`. Built. Swap the "email me" line for the delete button. Linked from the bottom of every page and beside the username form. Says in plain words what is saved, what is public, who else is involved, and how to contact me. Update it whenever the site starts saving something new.
    - **"Delete my account" button** on that page for signed-in visitors. Asks first, then deletes their comments, suggestions, ratings, username, and sign-in record. Build it after Suggestions so it covers everything.
 

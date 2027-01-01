@@ -2,9 +2,11 @@ import { useEffect } from 'react'
 import { contactEmail } from '../contact.ts'
 import about from './About.module.css'
 import styles from './Privacy.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 // Keep this true. Update it, and the date, whenever the site starts saving something new.
 export default function Privacy() {
+  usePageTitle('Privacy')
   // The link here is at the bottom of other pages, so start this one at the top.
   useEffect(() => {
     window.scrollTo(0, 0)

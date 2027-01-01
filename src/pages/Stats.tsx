@@ -7,6 +7,7 @@ import { db } from '../firebase.ts'
 import { getVisitorRatings } from '../ratings.ts'
 import { biggestGaps, collectionStats, type Count, type Gap } from '../stats.ts'
 import styles from './Stats.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 // How many albums need both my rating and a visitor's before comparing says anything.
 const enoughRatings = 5
@@ -78,6 +79,7 @@ function Featured({ heading, album, note }: { heading: string; album: Album; not
 }
 
 export default function Stats() {
+  usePageTitle('Stats')
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [error, setError] = useState('')
   const [pick, setPick] = useState(0)

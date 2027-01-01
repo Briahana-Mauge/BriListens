@@ -30,6 +30,11 @@
   break-inside: avoid;
 }
 
+/* A hidden song stays with the one it plays after, even at the bottom of a column. */
+.songs .inside {
+  break-before: avoid;
+}
+
 .songs li:hover {
   background: rgb(255 255 255 / 60%);
 }

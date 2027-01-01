@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 import styles from './About.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 export default function About() {
+  usePageTitle('About')
   return (
     <article className={styles.story}>
       <h1>Welcome to my CD collection</h1>

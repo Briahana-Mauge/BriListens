@@ -16,6 +16,7 @@ import { getFavoriteSongs, type FavoriteSong } from '../favorites.ts'
 import { db } from '../firebase.ts'
 import { favoritesViews, getFavoritesFirst, type FavoritesView } from '../settings.ts'
 import styles from './Favorites.module.css'
+import { usePageTitle } from '../usePageTitle.ts'
 
 const perPage = 10
 
@@ -27,6 +28,7 @@ function dateOf(album: Album) {
 }
 
 export default function Favorites() {
+  usePageTitle('Favorites')
   const { isOwner } = useAuth()
   // The address says what is showing, so it can be linked to: /favorites?show=albums
   const [params, setParams] = useSearchParams()
