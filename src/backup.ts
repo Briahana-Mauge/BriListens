@@ -3,7 +3,7 @@ import { collection, doc, getDoc, getDocs, type Firestore } from 'firebase/fires
 // Everything in the database except ratings, by collection and then by ID. Those belong to
 // visitors, and would take a request for every album.
 export async function makeBackup(db: Firestore) {
-  const names = ['albums', 'privateAlbums', 'suggestions', 'comments', 'users', 'usernames']
+  const names = ['albums', 'privateAlbums', 'privateNotes', 'suggestions', 'comments', 'users', 'usernames']
   const [site, related, ...found] = await Promise.all([
     // The rules only open these two documents, not the whole collection.
     getDoc(doc(db, 'settings', 'site')),

@@ -77,6 +77,8 @@ export default function Album() {
   const [commentCount, setCommentCount] = useState(0)
   // The collection is already here when someone flips from CD to CD, so the next one shows at once.
   const album = loaded?.id === id ? loaded : (collection.find((one) => one.id === id) ?? loaded)
+  // These come with the collection, and only when I am the one signed in.
+  const ownNote = isOwner ? collection.find((one) => one.id === id)?.ownNote : undefined
   usePageTitle(album ? `${album.title} by ${album.artist}` : undefined)
 
   useEffect(() => {
@@ -203,6 +205,11 @@ export default function Album() {
                   <Link className={buttons.silver} to={`/admin?edit=${album.id}`}>
                     Edit this CD
                   </Link>
+                </p>
+              )}
+              {ownNote && (
+                <p className={styles.ownNote}>
+                  <b>Note to self:</b> {ownNote}
                 </p>
               )}
               {album.myNotes && (

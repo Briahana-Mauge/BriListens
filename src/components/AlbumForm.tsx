@@ -25,6 +25,7 @@ function toFields(album?: Album) {
     artworkUrl: album?.artworkUrl ?? '',
     needsInserts: album?.needsInserts ?? false,
     isPrivate: album?.isPrivate ?? false,
+    ownNote: album?.ownNote ?? '',
     myNotes: album?.myNotes ?? '',
     favorite: album?.favorite ?? false,
     favoriteCover: album?.favoriteCover ?? false,
@@ -283,6 +284,11 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
             </div>
             <div className={styles.toggles}>{toggle('needsInserts', 'Needs artwork and liner notes (only you see this)')}</div>
             <div className={styles.toggles}>{toggle('isPrivate', 'Only I can see this CD')}</div>
+            <label className={`${styles.field} ${styles.wide}`}>
+              Notes to myself
+              <textarea rows={2} value={fields.ownNote} onChange={(e) => set('ownNote', e.target.value)} />
+              <small>Only you can see these, like "burned copy" or "case is cracked".</small>
+            </label>
           </div>
         </Panel>
 

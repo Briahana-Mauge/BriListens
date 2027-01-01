@@ -31,7 +31,7 @@
   box-shadow: 0 0 12px rgb(255 255 255 / 70%);
 }
 
-/* The cover is printed on the disc like a label, leaving a rainbow rim. */
+/* The cover is printed on the disc like a label, leaving a shiny rim. */
 .disc img {
   position: absolute;
   inset: 12%;

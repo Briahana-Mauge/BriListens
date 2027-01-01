@@ -96,6 +96,9 @@ These values end up in the browser and are not secrets. Security comes from the 
 - CDs only I can see, with the same fields as `albums`. "Only I can see this CD" in Admin moves a CD between the two, keeping its ID and addedAt. `listAlbums` adds them in only when I am signed in, marked `isPrivate`, which is never saved. They show an "Only you" pill and have no comments.
 - Kept apart because anyone can read everything in `albums`.
 
+`privateNotes/{albumId}`
+- text: string. "Notes to myself" in Admin, such as "burned copy". `listAlbums` adds it to the album as `ownNote` only when I am signed in. Never save it in `albums`. It shows on the album page and Admin cards, and the Admin search finds it.
+
 `comments/{commentId}`
 - albumId, uid, username, text: string. Up to 1,000 characters, no links.
 - approved: boolean. False on create, except on my own comments. Goes back to false when the writer edits it.

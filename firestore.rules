@@ -92,6 +92,11 @@ service cloud.firestore {
       allow read, write: if isOwner();
     }
 
+    // My notes to myself about a CD. Apart from the album, because anyone can read those.
+    match /privateNotes/{albumId} {
+      allow read, write: if isOwner();
+    }
+
     // True when this post is the one just recorded in the visitor's own document. That ties
     // every post to the 30-second wait, and to the username they really have.
     function isNewPost(uid, username, postId) {

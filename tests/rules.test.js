@@ -54,6 +54,12 @@ describe('albums', () => {
 describe('private albums', () => {
   test('only I can see or change them', async () => {
     const path = 'privateAlbums/p1'
+    await assertSucceeds(setDoc(doc(as(OWNER), 'privateNotes/a1'), { text: 'burned' }))
+    for (const db of [anon(), as('alice')]) {
+      await assertFails(getDoc(doc(db, 'privateNotes/a1')))
+      await assertFails(getDocs(collection(db, 'privateNotes')))
+      await assertFails(setDoc(doc(db, 'privateNotes/a1'), { text: 'x' }))
+    }
     await assertSucceeds(setDoc(doc(as(OWNER), path), { title: 'Secret' }))
     await assertSucceeds(getDocs(collection(as(OWNER), 'privateAlbums')))
     for (const db of [anon(), as('alice')]) {
