@@ -18,6 +18,11 @@ export default function About() {
       <p className={styles.name}>
         Why BriListens? I'm Bri, and these are the albums I listen to. Get it? 🤣
       </p>
+      <p>
+        Got an opinion? I'd love to hear it! Sign in with Google to rate the albums, leave a comment, or{' '}
+        <Link to="/suggest">suggest what I should listen to next</Link>. You'll pick a username, so your real name
+        stays private.
+      </p>
       <p>Now go have a listen. Your next favorite album might be in here!</p>
       <Link to="/" className={styles.button}>
         See the collection

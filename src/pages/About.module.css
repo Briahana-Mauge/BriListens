@@ -1,7 +1,7 @@
 .story {
   max-width: 720px;
   box-sizing: border-box;
-  margin: 32px 0;
+  margin: 32px auto;
   padding: clamp(20px, 5vw, 40px);
   font-size: 18px;
   line-height: 1.6;
@@ -20,6 +20,17 @@
 
 .name {
   font-weight: 600;
+}
+
+.story p a {
+  color: #1a45b0;
+  font-weight: 600;
+}
+
+.story a:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .button {
