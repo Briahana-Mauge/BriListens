@@ -21,7 +21,7 @@ Confirm with me before starting:
 - [ ] Google sign-in enabled under Authentication
 - [ ] Web app registered and config values copied
 - [ ] GitHub repo and Netlify site created
-- [ ] Final address chosen: new domain or a subdomain of bricoded.com
+- [x] Final address chosen: brilistens.bricoded.com
 
 ## Stack
 
@@ -266,4 +266,3 @@ Deployment reminders:
 ## Decisions I still need to make
 
 - Money (prices paid, collection value) is set aside for now. If it returns, keep it out of `albums`, because every field there is public.
-- Final web address.

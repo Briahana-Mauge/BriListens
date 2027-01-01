@@ -64,6 +64,20 @@
   gap: 0 16px;
 }
 
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.three .cover {
+  width: 104px;
+}
+
+.three .featured {
+  gap: 14px;
+}
+
 .card a {
   color: inherit;
 }
@@ -245,7 +259,8 @@ a.row:hover,
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .two {
+  .two,
+  .three {
     grid-template-columns: minmax(0, 1fr);
   }
 

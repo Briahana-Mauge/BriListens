@@ -134,30 +134,6 @@ export default function Stats() {
             <Tile number={stats.crownedSongs}>crowned songs</Tile>
           </div>
 
-          <section className={styles.card}>
-            <h2>Not sure what to listen to?</h2>
-            <p className={styles.small}>Here's a random CD for you to check out.</p>
-            <div className={`${styles.featured} ${styles.pick}`}>
-              <Cover key={picked.id} album={picked} />
-              <div>
-                <div aria-live="polite">
-                  <p className={styles.big}>{picked.title}</p>
-                  <p>
-                    {picked.artist}, {picked.year}
-                  </p>
-                </div>
-                <p className={styles.actions}>
-                  <button type="button" className={`${buttons.silver} ${buttons.blue}`} onClick={pickAnother}>
-                    Show another
-                  </button>
-                  <Link className={buttons.silver} to={`/album/${picked.id}`}>
-                    Go to this album
-                  </Link>
-                </p>
-              </div>
-            </div>
-          </section>
-
           <div className={styles.two}>
             <section className={styles.card}>
               <h2>
@@ -196,32 +172,7 @@ export default function Stats() {
             </section>
           </div>
 
-          <div className={styles.two}>
-            <section className={styles.card}>
-              <h2>Clean or explicit?</h2>
-              <p className={styles.small}>Clean includes albums with no curse words to begin with.</p>
-              <Bars
-                counts={[
-                  { name: 'Clean', count: stats.clean },
-                  { name: 'Explicit', count: stats.explicit },
-                ].sort((a, b) => b.count - a.count)}
-              />
-              <p className={styles.verdict}>
-                {stats.clean === stats.explicit
-                  ? 'Right down the middle!'
-                  : `${Math.round((Math.max(stats.clean, stats.explicit) / albums.length) * 100)}% ${stats.clean > stats.explicit ? 'clean' : 'explicit'}!`}
-              </p>
-            </section>
-            {stats.furthest?.albumNumber && (
-              <Featured
-                heading="Highest album number"
-                album={stats.furthest}
-                note={`Their ${albumNumberName(stats.furthest.albumNumber).toLowerCase()} studio album`}
-              />
-            )}
-          </div>
-
-          <div className={styles.two}>
+          <div className={styles.three}>
             <Featured
               heading="Oldest album"
               album={stats.oldest}
@@ -232,6 +183,13 @@ export default function Stats() {
               album={stats.newest}
               note={stats.newest.addedAt ? `Added ${longDate(stats.newest.addedAt.toDate())}` : String(stats.newest.year)}
             />
+            {stats.furthest?.albumNumber && (
+              <Featured
+                heading="Highest album number"
+                album={stats.furthest}
+                note={`Their ${albumNumberName(stats.furthest.albumNumber).toLowerCase()} studio album`}
+              />
+            )}
           </div>
 
           {stats.oneAndDone.length > 0 && (
@@ -254,31 +212,72 @@ export default function Stats() {
             </section>
           )}
 
-          {rated && (
+          <div className={styles.two}>
             <section className={styles.card}>
-              <h2>Where we disagree</h2>
-              <p className={styles.small}>The biggest gaps between my ratings and yours</p>
-              {rated.length < enoughRatings && (
-                <p className={styles.verdict}>Not enough ratings yet. Rate a few albums and see if we match!</p>
-              )}
-              {rated.length >= enoughRatings && gaps.length === 0 && <p className={styles.verdict}>We agree on everything so far!</p>}
-              {gaps.length > 0 && (
-                <ul className={styles.gaps}>
-                  {gaps.map(({ album, bri, visitors }) => (
-                    <li key={album.id}>
-                      <Link to={`/album/${album.id}`}>{album.title}</Link>
-                      <span>
-                        Me: <b>{bri}</b>
-                      </span>
-                      <span>
-                        You: <b>{visitors}</b>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <h2>Clean or explicit?</h2>
+              <p className={styles.small}>Clean includes albums with no curse words to begin with.</p>
+              <Bars
+                counts={[
+                  { name: 'Clean', count: stats.clean },
+                  { name: 'Explicit', count: stats.explicit },
+                ].sort((a, b) => b.count - a.count)}
+              />
+              <p className={styles.verdict}>
+                {stats.clean === stats.explicit
+                  ? 'Right down the middle!'
+                  : `${Math.round((Math.max(stats.clean, stats.explicit) / albums.length) * 100)}% ${stats.clean > stats.explicit ? 'clean' : 'explicit'}!`}
+              </p>
             </section>
-          )}
+            {rated && (
+              <section className={styles.card}>
+                <h2>Where we disagree</h2>
+                <p className={styles.small}>The biggest gaps between my ratings and yours</p>
+                {rated.length < enoughRatings && (
+                  <p className={styles.verdict}>Not enough ratings yet. Rate a few albums and see if we match!</p>
+                )}
+                {rated.length >= enoughRatings && gaps.length === 0 && <p className={styles.verdict}>We agree on everything so far!</p>}
+                {gaps.length > 0 && (
+                  <ul className={styles.gaps}>
+                    {gaps.map(({ album, bri, visitors }) => (
+                      <li key={album.id}>
+                        <Link to={`/album/${album.id}`}>{album.title}</Link>
+                        <span>
+                          Me: <b>{bri}</b>
+                        </span>
+                        <span>
+                          You: <b>{visitors}</b>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+          </div>
+
+          <section className={styles.card}>
+            <h2>Not sure what to listen to?</h2>
+            <p className={styles.small}>Here's a random CD for you to check out.</p>
+            <div className={`${styles.featured} ${styles.pick}`}>
+              <Cover key={picked.id} album={picked} />
+              <div>
+                <div aria-live="polite">
+                  <p className={styles.big}>{picked.title}</p>
+                  <p>
+                    {picked.artist}, {picked.year}
+                  </p>
+                </div>
+                <p className={styles.actions}>
+                  <button type="button" className={`${buttons.silver} ${buttons.blue}`} onClick={pickAnother}>
+                    Show another
+                  </button>
+                  <Link className={buttons.silver} to={`/album/${picked.id}`}>
+                    Go to this album
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </section>
         </>
       )}
     </div>
