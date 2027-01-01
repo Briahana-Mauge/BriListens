@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { decadeOf } from '../stats.ts'
 import { albumNumberName, genreNames, labelNames, listAlbums, specialties, type Album } from '../albums.ts'
 import { artistNames, compareArtists, compareNames, hasWords, letterOf, otherArtistNames } from '../artists.ts'
@@ -13,6 +13,20 @@ import styles from './Collection.module.css'
 import { usePageTitle } from '../usePageTitle.ts'
 
 
+// What was searched and picked, for each visit to this page in the browser's history. Going back
+// from an album brings it all back. A new visit, such as from the menu, starts fresh.
+interface Picks {
+  genre: string
+  year: string
+  artist: string
+  label: string
+  number: string
+  specialty: string
+  sortBy: string
+  search: string
+  letter: string
+}
+const remembered = new Map<string, Picks>()
 
 function dateOf(album: Album) {
   return album.releaseDate ?? String(album.year)
@@ -32,15 +46,22 @@ export default function Collection() {
   const [error, setError] = useState('')
   // The charts on /stats link here with one picked, such as /?artist=Brandy or /?year=2000s
   const [params, setParams] = useSearchParams()
-  const [genre, setGenre] = useState(params.get('genre') ?? '')
-  const [year, setYear] = useState(params.get('year') ?? '')
-  const [artist, setArtist] = useState(params.get('artist') ?? '')
-  const [label, setLabel] = useState(params.get('label') ?? '')
-  const [number, setNumber] = useState('')
-  const [specialty, setSpecialty] = useState('')
-  const [sortBy, setSortBy] = useState('')
-  const [search, setSearch] = useState('')
-  const [letter, setLetter] = useState('')
+  const { key } = useLocation()
+  const [before] = useState(() => remembered.get(key))
+  const [genre, setGenre] = useState(before?.genre ?? params.get('genre') ?? '')
+  const [year, setYear] = useState(before?.year ?? params.get('year') ?? '')
+  const [artist, setArtist] = useState(before?.artist ?? params.get('artist') ?? '')
+  const [label, setLabel] = useState(before?.label ?? params.get('label') ?? '')
+  const [number, setNumber] = useState(before?.number ?? '')
+  const [specialty, setSpecialty] = useState(before?.specialty ?? '')
+  const [sortBy, setSortBy] = useState(before?.sortBy ?? '')
+  const [search, setSearch] = useState(before?.search ?? '')
+  const [letter, setLetter] = useState(before?.letter ?? '')
+
+  useEffect(() => {
+    remembered.set(key, { genre, year, artist, label, number, specialty, sortBy, search, letter })
+  }, [key, genre, year, artist, label, number, specialty, sortBy, search, letter])
+
   useEffect(() => {
     const fetchAlbums = async () => {
       if (!db) {

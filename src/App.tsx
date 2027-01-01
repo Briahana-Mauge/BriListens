@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
+import { Link, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import styles from './App.module.css'
 import { useAuth } from './auth.ts'
 import AccountControls from './components/AccountControls.tsx'
@@ -20,7 +20,21 @@ import Suggest from './pages/Suggest.tsx'
 // Only I use it, so nobody else has to download it.
 const Admin = lazy(() => import('./pages/Admin.tsx'))
 
+// Every new page starts at the top. Going back or forward is left to the browser, which returns
+// to the same spot.
+function useStartAtTop() {
+  const { pathname } = useLocation()
+  const how = useNavigationType()
+  const last = useRef(pathname)
+  useLayoutEffect(() => {
+    if (pathname === last.current) return
+    last.current = pathname
+    if (how !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, how])
+}
+
 export default function App() {
+  useStartAtTop()
   const { isOwner } = useAuth()
   const { comments, suggestions } = useWaitingCounts(isOwner)
   const waiting = comments + suggestions
