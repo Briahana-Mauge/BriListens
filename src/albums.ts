@@ -11,7 +11,7 @@ import {
   type Transaction,
 } from 'firebase/firestore'
 import { getCommentedAlbums } from './comments.ts'
-import { openCopy, readCopy, repairCopy, type SavedAlbum } from './albumCopy.ts'
+import { openCopy, readCopy, repairCopy, setCommented, type SavedAlbum } from './albumCopy.ts'
 import { compareArtists } from './artists.ts'
 
 export type Explicitness = 'explicit' | 'clean' | 'na'
@@ -262,6 +262,20 @@ export async function listAlbums(db: Firestore, { fresh = false } = {}): Promise
     if (kept.get(db) === current) kept.delete(db)
     throw caught
   }
+}
+
+// So the next page that lists albums asks for them again.
+export function forgetAlbums(db: Firestore) {
+  kept.delete(db)
+}
+
+// The album page calls this whenever it knows if there are comments, so the icon on the collection
+// page is right when people go back. When I am the one looking, it is fixed for everyone.
+export async function noteComments(db: Firestore, albumId: string, hasComments: boolean) {
+  const album = (await kept.get(db)?.albums)?.find(({ id }) => id === albumId)
+  if (!album || Boolean(album.hasComments) === hasComments) return
+  album.hasComments = hasComments || undefined
+  if (await isOwnerLooking()) await setCommented(db, albumId, hasComments)
 }
 
 export async function countAlbums(db: Firestore): Promise<number> {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { noteComments } from '../albums.ts'
 import { useAuth } from '../auth.ts'
 import { addComment, deleteComment, editComment, getComments, type Comment } from '../comments.ts'
 import { db } from '../firebase.ts'
@@ -33,6 +34,7 @@ export default function Comments({ albumId, onCount }: Props) {
     return getComments(db, albumId, uid).then(
       (found) => {
         setComments(found)
+        if (db) noteComments(db, albumId, found.some((comment) => comment.approved)).catch(console.error)
         setError('')
       },
       (caught) => {

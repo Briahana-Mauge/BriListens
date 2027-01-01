@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase/firestore'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { listAlbums } from '../albums.ts'
+import { forgetAlbums, listAlbums } from '../albums.ts'
 import { approveComment, deleteComment, getWaitingComments, removePerson, type Comment } from '../comments.ts'
 import { waitingChanged } from '../useWaitingCount.ts'
 import Panel from './Panel.tsx'
@@ -31,6 +31,8 @@ export default function WaitingComments({ db }: { db: Firestore }) {
       await action
       setMessage(done)
       waitingChanged()
+      // The icons on the collection page may have changed.
+      forgetAlbums(db)
       await load()
     } catch {
       setMessage('That did not work. Try again.')

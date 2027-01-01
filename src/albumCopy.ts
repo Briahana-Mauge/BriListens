@@ -52,14 +52,15 @@ export async function openCopy(db: Firestore, transaction: Parameters<Parameters
   }
 }
 
-// For when I approve a comment. Opening Admin takes the mark off again once an album has none.
-export async function markCommented(db: Firestore, albumId: string) {
+// Adds or takes off the mark that an album has comments. Only I can change the copy.
+export async function setCommented(db: Firestore, albumId: string, hasComments: boolean) {
   await runTransaction(db, async (transaction) => {
     const json = jsonIn(await transaction.get(copyRef(db)))
     const albums = json ? unpack(json) : null
     const album = albums?.get(albumId)
-    if (!albums || !album || album.hasComments) return
-    albums.set(albumId, { ...album, hasComments: true })
+    if (!albums || !album || Boolean(album.hasComments) === hasComments) return
+    const { hasComments: _, ...rest } = album
+    albums.set(albumId, hasComments ? { ...rest, hasComments } : rest)
     transaction.set(copyRef(db), { json: pack(albums) })
   })
 }
