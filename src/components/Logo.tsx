@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { countThing } from '../analytics.ts'
 import styles from './Logo.module.css'
 
 const dark = '#141a26'
@@ -88,7 +89,10 @@ export default function Logo() {
         type="button"
         className={styles.crown}
         aria-label={headphones ? 'Switch the logo to earbuds' : 'Switch the logo to headphones'}
-        onClick={() => setHeadphones(!headphones)}
+        onClick={() => {
+          if (!headphones) countThing('surprise', 'Headphones')
+          setHeadphones(!headphones)
+        }}
       />
     </span>
   )

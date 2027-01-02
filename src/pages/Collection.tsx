@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { decadeOf } from '../stats.ts'
+import { countThing } from '../analytics.ts'
 import { albumNumberName, genreNames, labelNames, listAlbums, specialties, type Album } from '../albums.ts'
 import { artistNames, compareArtists, compareNames, hasWords, letterOf, otherArtistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
@@ -79,11 +80,24 @@ export default function Collection() {
     fetchAlbums()
   }, [])
 
+  const otherNames = otherArtistNames(albums ?? [])
+  const namesOf = (album: Album) => otherNames.filter((other) => artistNames(album).includes(other.artist)).map((other) => other.name)
+
+  // A search for something I don't have. Waits until they stop typing. Leaves out anything that
+  // could be an email address.
+  const wanted = search.trim().toLowerCase()
+  const isMissing =
+    wanted.length > 2 && !wanted.includes('@') && Boolean(albums?.length) && !albums?.some((album) => matchesSearch(album, search, namesOf(album)))
+  useEffect(() => {
+    if (!isMissing) return
+    const wait = setTimeout(() => countThing('missing', wanted), 1500)
+    return () => clearTimeout(wait)
+  }, [isMissing, wanted])
+
   const genres = [...new Set(albums?.flatMap(genreNames))].sort()
   // Whole decades first, then single years.
   const years = [...new Set(albums?.map((album) => decadeOf(album.year)))].sort()
     .concat([...new Set(albums?.map((album) => String(album.year)))].sort())
-  const otherNames = otherArtistNames(albums ?? [])
   const artists = [...new Set([...(albums?.flatMap(artistNames) ?? []), ...otherNames.map(({ name }) => name)])].sort(compareNames)
   const artistNotes = new Map(otherNames.map(({ name, artist: filedUnder }) => [name, filedUnder]))
   // Picking "Lil' Romeo" shows everything filed under Romeo Miller.
@@ -102,11 +116,7 @@ export default function Collection() {
     (label === '' || labelNames(album).includes(label)) &&
     (number === '' || (album.albumNumber !== undefined && albumNumberName(album.albumNumber) === number)) &&
     (specialty === '' || specialties(album).includes(specialty)) &&
-    matchesSearch(
-      album,
-      search,
-      otherNames.filter((other) => artistNames(album).includes(other.artist)).map((other) => other.name),
-    )
+    matchesSearch(album, search, namesOf(album))
   )
   // The letters go with A to Z order, by album or by artist. By release date, there are none.
   const byAlbum = sortBy.startsWith('Album')

@@ -2,8 +2,10 @@ import styles from './CrownRating.module.css'
 
 // Works for any number from 0 to 5, so it can show halves and averages.
 export default function CrownRating({ rating }: { rating: number }) {
+  const words = `${rating} out of 5 crowns`
   return (
-    <span className={styles.crowns} role="img" aria-label={`${rating} out of 5 crowns`}>
+    // The title shows when someone points at it.
+    <span className={styles.crowns} role="img" aria-label={words} title={words}>
       {[1, 2, 3, 4, 5].map((number) => {
         // How much of this crown to show, from 0 (none) to 1 (all).
         const filled = Math.min(Math.max(rating - (number - 1), 0), 1)

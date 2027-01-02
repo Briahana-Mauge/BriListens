@@ -1,0 +1,51 @@
+.ask {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  box-sizing: border-box;
+  width: min(760px, 100% - 24px);
+  padding: 14px 18px;
+  font-size: 15px;
+  background: #f4f7fb;
+  border: 1px solid #8793a5;
+  border-radius: 20px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 35%), inset 0 1px #fff;
+  translate: -50%;
+}
+
+.ask p {
+  flex: 1;
+  margin: 0;
+}
+
+.ask a {
+  color: #1a45b0;
+  font-weight: 600;
+}
+
+.ask a:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ask div {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .ask {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ask div > * {
+    flex: 1;
+  }
+}

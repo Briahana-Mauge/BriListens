@@ -1,28 +1,30 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth.ts'
 import { db } from '../firebase.ts'
+import { getPickCounts, pickKinds, type PickCounts, type PickKind } from '../picks.ts'
 import { getMyRating, getVisitorRatings, removeRating, saveRating, type VisitorRatings } from '../ratings.ts'
+import AlbumPicks from './AlbumPicks.tsx'
 import buttons from './Button.module.css'
 import CrownPicker from './CrownPicker.tsx'
 import CrownRating from './CrownRating.tsx'
 import SignInButton from './SignInButton.tsx'
 import styles from './Ratings.module.css'
 
-// Three columns: my rating, the visitor's own, which they can click, and the visitor average.
-// I rate in Admin, so I only see the first and last.
-interface Props {
-  albumId: string
-  brisRating?: number
+const words: Record<PickKind, [string, string]> = {
+  favorite: ['favorite', 'favorites'],
+  own: ['owns it', 'own it'],
+  want: ['wants it', 'want it'],
 }
 
-export default function Ratings({ albumId, brisRating }: Props) {
-  const { user, loading, isOwner } = useAuth()
+// What the visitor thinks of a CD, then what all of them say. I rate in Admin, and own all of
+// these, so I only see what they say. My own rating is with my CD's details.
+export default function Ratings({ albumId, upc }: { albumId: string; upc?: string }) {
+  const { user, isOwner } = useAuth()
   const [visitors, setVisitors] = useState<VisitorRatings | null>(null)
   const [averageFailed, setAverageFailed] = useState(false)
+  const [counts, setCounts] = useState<PickCounts | null>(null)
   // Undefined until we know, and null when they have not rated it.
   const [mine, setMine] = useState<number | null | undefined>(undefined)
-  // On phones a saved rating is small, and the Change button makes it big enough to tap again.
-  const [changing, setChanging] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [mustSignIn, setMustSignIn] = useState(false)
@@ -35,6 +37,11 @@ export default function Ratings({ albumId, brisRating }: Props) {
       console.error(error)
       setAverageFailed(true)
     })
+    // The buttons still work without the totals.
+    getPickCounts(db, albumId).then(setCounts, (error) => {
+      console.error(error)
+      setCounts({ favorite: 0, own: 0, want: 0 })
+    })
   }, [albumId])
 
   useEffect(() => {
@@ -46,7 +53,6 @@ export default function Ratings({ albumId, brisRating }: Props) {
     if (!db || !uid) return
     const before = mine
     setMine(stars)
-    setChanging(false)
     setSaving(true)
     setMessage('')
     setMustSignIn(false)
@@ -62,74 +68,51 @@ export default function Ratings({ albumId, brisRating }: Props) {
     setSaving(false)
   }
 
-  // I rate albums in Admin, so I only see everyone else's average. People who are not signed
-  // in get the crowns too, and hear about signing in when they click one.
-  const canRate = !loading && !isOwner
   const average = visitors?.count && visitors.average !== null ? Math.round(visitors.average * 10) / 10 : null
-  const count = visitors && `${visitors.count} ${visitors.count === 1 ? 'rating' : 'ratings'}`
+  const totals = pickKinds.flatMap((kind) => (counts?.[kind] ? `${counts[kind].toLocaleString()} ${words[kind][counts[kind] === 1 ? 0 : 1]}` : []))
+
+  // People who are not signed in get the crowns too, and hear about signing in when they click one.
+  const crowns = (
+    <CrownPicker
+      value={user ? (mine ?? null) : null}
+      disabled={Boolean(user) && mine === undefined}
+      onChange={user ? change : () => setMustSignIn(true)}
+    />
+  )
+  // Beside the heading, so it needs no line of its own.
+  const note =
+    !user && mustSignIn ? (
+      <span role="alert" className={styles.mustSignIn}>
+        You must <SignInButton label="sign in" className={buttons.link} /> to rate it.
+      </span>
+    ) : (
+      <>
+        <span role="status">{(user && message) || (user && mine ? `You gave it ${mine}` : 'Click a crown, or half of one, to rate it')}</span>
+        {user && mine && !saving && (
+          <button type="button" className={buttons.link} onClick={() => change(null)}>
+            Remove
+          </button>
+        )}
+      </>
+    )
 
   return (
-    <div className={styles.ratings}>
-      <div className={styles.columns}>
-        <div>
-          <h2>Bri's rating</h2>
-          {brisRating ? (
-            <>
-              <CrownRating rating={brisRating} />
-              <p className={styles.note}>{brisRating} out of 5</p>
-            </>
-          ) : (
-            <p>Not rated yet</p>
-          )}
-        </div>
-        {/* Holds its spot while it loads, and is left out if it can't. */}
-        {!averageFailed && (
-          <div>
-            <h2>Visitor average</h2>
-            {average !== null ? (
-              <>
-                <CrownRating rating={average} />
-                <p className={styles.note}>
-                  {average} out of 5 ({count})
-                </p>
-              </>
-            ) : (
-              <p>{visitors ? 'No ratings yet' : 'Loading...'}</p>
-            )}
-          </div>
+    <>
+      {!isOwner && <AlbumPicks albumId={albumId} upc={upc} counts={counts} onCounts={setCounts} crowns={crowns} note={note} />}
+      <h2 className={styles.heading}>What visitors say</h2>
+      <div className={styles.visitors}>
+        {average !== null ? (
+          <p className={styles.average}>
+            <CrownRating rating={average} />{' '}
+            <small>
+              ({visitors?.count} {visitors?.count === 1 ? 'rating' : 'ratings'})
+            </small>
+          </p>
+        ) : (
+          !averageFailed && <p>{visitors ? 'No ratings yet' : 'Loading...'}</p>
         )}
-        {canRate && (
-          <div className={user && mine && !changing ? `${styles.yours} ${styles.rated}` : styles.yours}>
-            <h2>Your rating</h2>
-            <CrownPicker
-              value={user ? (mine ?? null) : null}
-              disabled={Boolean(user) && mine === undefined}
-              onChange={user ? change : () => setMustSignIn(true)}
-            />
-            {!user && mustSignIn ? (
-              <div role="alert" className={styles.mustSignIn}>
-                You must <SignInButton label="sign in" className={buttons.link} /> to rate it.
-              </div>
-            ) : (
-              <p className={styles.note}>
-                <span role="status">
-                  {(user && message) || (user && mine ? `${mine} out of 5` : 'Click a crown, or half of one')}
-                </span>
-                {user && mine && !saving && (
-                  <>
-                    <button type="button" className={styles.change} onClick={() => setChanging(!changing)}>
-                      {changing ? 'Cancel' : 'Change'}
-                    </button>
-                    <button type="button" onClick={() => change(null)}>
-                      Remove
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
-          </div>
-        )}
+        {totals.length > 0 && <p>{totals.join(' · ')}</p>}
       </div>
-    </div>
+    </>
   )
 }

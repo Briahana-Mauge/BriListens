@@ -22,6 +22,12 @@
   font-weight: 600;
 }
 
+.cheer {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .story p a {
   color: #1a45b0;
   font-weight: 600;

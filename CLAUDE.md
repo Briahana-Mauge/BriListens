@@ -63,7 +63,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 - artworkUrl: string
 - itunesCollectionId: number, optional
 - spotifyAlbumId: string, optional
-- upc: string, optional. Digits under the barcode, as text because many start with 0. Searchable, not displayed yet. Apple can look albums up by it: `https://itunes.apple.com/lookup?upc=UPC` (tested 2026-12-27).
+- upc: string, optional. Digits under the barcode, as text because many start with 0. Searchable, and shown on the album page to people who marked it "I want it". Apple can look albums up by it: `https://itunes.apple.com/lookup?upc=UPC` (tested 2026-12-27).
 - hiddenTrackIds: number[], optional. Apple track IDs that are not on my CD.
 - explicitTrackIds: number[], optional. All the explicit songs, saved only when Apple's own labels are wrong. An empty list means none are explicit.
 - explicitSongs: string[], optional. Titles of explicit songs from `extraTracks`, ticked in Admin. One with an Apple link is explicit when Apple says so too.
@@ -114,7 +114,20 @@ These values end up in the browser and are not secrets. Security comes from the 
 - stars: number, 0.5 to 5 in half steps
 - updatedAt: timestamp
 - The document ID is the visitor's UID, so each person gets one rating per album and can change or remove it. The rules and tests cover this.
-- Shown on the album page in three columns: Bri's rating, Your rating (crowns they click), and Visitor average with the count, from Firestore aggregation. I rate in Admin, so I see the average but not the clickable crowns.
+- On the album page, my rating is the last pill under "About Bri's CD", theirs (crowns they click) is under "What about you?", and the average and count, from Firestore aggregation, are under "What visitors say". I rate in Admin, so I see the average and the pick totals but not the clickable crowns.
+
+`picks/{uid}`
+- favorite, own, want: string[]. Album IDs, the latest first. An album can't be in both `own` and `want`.
+- last: string. The album the latest change was about. The rules need it.
+- Only that person can read it. Saved with `src/picks.ts`, always together with the album's totals below.
+
+`pickCounts/{albumId}`
+- favorite, own, want: number. How many people picked it. Anyone can read it, and it never says who. The rules only accept a change that matches one in that person's `picks`.
+
+`layouts/{uid}`
+- layouts: a list of up to 2 `{ name, color, boxes }`. Each box is text, such as `artists:4`, for its name and how many of the four columns it takes.
+- showing: number. The one they used last. -1 is the default layout.
+- Only that person can read it. The boxes, colors, and starting layouts are in `src/statsLayout.ts`.
 
 `users/{uid}`
 - username: string, 3 to 20 letters, numbers, or underscores. Chosen once.
@@ -150,7 +163,7 @@ These values end up in the browser and are not secrets. Security comes from the 
 
 `listAlbums` keeps the albums for 10 minutes, so moving around the site does not load them all again. Saving, editing, or deleting one clears that. Admin always asks for fresh ones.
 
-Get totals with Firestore's aggregation queries. Do not store a counter on the album.
+Get totals with Firestore's aggregation queries. Do not store a counter on the album. `pickCounts` is the exception, because those lists are private and can't be counted from the browser.
 
 ## Firestore rules
 
@@ -242,11 +255,15 @@ If neither route works, use the Spotify embed for all albums. Apple's [terms](ht
 - `/favorites` My favorite albums, songs, and cover art, with a switch between them. Music keeps playing on any of them. It opens on whichever one I picked in Admin, which also goes first in the switch. Albums are the ones marked `favorite`. `?show=albums` and `?show=songs` go straight to those, and `?show=covers` the ones marked `favoriteCover`, as a gallery of large flat covers. Albums with the most crowned songs come first, with the count under each. Covers go by date, oldest first. The songs side has every song I gave a crown, sorted by title, artist, or album, playing one preview after another. Autoplay (on at first) and Shuffle buttons control that. Shows 10 songs per page, as two columns of 5 on a computer. The page never turns by itself, so people stay in control. A "Show the song that's playing" link appears when it is on another page. Each shows its cover, artist, and album link. The player's disc is blue with a yellow crown instead of an album cover. Asks Apple for up to 100 songs per request. Each switch button shows its count.
 - `/about` My story and why I made the site. The main page has only the short "Take a look" paragraph.
 - `/album/:id` Detail: artwork, full release date (or just the year if there is none), my notes, my rating, visitor ratings, a speech bubble beside the artist that jumps down to the comments, previews, related artists, comments. Previous and next links at the top follow the collection's order, and the songs and covers on both sides load early. The top part has a standard height so the player stays put when flipping through CDs. I also see an "Edit this CD" button that opens `/admin?edit=ALBUM_ID`.
-- `/stats` Fun facts about the collection, worked out in `src/stats.ts`: totals, a random CD, decades, clean or explicit (`na` counts as clean), most collected artists, labels, and genres (with ties), the CD furthest into an artist's career ("Deep in the discography"), earliest and latest release, newest addition, and where visitors and I disagree once five albums have both ratings. The bars open the collection with that filter on, such as `/?artist=Brandy` or `/?year=2000s`.
+- `/stats` Fun facts about the collection, worked out in `src/stats.ts`: totals, a random CD, decades, clean or explicit (`na` counts as clean), most collected artists, labels, and genres (with ties), the CD furthest into an artist's career ("Deep in the discography"), earliest and latest release, newest addition, and where we disagree: my ratings beside the visitor's own once they have rated five of the same albums, or beside the visitor average (`src/comparing.ts`). Those averages are in `catalogue/all` as `visitorAverage`, so Stats needs no extra reads, and opening Admin updates them, at most once an hour. Album pages ask for the live average. Signed-in visitors can move, resize, and hide the boxes, pick a card color, and save two named layouts (`StatsBoard.tsx`). Everyone else sees the default layout. The bars open the collection with that filter on, such as `/?artist=Brandy` or `/?year=2000s`.
+- `/my-cds` Not in the menu, and hidden from search engines. Signed-in visitors get here from "My CDs" beside their name. Their favorites, the CDs they own, and the ones they want, picked with the "What about you?" buttons on album pages (`AlbumPicks.tsx`). Everyone sees the totals under "What visitors say", and I see no buttons.
 - `/account` Not in the menu, and hidden from search engines. Signed-in visitors get here from "Account" beside their name. Shows their username, what they can change, and the delete button.
+- `/contact` A form that goes to listenwithbri@gmail.com, linked from the bottom of every page. Stats has a smaller one for ideas. Both are `MessageForm.tsx`, sent by Formspree (free, 50 messages a month) with no sign-in, and nothing goes in the database. Picking "A CD you should add" shows the Suggest page's album search, for people who don't want to sign in, and `/contact?about=cd` opens on it. Not Netlify Forms: on my older Netlify plan, over 100 messages in a month can pause all my sites.
 - `/privacy` What the site saves, what is public, and how to contact me at listenwithbri@gmail.com. Linked from the bottom of every page and the username form.
 - `/suggest` "What CD should Bri add next?"
-- `/admin` Owner only, in four tabs: CDs, Comments, Suggestions, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is. Settings picks what Favorites opens on, and downloads a backup, because the free plan does not make any. Never commit one.
+- `/admin` Owner only, in five tabs: CDs, Comments, Suggestions, Visitors, and Settings. `?tab=comments` opens one. Each CD is a small card that opens its edit form, where the delete button is. Settings picks what Favorites opens on, and downloads a backup, because the free plan does not make any. Never commit one.
+
+Visitor numbers: Google Analytics, in `src/analytics.ts`. One line on `/privacy` says so, because Google's terms require it. Only people in the UK and Europe are asked first, going by their time zone (`src/askFirst.ts`, `CountMe.tsx`). They can change their answer on `/privacy`. Only the real site counts, never localhost. Signing in as me marks that browser as `notAVisitor`, so my visits never count there. `countThing` also counts the songs people pick, searches that find nothing, and the headphones surprise. Leave "Page changes based on browser history events" on in Google Analytics, because that is what counts each page. The Visitors tab asks Google for my numbers with a sign-in that lasts an hour and is never saved (`src/visitors.ts`). It needs the Google Analytics Data API turned on in Google Cloud. Usernames by day come from `users`.
 
 Design: responsive, keyboard accessible, with loading, empty, and error states. The look is the 2000s CD era: silver chrome background, glossy blue (BriCoded's `#245ce2`) and metallic gold buttons, wide futuristic lettering, my crown in the logo in BriCoded's yellow (`#eff885`) with a solid dark outline, tipped on the B, which also wears wired earbuds whose cord underlines the rest of the name (the icons in `public` are the same B, crown, and earbuds on the glossy blue, with the name on the crown in the phone one, and under the B in the headphones one). An Easter egg: clicking the crown switches the earbuds for big headphones, in the logo and the browser tab, until a refresh, and a rainbow disc sliding out of each case. Show all ratings, mine and visitors', as the same yellow crowns out of 5 on a glossy blue badge, instead of stars. Use CSS Modules, with `src/index.css` for site-wide styles. The fonts are our own copies in `public/fonts`. Show covers with `cover()` from `src/cover.ts`, which picks the size and refuses Wikipedia's cookie, and load them lazily unless they are at the top of the page. Hold space for anything that loads late, so the page does not jump. Mockups: collection https://claude.ai/artifact/WhXkBcPXhRWUFSSHCRAh2g (drawn before pink became blue), album page https://claude.ai/artifact/G3CNEsuWq62ebvayAK1BH8, suggestions page https://claude.ai/artifact/J4Xctm2u5TwCiVFMz1pKh9
 

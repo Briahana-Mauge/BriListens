@@ -66,7 +66,7 @@
    flipping through them. Each size has room for two rows of labels in both groups. Notes, and a
    few CDs with more labels than that, still make it taller. */
 .details {
-  --standard: 422px;
+  --standard: 463px;
   /* For my "Edit this CD" button. */
   --edit: 0px;
   min-height: calc(var(--standard) + var(--edit));
@@ -76,16 +76,10 @@
   --edit: 58px;
 }
 
-/* From here down, the ratings take two lines. */
-@media (max-width: 1103.98px) {
-  .details {
-    --standard: 494px;
-  }
-}
-
+/* From here down, the buttons for visitors take two lines. */
 @media (max-width: 960px) {
   .details {
-    --standard: 530px;
+    --standard: 576px;
   }
 }
 
@@ -190,6 +184,17 @@
   font-weight: 400;
 }
 
+.owned .rating {
+  display: flex;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.rating [role='img'] {
+  zoom: 0.84;
+}
+
 .edit {
   display: flex;
   flex-wrap: wrap;
@@ -239,7 +244,7 @@
   }
 
   .details {
-    --standard: 472px;
+    --standard: 543px;
   }
 
   .tags {
@@ -254,6 +259,10 @@
 
   .title {
     font-size: 22px;
+  }
+
+  .rating [role='img'] {
+    zoom: 0.65;
   }
 }
 

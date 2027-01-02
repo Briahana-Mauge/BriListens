@@ -11,7 +11,7 @@ import {
   type Transaction,
 } from 'firebase/firestore'
 import { getCommentedAlbums } from './comments.ts'
-import { openCopy, readCopy, repairCopy, setCommented, type SavedAlbum } from './albumCopy.ts'
+import { openCopy, readCopy, repairCopy, setAverages, setCommented, type SavedAlbum } from './albumCopy.ts'
 import { compareArtists } from './artists.ts'
 
 export type Explicitness = 'explicit' | 'clean' | 'na'
@@ -95,6 +95,9 @@ export interface Album extends AlbumInput {
   id: string
   // At least one comment I approved. Kept only in the combined copy, never with the album.
   hasComments?: boolean
+  // What visitors rate it, also kept only in the combined copy. Updated when I open Admin, so the
+  // album page asks for the live one.
+  visitorAverage?: number
   addedAt?: Timestamp
 }
 
@@ -278,6 +281,17 @@ export async function noteComments(db: Firestore, albumId: string, hasComments: 
   if (await isOwnerLooking()) await setCommented(db, albumId, hasComments)
 }
 
+// Puts the visitor averages in the copy, so Stats does not have to ask about every album. Costs a
+// read for each one, so at most once an hour. Called when I open Admin.
+const averagesKey = 'averagesSavedAt'
+export async function refreshAverages(db: Firestore, averageOf: (albumId: string) => Promise<number | null>) {
+  if (Date.now() - Number(localStorage.getItem(averagesKey) ?? 0) < 60 * 60 * 1000) return
+  if (!(await isOwnerLooking())) return
+  if (!(await setAverages(db, averageOf))) return
+  localStorage.setItem(averagesKey, String(Date.now()))
+  forgetAlbums(db)
+}
+
 export async function countAlbums(db: Firestore): Promise<number> {
   const count = async (isPrivate: boolean) => (await getCountFromServer(collection(db, home(isPrivate)))).data().count
   const [open, hidden] = await Promise.all([count(false), ifAllowed(() => count(true), 0)])
@@ -361,6 +375,7 @@ export async function deleteAlbum(db: Firestore, id: string, before: Before = {}
     const changeCopy = await openCopy(db, transaction)
     transaction.delete(doc(db, home(before.isPrivate), id))
     ratings.forEach(({ ref }) => transaction.delete(ref))
+    transaction.delete(doc(db, 'pickCounts', id))
     changeCopy(id, null)
     saveOwnNote(transaction, db, id, '', before.ownNote)
   })

@@ -14,14 +14,8 @@
 }
 
 .intro {
-  margin: 8px 0 20px;
+  margin: 8px 0 0;
   font-size: 18px;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
 }
 
 .tile,
@@ -29,12 +23,16 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 18px 20px;
-  background: rgb(255 255 255 / 50%);
+  /* The color someone picked for their cards, or the usual see-through silver. */
+  background: var(--card, rgb(255 255 255 / 50%));
   border-radius: 20px;
   box-shadow: inset 0 1px #fff, 0 2px 8px rgb(0 0 0 / 20%);
 }
 
 .tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin: 0;
   font-size: 15px;
 }
@@ -43,10 +41,6 @@
   display: block;
   font-size: 42px;
   line-height: 1.05;
-}
-
-.card {
-  margin-top: 16px;
 }
 
 .card .small {
@@ -58,24 +52,14 @@
   margin-top: 14px;
 }
 
-.two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
+/* The box for ideas, under everything people can arrange. */
+.idea {
+  max-width: 640px;
+  margin-top: 32px;
 }
 
-.four {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
-}
-
-.four .cover {
-  width: 104px;
-}
-
-.four .featured {
-  gap: 14px;
+.idea form {
+  margin-top: 14px;
 }
 
 /* Under the heading, with room before the album. */
@@ -142,6 +126,10 @@
   margin-top: 14px;
 }
 
+.card .actions a {
+  color: #141a26;
+}
+
 .card .actions .blue {
   color: white;
 }
@@ -170,13 +158,13 @@
 
 a.row:hover,
 .columns a:hover {
-  background: rgb(255 255 255 / 70%);
+  background: var(--hover, rgb(255 255 255 / 70%));
 }
 
 .row i {
   display: block;
   height: 16px;
-  background: #245ce2;
+  background: var(--bar, #245ce2);
   border-radius: 0 4px 4px 0;
 }
 
@@ -208,7 +196,7 @@ a.row:hover,
 .columns i {
   width: min(44px, 70%);
   min-height: 2px;
-  background: #245ce2;
+  background: var(--bar, #245ce2);
   border-radius: 4px 4px 0 0;
 }
 
@@ -225,12 +213,16 @@ a.row:hover,
   flex-wrap: wrap;
   gap: 4px 20px;
   padding: 9px 0;
-  border-top: 1px solid rgb(20 26 38 / 15%);
+  border-top: 1px solid rgb(135 147 165 / 50%);
 }
 
 .gaps a {
   flex: 1 1 200px;
   font-weight: 600;
+}
+
+.card .toGo {
+  margin-top: 14px;
 }
 
 /* A row of small covers, each one a link. */
@@ -260,15 +252,6 @@ a.row:hover,
 }
 
 @media (max-width: 760px) {
-  .tiles {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .two,
-  .four {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .tile strong {
     font-size: 34px;
   }
@@ -280,6 +263,33 @@ a.row:hover,
   .cover,
   .pick .cover {
     width: 104px;
+  }
+}
+
+/* In a small box, each name goes above its bar, and covers go above their words. */
+@container (max-width: 340px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 2px 10px;
+    padding-block: 5px;
+  }
+
+  .row > span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .featured {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .columns span {
+    font-size: 12px;
+  }
+
+  .covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

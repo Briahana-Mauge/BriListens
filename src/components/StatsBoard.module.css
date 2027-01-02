@@ -1,0 +1,333 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+
+.tip {
+  margin: 6px 0 0;
+}
+
+.showing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.top select,
+.tools select,
+.tools input {
+  box-sizing: border-box;
+  min-height: 42px;
+  max-width: 100%;
+  padding: 8px 14px;
+  color: #141a26;
+  font: inherit;
+  font-size: 16px;
+  background: white;
+  border: 1px solid #8793a5;
+  border-radius: 12px;
+}
+
+.top select {
+  max-width: 230px;
+  margin-left: 6px;
+}
+
+.top select:focus-visible,
+.tools select:focus-visible,
+.tools input:focus-visible,
+.tools button:focus-visible,
+.bar button:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+/* Everything for arranging the page. Stays in sight while moving boxes, when there is room. */
+.tools {
+  position: sticky;
+  top: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  background: #f4f7fb;
+  border: 1px solid #8793a5;
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input {
+  width: 250px;
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-left: auto;
+}
+
+.actions .delete {
+  color: #a11212;
+  font-size: 15px;
+}
+
+.tools .problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: #a11212;
+  font-weight: 600;
+}
+
+.colors {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  border: 0;
+}
+
+.colors legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.colors button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #5d6a7e;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.colors [aria-pressed='true'] {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+.tools .help {
+  margin: 0;
+  font-size: 14px;
+}
+
+.hiddenBoxes {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.hiddenBoxes button {
+  min-height: 32px;
+  padding: 4px 12px;
+  color: #141a26;
+  font: inherit;
+  font-weight: 600;
+  background: white;
+  border: 1px solid #8793a5;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.message {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 11px 20px;
+  color: white;
+  background: #141a26;
+  border-radius: 22px;
+  translate: -50%;
+}
+
+/* Always on the page, so screen readers announce it when it fills in. */
+.noMessage {
+  position: absolute;
+  margin: 0;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-column: span var(--width);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.inside {
+  display: grid;
+  flex: 1;
+}
+
+/* White words and yellow bars. */
+.dark .inside {
+  color: white;
+}
+
+.dark {
+  --bar: var(--yellow);
+  --hover: rgb(255 255 255 / 15%);
+}
+
+.editing .inside {
+  border-radius: 20px;
+  outline: 2px dashed #245ce2;
+  outline-offset: -2px;
+  user-select: none;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 4px;
+  background: #f4f7fb;
+  border: 1px solid #8793a5;
+  border-radius: 12px;
+}
+
+.bar button,
+.grip {
+  min-width: 29px;
+  height: 30px;
+  padding: 0 5px;
+  color: #141a26;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 30px;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.bar button:not(:disabled):hover {
+  background: #dfe6ef;
+}
+
+.bar button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.bar .sizes [aria-pressed='true'] {
+  color: white;
+  background: #245ce2;
+}
+
+.grip {
+  box-sizing: border-box;
+  font-size: 18px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sizes {
+  display: flex;
+  margin: 0 auto;
+}
+
+.corner {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+  color: white;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+  background: var(--blue);
+  border-radius: 50%;
+  box-shadow: var(--raised);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.lifted {
+  z-index: 2;
+  opacity: 0.75;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 40%));
+}
+
+@media (max-width: 760px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .box {
+    grid-column: span min(var(--width), 2);
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  /* Medium and large are the same here, and the charts are always large. */
+  .medium,
+  .wide .sizes,
+  .corner,
+  .help span {
+    display: none;
+  }
+
+  .wide .bar button:last-child {
+    margin-left: auto;
+  }
+
+  .tools {
+    position: static;
+  }
+
+  .field,
+  .field input,
+  .field select {
+    width: 100%;
+  }
+
+  .actions {
+    margin-left: 0;
+  }
+}

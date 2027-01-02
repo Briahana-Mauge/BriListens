@@ -41,6 +41,7 @@ beforeEach(async () => {
 })
 
 test('deletes all of one person, and nobody else', async () => {
+  for (const uid of ['alice', 'bob']) await seed((db) => setDoc(doc(db, 'layouts', uid), { layouts: [], showing: -1 }))
   // Hidden after Alice rated it, so she can no longer see the album.
   await updateAlbum(as(OWNER), 'a2', { ...input, isPrivate: true })
   await deleteEverything(as('alice'), 'alice')
@@ -50,8 +51,8 @@ test('deletes all of one person, and nobody else', async () => {
       assert.deepEqual(left, ['bob', 'bob'])
     }
   })
-  for (const path of ['users/alice', 'usernames/alice_1', 'albums/a1/ratings/alice', 'albums/a2/ratings/alice']) assert.equal(await exists(path), false, path)
-  for (const path of ['users/bob', 'usernames/bob_1', 'albums/a1/ratings/bob', 'albums/a2/ratings/bob', 'albums/a1']) assert.equal(await exists(path), true, path)
+  for (const path of ['layouts/alice', 'users/alice', 'usernames/alice_1', 'albums/a1/ratings/alice', 'albums/a2/ratings/alice']) assert.equal(await exists(path), false, path)
+  for (const path of ['layouts/bob', 'users/bob', 'usernames/bob_1', 'albums/a1/ratings/bob', 'albums/a2/ratings/bob', 'albums/a1']) assert.equal(await exists(path), true, path)
   // The name is free again, and running it twice does no harm.
   await deleteEverything(as('alice'), 'alice')
   assert.equal(await claimUsername(as('carol'), 'carol', 'alice_1'), null)

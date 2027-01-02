@@ -29,10 +29,10 @@ export default function Account() {
       {user && username === null && (
         <p>You haven't picked a username yet. You'll choose one the first time you comment or suggest an album.</p>
       )}
-      <p>You can edit or delete your comments, delete your suggestions, and change or remove your ratings at any time.</p>
+      <p>You can edit or delete your comments, delete your suggestions, change or remove your ratings, take albums off <Link to="/my-cds">your lists</Link>, and change or delete your Stats page layouts at any time.</p>
 
       <h2>Delete your account</h2>
-      <p>This deletes everything above at once. Two things stay with me, and nobody else can see them:</p>
+      <p>This deletes everything above at once. Three things stay with me, and nobody else can see them:</p>
       <ul>
         <li>
           <strong>Old backups.</strong> I save copies of the site in case something breaks. Your username and posts may be
@@ -40,6 +40,10 @@ export default function Account() {
         </li>
         <li>
           <strong>Album names.</strong> I keep a list of every album people suggest, but not who suggested it.
+        </li>
+        <li>
+          <strong>Messages.</strong> Anything you sent me from the <Link to="/contact">Contact</Link> or Stats page stays in my
+          email. Ask me and I'll delete it.
         </li>
       </ul>
       <DeleteAccount />

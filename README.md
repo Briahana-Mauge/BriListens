@@ -49,6 +49,12 @@ It runs entirely on free plans, with no server of its own.
 
 **Matching the CD in my hand.** Apple's track list often differs from my copy. I can hide songs, reorder them, fix explicit labels, split discs, and add what Apple doesn't have, down to the secret song hidden at the end of the last track.
 
+**Private lists, public totals.** Visitors can mark an album as a favorite, one they own, or one they want. Everyone sees how many people did, but each list is private. The database rules only accept a new total when it matches a change to that person's own list, so nobody can fake one.
+
+**A page you can rearrange.** Signed-in visitors can drag, resize, hide, and recolor the boxes on the Stats page, then save two layouts. It works with a mouse, a finger, or only a keyboard, without a drag and drop library.
+
+**Seeing who stops by.** A private dashboard shows me daily visitors, new usernames, where people came from, and the most visited pages, using Google Analytics.
+
 **A page that holds still.** Flipping between albums used to make everything jump around. Now the top of the page keeps a standard height, and the songs and covers on either side load early, so the next CD is ready before you click. Covers load only as people scroll to them, which took the first visit on a computer from about 6 MB to 1.4 MB.
 
 **Small on purpose.** The only libraries in the finished site are React, React Router, and Firebase. The charts, the carousel, and the music player are all built from scratch.

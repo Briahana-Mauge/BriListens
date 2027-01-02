@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listAlbums, type Album } from '../albums.ts'
-import { artistNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
 import LabelKey from '../components/LabelKey.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
@@ -9,15 +8,14 @@ import SuggestForm from '../components/SuggestForm.tsx'
 import SuggestionCard from '../components/SuggestionCard.tsx'
 import SuggestionCarousel from '../components/SuggestionCarousel.tsx'
 import { db } from '../firebase.ts'
+import { findOwned } from '../owned.ts'
 import {
-  albumKey,
   deleteSuggestion,
   getSuggestions,
   groupByAlbum,
   isWaiting,
   labelGroups,
   sortByLabel,
-  type PickedAlbum,
   type Suggestion,
 } from '../suggestions.ts'
 import { waitingChanged } from '../useWaitingCount.ts'
@@ -58,16 +56,7 @@ export default function Suggest() {
     if (db) listAlbums(db).then(setCollection, console.error)
   }, [])
 
-  // Finds an album in my collection by its Apple ID, or by its title and any of its artist names.
-  const owned = useMemo(() => {
-    const ids = new Map<string | number, string>()
-    for (const album of collection) {
-      if (album.itunesCollectionId) ids.set(album.itunesCollectionId, album.id)
-      for (const artist of [album.artist, ...artistNames(album)]) ids.set(albumKey({ title: album.title, artist }), album.id)
-    }
-    return ids
-  }, [collection])
-  const ownedId = (album: PickedAlbum) => owned.get(album.itunesCollectionId ?? '') ?? owned.get(albumKey(album))
+  const ownedId = useMemo(() => findOwned(collection), [collection])
 
   async function remove(id: string) {
     if (!db) return
