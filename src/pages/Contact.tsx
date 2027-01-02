@@ -10,7 +10,8 @@ import about from './About.module.css'
 import styles from './Privacy.module.css'
 
 const aCd = 'A CD you should add'
-const topics = ['Just saying hi', aCd, 'A question', 'Feedback or an idea', "Something isn't working"]
+// The same order as the words above the form.
+const topics = ['A question', 'Feedback or an idea', aCd, "Something isn't working", 'Just saying hi']
 
 export default function Contact() {
   usePageTitle('Contact')
