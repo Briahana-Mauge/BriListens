@@ -3,26 +3,135 @@
   margin: 0 auto;
 }
 
-.page h1 {
-  margin: 0;
+/* Reads like a sentence: "Bri's favorite songs". All the words are one size, so nothing moves when
+   another one is picked. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px clamp(14px, 2vw, 26px);
 }
 
-.intro {
-  margin: 10px 0 24px;
-  font-size: 18px;
+.page h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  text-align: center;
 }
 
 .switch {
-  margin: 18px 0 14px;
+  display: flex;
+  gap: clamp(14px, 2vw, 26px);
 }
 
+.switch button {
+  padding: 2px 0 6px;
+  color: #465064;
+  font-family: Michroma, sans-serif;
+  font-size: clamp(18px, 2.4vw, 24px);
+  line-height: 1.3;
+  background: none;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  cursor: pointer;
+}
+
+.switch button:hover {
+  color: #141a26;
+  border-bottom-color: rgb(20 26 38 / 30%);
+}
+
+.switch [aria-pressed='true'] {
+  color: #1747bd;
+  /* This font has no bold, so a thin outline thickens it. */
+  -webkit-text-stroke: 0.6px currentColor;
+  border-bottom-color: #245ce2;
+}
+
+.switch button:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Only for screen readers. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.intro {
+  margin: 36px 0 42px;
+  font-size: 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The longest one takes two lines here. Room for both keeps everything under it in one place. */
+@media (max-width: 640px) {
+  .intro {
+    align-content: center;
+    min-height: 2.7em;
+    margin: 28px 0 34px;
+  }
+
+  /* Small enough to stay on one line on the smallest phones. */
+  .switch button {
+    font-size: clamp(14px, 4.7vw, 18px);
+    white-space: nowrap;
+  }
+}
+
+.intro small {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* As many columns as fit, each as wide as a CD with its disc, and all of them centered. With fewer
+   albums than columns, the empty ones close up. --size is how big a cover can be with four across,
+   and then with three, two, and one on the smaller screens below. */
 .albums {
+  --size: min(220px, (100vw - 273px) / 4.6);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
-  gap: 32px 16px;
-  margin: 28px 0 0;
+  grid-template-columns: repeat(auto-fit, calc(var(--size) * 1.15));
+  justify-content: center;
+  /* Wide enough for a disc to slide out without going under the next cover. */
+  gap: 36px 58px;
+  /* Past the edges of the rest of the page, which is narrower. */
+  margin: 28px calc(50% - 50vw + 40px) 0;
   padding: 0;
   list-style: none;
+}
+
+@media (max-width: 1300px) {
+  .albums {
+    --size: min(220px, (100vw - 222px) / 3.45);
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .albums {
+    --size: min(220px, (100vw - 162px) / 2.3);
+  }
+}
+
+/* One at a time on phones. */
+@media (max-width: 600px) {
+  .albums {
+    --size: clamp(190px, 54vw, 210px);
+    grid-template-columns: calc(var(--size) * 1.15);
+  }
+}
+
+/* Small, since it only explains the icons. In the middle on phones too, like everything else here. */
+.key.key > * {
+  justify-content: center;
+  zoom: 0.86;
 }
 
 .count {
@@ -79,11 +188,30 @@
   border-radius: 4px;
 }
 
+/* All the pages of songs, one on top of the other. Only the one that's open can be seen. */
+.pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 14px;
+}
+
+.pages > * {
+  grid-area: 1 / 1;
+}
+
+.unseen {
+  visibility: hidden;
+}
+
 .songs {
-  /* Two columns, read down and then across, like the album page. */
-  columns: 2;
+  /* Two columns, read down and then across, like the album page. Every row is as tall as the
+     tallest one on any page, so each song sits in the same spot as the one before it. */
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
   column-gap: 24px;
-  margin: 14px 0 0;
+  margin: 0;
   padding: 10px;
   list-style: none;
   background: rgb(255 255 255 / 50%);
@@ -99,7 +227,6 @@
   box-sizing: border-box;
   padding: 6px 8px;
   border-radius: 12px;
-  break-inside: avoid;
 }
 
 .songs li:hover {
@@ -130,8 +257,25 @@
   line-height: 1.3;
 }
 
+/* Two lines for the song and one for the rest. Without a limit, one very long title would make
+   every row on a phone that tall. */
+.song {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Lets the "Explicit" label show outside the title while pointing at the E. */
+.song:has([data-tip]:hover) {
+  overflow: visible;
+}
+
 .name small {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 400;
 }
@@ -166,31 +310,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 24px;
   font-weight: 600;
-}
-
-/* Looks like a link. */
-.find {
-  margin: 14px 0 -8px;
-  text-align: center;
-}
-
-.find button {
-  padding: 6px;
-  color: #1a48b0;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.find button:focus-visible {
-  outline: 3px solid #245ce2;
-  outline-offset: 2px;
-  border-radius: 6px;
 }
 
 /* Leaves a little space above the player after turning a page. */
@@ -203,12 +324,46 @@
 }
 
 .source {
+  display: flex;
+  justify-content: flex-end;
   margin: 14px 0 18px;
-  font-size: 15px;
+}
+
+/* The page buttons in the middle, with Apple's badge at the end. */
+.end {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.end > nav {
+  grid-column: 2;
+  margin: 0;
+}
+
+.end > :last-child {
+  grid-column: 3;
+  justify-self: end;
 }
 
 @media (max-width: 760px) {
   .songs {
-    columns: 1;
+    grid-template-rows: repeat(10, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .end > nav,
+  .end > :last-child {
+    grid-column: 1;
+  }
+
+  .end > :last-child {
+    justify-self: center;
   }
 }

@@ -13,13 +13,19 @@ export function PreviousNext({ album, albums }: { album: Album; albums: Album[] 
   const [previous, next] = sides
   return (
     <nav className={styles.turn} aria-label="Previous and next CD">
-      <Link to={`/album/${previous.id}`} aria-label={`Previous: ${previous.title} by ${previous.artist}`}>
+      <Link to={`/album/${previous.id}`} aria-label={`Previous CD: ${previous.title} by ${previous.artist}`}>
         <span aria-hidden="true">←</span>
         <SmallCover album={previous} />
-        <b>{previous.title}</b>
+        <span className={styles.words}>
+          <small>Previous CD</small>
+          <b>{previous.title}</b>
+        </span>
       </Link>
-      <Link to={`/album/${next.id}`} aria-label={`Next: ${next.title} by ${next.artist}`}>
-        <b>{next.title}</b>
+      <Link to={`/album/${next.id}`} aria-label={`Next CD: ${next.title} by ${next.artist}`}>
+        <span className={styles.words}>
+          <small>Next CD</small>
+          <b>{next.title}</b>
+        </span>
         <SmallCover album={next} />
         <span aria-hidden="true">→</span>
       </Link>

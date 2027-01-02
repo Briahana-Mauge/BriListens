@@ -4,9 +4,14 @@
   font-weight: 400;
 }
 
-/* The crowns, then the words. As tall as both even without crowns, so nothing moves when they load. */
+/* One line, so the songs can sit higher. As tall as the crowns even without them, so nothing
+   moves when they load. */
 .visitors {
-  min-height: 54px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 30px;
   font-size: 15px;
 }
 
@@ -22,7 +27,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
 }
 
 .average small {
@@ -32,4 +36,17 @@
 .mustSignIn {
   color: #8f1020;
   font-weight: 600;
+}
+
+@media (min-width: 600.02px) {
+  .heading {
+    margin-bottom: 5px;
+  }
+}
+
+/* The same size as my rating above it (Album.module.css). */
+@media (max-width: 760px) {
+  .average [role='img'] {
+    zoom: 0.65;
+  }
 }

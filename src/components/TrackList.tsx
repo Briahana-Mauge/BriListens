@@ -4,10 +4,11 @@ import type { Explicitness } from '../albums.ts'
 import { getSongs, getTracks, savedSongs, savedTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
 import { linkedSongIds, orderSongs, songName, specialMentions, type CdSong } from '../trackOrder.ts'
+import { usePlaylist } from '../usePlaylist.ts'
 import AppleCredit from './AppleCredit.tsx'
 import { FavoriteCrown } from './Crown.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
-import Player from './Player.tsx'
+import Player, { PlayerToggle } from './Player.tsx'
 import styles from './TrackList.module.css'
 
 interface Props {
@@ -57,7 +58,6 @@ export default function TrackList({
     const linkedIds = linkedSongIds(extraTracks).join(',')
     // Songs I typed in that Apple has on another album.
     const [linkedTracks, setLinkedTracks] = useState<AppleTrack[]>(() => savedSongs(linkedSongIds(extraTracks)) ?? [])
-    const [playingKey, setPlayingKey] = useState<string | null>(null)
     const [showUncensored, setShowUncensored] = useState(false)
 
     useEffect(() => {
@@ -107,6 +107,9 @@ export default function TrackList({
         preview: linked(song.previewId),
     }))
     const everySong: Row[] = [...songs.flatMap((song) => [song, ...song.hiddenInside]), ...mentions]
+    const { playingKey, play, nextSong, randomSong, songEnded, auto, setAuto, shuffle, setShuffle } = usePlaylist(
+        everySong.filter((song) => song.preview?.previewUrl),
+    )
     const playing = everySong.find((song) => song.key === playingKey)
     // Already there while the songs load, so nothing moves when they come in.
     // When most songs have nothing to play, such as on a mixtape, one note says so instead of every
@@ -121,15 +124,15 @@ export default function TrackList({
     const hasSwearing = everySong.some(({ title, alsoInside = [] }) => [title, ...alsoInside].some((name) => censor(name) !== name))
     const shown = (title: string) => (showUncensored ? title : censor(title))
 
-    function pick(song: Row) {
-        countThing('song', `${song.title}, ${artist}`)
-        setPlayingKey(song.key)
+    // Only songs people pick, not the ones that play by themselves.
+    function pick(song?: Row) {
+        if (song) countThing('song', `${song.title}, ${artist}`)
+        play(song)
     }
 
-    function playRandom() {
-        // Leave out the current song, so every click plays something new.
-        const choices = everySong.filter((song) => song.preview?.previewUrl && song.key !== playingKey)
-        if (choices.length) pick(choices[Math.floor(Math.random() * choices.length)])
+    function pickRandom() {
+        const song = randomSong()
+        if (song) pick(song)
     }
 
     // Such as "Hidden track", "Special bonus track", or "Hidden bonus track". A special mention is not on the CD, so it is neither.
@@ -176,7 +179,7 @@ export default function TrackList({
                         type="button"
                         className={styles.play}
                         aria-label={`${isPlaying ? 'Stop' : 'Play'} ${shown(title)}`}
-                        onClick={() => (isPlaying ? setPlayingKey(null) : pick(song))}
+                        onClick={() => pick(isPlaying ? undefined : song)}
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                             <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
@@ -191,7 +194,9 @@ export default function TrackList({
 
     return (
         <section>
-            <h2>Songs</h2>
+            <h2 className={styles.heading}>
+                Songs{hasPlayer && <small> (30-second previews)</small>}
+            </h2>
             {error && <p role="alert">{error}</p>}
             {explicitness === 'clean' && hasExplicit && (
                 <p className={styles.note}>
@@ -216,9 +221,13 @@ export default function TrackList({
                     isFavorite={playing && isFavorite(playing)}
                     src={playing?.preview?.previewUrl}
                     cover={artworkUrl}
-                    onEnded={() => setPlayingKey(null)}
-                    onShuffle={playRandom}
-                />
+                    onPlay={playable > 0 ? () => pick(nextSong()) : undefined}
+                    onEnded={songEnded}
+                    onShuffle={pickRandom}
+                >
+                    <PlayerToggle on={auto} label="Autoplay" title="Play the next song by itself" onChange={setAuto} />
+                    <PlayerToggle on={shuffle} label="Shuffle" title="Play in a random order" onChange={setShuffle} />
+                </Player>
             )}
             {hasSwearing && (
                 <p>

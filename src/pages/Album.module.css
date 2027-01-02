@@ -7,9 +7,22 @@
 .top {
   display: grid;
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-  gap: 40px 150px;
+  /* Anything extra goes at the bottom, so nothing spreads apart. */
+  grid-template-rows: auto 1fr;
+  column-gap: 150px;
   align-items: start;
-  margin: 40px 0 8px;
+  min-height: var(--standard);
+  /* Space from the previous and next links, so they don't look like part of this album. */
+  margin: 34px 0 0;
+}
+
+.left {
+  grid-row: 1 / span 2;
+}
+
+.about,
+.more {
+  grid-column: 2;
 }
 
 .case {
@@ -34,9 +47,14 @@
   position: absolute;
   inset: 4% -33% 4% 41%;
   border-radius: 50%;
-  background: var(--disc);
+  /* The same as --disc, with its middle moved over toward the edge of the cover, and a little bigger.
+     The true middle would be nearly hidden, and there is no room to slide the disc out farther. */
+  background:
+    radial-gradient(79% 79% at 55.5% 50%, var(--middle)),
+    conic-gradient(from var(--turn) at 55.5% 50%, var(--shine));
   box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
-  animation: slide-out 0.8s ease-out;
+  animation: slide-out 0.8s ease-out, spin 2s linear infinite;
+  animation-play-state: running, paused;
 }
 
 /* A second disc behind the first, for albums with more than one CD. */
@@ -50,10 +68,32 @@
   inset: 4% -41% 4% 49%;
   z-index: -1;
   border-radius: 50%;
-  background: var(--disc);
+  background: radial-gradient(circle, var(--middle)), conic-gradient(from var(--turn), var(--shine));
   box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
   rotate: 140deg;
-  animation: slide-out 1s ease-out;
+  animation: slide-out 1s ease-out, spin 2s linear infinite;
+  animation-play-state: running, paused;
+}
+
+/* Pointing at the cover or the disc spins it, and moving away stops it where it is. Only the shine
+   turns. Turning the whole disc would swing its middle around, since that is not in the center. */
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes spin {
+  to {
+    --turn: 360deg;
+  }
+}
+
+@media (hover: hover) {
+  .case:hover::before,
+  .case:hover::after {
+    animation-play-state: running;
+  }
 }
 
 @keyframes slide-out {
@@ -63,18 +103,10 @@
 }
 
 /* The same height for every CD, so the player and everything below it stay in one place when
-   flipping through them. Each size has room for two rows of labels in both groups. Notes, and a
-   few CDs with more labels than that, still make it taller. */
-.details {
-  --standard: 463px;
-  min-height: var(--standard);
-}
-
-/* From here down, the buttons for visitors take two lines. */
-@media (max-width: 960px) {
-  .details {
-    --standard: 576px;
-  }
+   flipping through them. Each size has room for what most CDs need. Notes, and a few CDs with
+   more labels than that, still make it taller. */
+.top {
+  --standard: 390px;
 }
 
 /* Room for two lines, so a long title does not push everything else down. */
@@ -224,21 +256,33 @@
   white-space: pre-line;
 }
 
-@media (max-width: 760px) {
+/* On phones, one thing under another. */
+@media (max-width: 600px) {
   .top {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    /* The player starts below the screen here, so there is no spot to hold. */
+    --standard: 0;
+    display: block;
+    margin: 36px 0 8px;
+  }
+
+  .about {
     margin-top: 28px;
   }
 
+  /* Centered together with the disc, which sticks out by a third of the cover, so there is the same
+     room on both sides. */
   .case {
-    width: min(68%, 260px);
+    --cover: min(68%, 260px);
+    width: var(--cover);
+    margin-left: calc((100% - var(--cover) * 1.33) / 2);
   }
 
-  .details {
-    --standard: 543px;
+  .double {
+    margin-left: calc((100% - var(--cover) * 1.41) / 2);
   }
+}
 
+@media (max-width: 760px) {
   .tags {
     gap: 6px;
     margin-bottom: 14px;
@@ -262,5 +306,93 @@
   .double::after,
   .case::before {
     animation: none;
+  }
+}
+
+/* On a computer, everything sits a little closer, so the whole player shows without scrolling and
+   people can tell there is more below. */
+@media (min-width: 600.02px) {
+  .page > nav {
+    margin-top: -14px;
+  }
+
+  .byline {
+    margin-bottom: 9px;
+  }
+
+  .groupTitle {
+    margin-bottom: 5px;
+  }
+
+  .tags {
+    margin-bottom: 11px;
+  }
+}
+
+/* The cover sits a little lower than the words beside it, in space that would be empty. */
+@media (min-width: 820.02px) {
+  .top {
+    margin-top: 22px;
+  }
+
+  .left {
+    margin-top: 28px;
+  }
+}
+
+/* With plenty of room, the cover is bigger. */
+@media (min-width: 1080.02px) {
+  .top {
+    grid-template-columns: 330px minmax(0, 1fr);
+    column-gap: 140px;
+  }
+}
+
+/* As the window narrows, the cover and the labels shrink a little at a time, so each group still
+   fits on the same lines and the player stays up where people can see it. The buttons do the same
+   in AlbumPicks.module.css. */
+@media (min-width: 820.02px) and (max-width: 1080px) {
+  .top {
+    grid-template-columns: calc(44.2vw - 147.6px) minmax(0, 1fr);
+    column-gap: calc(16.5vw - 38.6px);
+  }
+
+  .tags {
+    gap: calc(0.77vw - 0.3px);
+  }
+
+  .tags li {
+    padding: 5px calc(1.55vw - 2.7px);
+    font-size: calc(0.77vw + 6.7px);
+  }
+}
+
+/* A smaller window: only the title and "About the album" stay beside the cover. The rest goes
+   under both, where each group fits on one line. */
+@media (min-width: 600.02px) and (max-width: 820px) {
+  .top {
+    --standard: 504px;
+  }
+
+  .left {
+    grid-row: 1;
+  }
+
+  .more {
+    grid-column: 1 / -1;
+    margin-top: 18px;
+  }
+}
+
+/* Smaller still, and the cover shrinks along with the window. */
+@media (min-width: 600.02px) and (max-width: 760px) {
+  .top {
+    --standard: 401px;
+    grid-template-columns: 30vw minmax(0, 1fr);
+    column-gap: 15vw;
+  }
+
+  .case {
+    width: 30vw;
   }
 }

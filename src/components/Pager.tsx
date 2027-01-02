@@ -20,8 +20,14 @@ export default function Pager({ page, perPage, total, name, onTurn }: Props) {
       <button type="button" className={buttons.silver} disabled={page === 0} onClick={() => onTurn(page - 1)}>
         Previous
       </button>
-      <span role="status">
-        {name} {page * perPage + 1} to {Math.min((page + 1) * perPage, total)} of {total}
+      <span className={styles.count}>
+        <span role="status">
+          {name} {page * perPage + 1} to {Math.min((page + 1) * perPage, total)} of {total}
+        </span>
+        {/* Always room for three digits, unseen, so the buttons stay put however long the list is. */}
+        <span aria-hidden="true">
+          {name} 000 to 000 of 000
+        </span>
       </span>
       <button type="button" className={buttons.silver} disabled={(page + 1) * perPage >= total} onClick={() => onTurn(page + 1)}>
         Next

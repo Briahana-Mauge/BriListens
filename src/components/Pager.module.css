@@ -8,6 +8,19 @@
   font-weight: 600;
 }
 
+.count {
+  display: grid;
+  text-align: center;
+}
+
+.count > span {
+  grid-area: 1 / 1;
+}
+
+.count > [aria-hidden] {
+  visibility: hidden;
+}
+
 .pages button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -15,10 +28,9 @@
 
 /* On phones: the count on top, and the two buttons side by side. */
 @media (max-width: 600px) {
-  .pages span {
+  .count {
     order: -1;
     width: 100%;
-    text-align: center;
   }
 
   .pages button {

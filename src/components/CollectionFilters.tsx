@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import buttons from './Button.module.css'
 import FilterSelect from './FilterSelect.tsx'
 import styles from './CollectionFilters.module.css'
@@ -19,11 +19,15 @@ interface Props {
   filters: Filter[]
   sort: Filter
   onClear: () => void
+  // The A to Z row, when the order has one.
+  letters?: ReactNode
+  // Keeps that row on phones, where it is left out until one is picked.
+  isLetterPicked: boolean
 }
 
 // Every filter is in one silver bar where there is room, and behind a button on smaller screens.
 // Both are here, and the CSS shows one of them.
-export default function CollectionFilters({ search, onSearch, filters, sort, onClear }: Props) {
+export default function CollectionFilters({ search, onSearch, filters, sort, onClear, letters, isLetterPicked }: Props) {
   const [open, setOpen] = useState(false)
   // Each one in use, with a way to take it off.
   const inUse = filters.filter(({ value }) => value).map(({ label, value, onChange }) => ({ label, value, remove: () => onChange('') }))
@@ -73,10 +77,13 @@ export default function CollectionFilters({ search, onSearch, filters, sort, onC
         ))}
       </div>
 
-      <div className={styles.bar}>
-        {filters.map((filter) => (
-          <FilterSelect key={filter.label} {...filter} allLabel={filter.label} look="bar" />
-        ))}
+      <div className={[styles.bar, letters && styles.hasLetters, isLetterPicked && styles.inUse].filter(Boolean).join(' ')}>
+        <div className={styles.menus}>
+          {filters.map((filter) => (
+            <FilterSelect key={filter.label} {...filter} allLabel={filter.label} look="bar" />
+          ))}
+        </div>
+        {letters}
       </div>
 
       {inUse.length > 0 && (

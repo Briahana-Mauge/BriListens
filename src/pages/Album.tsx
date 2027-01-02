@@ -147,14 +147,14 @@ export default function Album() {
           <PreviousNext album={album} albums={collection} />
           <div className={album.artworkUrl ? styles.top : undefined}>
             {album.artworkUrl && (
-              <div>
+              <div className={styles.left}>
                 <div className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
                   <img {...cover(album.artworkUrl, 600)} alt="" width={300} height={300} />
                 </div>
                 {edit}
               </div>
             )}
-            <div className={styles.details}>
+            <div className={styles.about}>
               <h1 className={styles.title}>
                 <ExplicitTitle title={album.title} isExplicit={album.explicitness === 'explicit'} />
               </h1>
@@ -187,6 +187,9 @@ export default function Album() {
                   <li key={name}>{name}</li>
                 ))}
               </ul>
+            </div>
+            {/* Beside the cover too, or under it when there is less room. */}
+            <div className={styles.more}>
               <h2 className={styles.groupTitle}>About Bri's CD</h2>
               <ul className={`${styles.tags} ${styles.owned}`}>
                 <li>
@@ -220,7 +223,7 @@ export default function Album() {
                     <CrownRating rating={album.myRating} />
                   </li>
                 ) : (
-                  <li>Not rated yet</li>
+                  <li>Bri hasn't rated it yet</li>
                 )}
               </ul>
               {/* Nobody else can see a private CD, so there is nothing for visitors to say. */}

@@ -13,7 +13,7 @@ interface Props {
 // Shows only the CDs under one letter. Clicking it again brings everyone back.
 export default function LetterBar({ by, letters, picked, onPick }: Props) {
   return (
-    <div className={picked ? `${styles.letters} ${styles.inUse}` : styles.letters} role="group" aria-label={`${by} by letter`}>
+    <div className={styles.letters} role="group" aria-label={`${by} by letter`}>
       <button type="button" aria-pressed={!picked} onClick={() => onPick('')}>
         All
       </button>

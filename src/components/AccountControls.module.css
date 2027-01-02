@@ -2,8 +2,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px 12px;
-  font-size: 15px;
+  /* Shrinks along with the menu above it (App.module.css). */
+  font-size: clamp(12px, 0.75vw + 7.34px, 15px);
+}
+
+.account button {
+  font-size: inherit;
 }
 
 .signIn {
@@ -12,4 +18,11 @@
 
 .account p {
   margin: 0;
+}
+
+/* On phones, where the menu is under the logo. */
+@media (max-width: 600px) {
+  .account {
+    font-size: 15px;
+  }
 }

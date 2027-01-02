@@ -20,6 +20,7 @@ import { db } from '../firebase.ts'
 import { favoritesViews, getFavoritesFirst, type FavoritesView } from '../settings.ts'
 import styles from './Favorites.module.css'
 import { usePageTitle } from '../usePageTitle.ts'
+import { usePlaylist } from '../usePlaylist.ts'
 
 const perPage = 10
 
@@ -38,19 +39,15 @@ export default function Favorites() {
   // What I picked in Admin to show first. Null until it loads, so the page does not switch on people.
   const [first, setFirst] = useState<FavoritesView | null>(null)
   const views = [...favoritesViews].sort((a, b) => Number(b.id === first) - Number(a.id === first))
-  const view: FavoritesView = views.find(({ id }) => id === params.get('show'))?.id ?? views[0].id
+  const picked = views.find(({ id }) => id === params.get('show')) ?? views[0]
+  const view: FavoritesView = picked.id
   const [albums, setAlbums] = useState<Album[] | null>(null)
   // As they load, which is by artist.
   const [byArtist, setByArtist] = useState<FavoriteSong[] | null>(null)
   const [sortBy, setSortBy] = useState<'title' | 'artist' | 'album'>('title')
   const [error, setError] = useState('')
-  const [playingKey, setPlayingKey] = useState<string | null>(null)
-  const [auto, setAuto] = useState(true)
-  const [shuffle, setShuffle] = useState(false)
   const [page, setPage] = useState(0)
   const top = useRef<HTMLDivElement>(null)
-  // Songs heard since the music last stopped, so shuffle does not repeat any.
-  const [heard, setHeard] = useState<string[]>([])
 
   useEffect(() => {
     // Without the setting, albums go first.
@@ -81,17 +78,13 @@ export default function Favorites() {
   const favoriteCovers = albums
     ?.filter((album) => album.favoriteCover && album.artworkUrl)
     .sort((a, b) => dateOf(a).localeCompare(dateOf(b)))
-  // For the buttons. Missing while loading, and left off when there are none yet.
-  const counts = { songs: songs?.length, albums: favoriteAlbums?.length, covers: favoriteCovers?.length }
   const playable = songs?.filter((song) => song.preview?.previewUrl) ?? []
+  const { playingKey, play, nextSong, randomSong, songEnded, auto, setAuto, shuffle, setShuffle } = usePlaylist(playable)
   const playing = playable.find((song) => song.key === playingKey)
-  // The page never turns by itself. A link offers to show the song when it is on another one.
+  // Apple's badge opens the song that's playing, or the first one until something is.
+  const linked = playing ?? playable[0]
+  const credit = <AppleCredit href={linked?.preview?.trackViewUrl ?? linked?.preview?.collectionViewUrl} />
   const playingPage = playing && songs ? Math.floor(songs.indexOf(playing) / perPage) : page
-
-  function play(song?: FavoriteSong) {
-    setPlayingKey(song?.key ?? null)
-    setHeard(song ? [...heard, song.key] : [])
-  }
 
   // Only songs people pick, not the ones that play by themselves.
   function pick(song?: FavoriteSong) {
@@ -99,28 +92,21 @@ export default function Favorites() {
     play(song)
   }
 
+  function pickRandom() {
+    const song = randomSong()
+    if (song) pick(song)
+  }
+
   function show(next: FavoritesView) {
     setParams(next === first ? {} : { show: next }, { replace: true })
   }
 
-  // Keeps the player in view, since these buttons are at the bottom.
   function turnTo(next: number) {
     show('songs')
     setPage(next)
-    top.current?.scrollIntoView({ block: 'start' })
-  }
-
-  // The song after this one, or undefined when there are none left.
-  function nextSong() {
-    if (!shuffle) return playable[playable.findIndex((song) => song.key === playingKey) + 1]
-    const left = playable.filter((song) => song.key !== playingKey && !heard.includes(song.key))
-    return left[Math.floor(Math.random() * left.length)]
-  }
-
-  function playRandom() {
-    // Leave out the current song, so every click plays something new.
-    const choices = playable.filter((song) => song.key !== playingKey)
-    if (choices.length) pick(choices[Math.floor(Math.random() * choices.length)])
+    // Only when the player has scrolled off the top, as on phones. Otherwise the buttons would move
+    // out from under the mouse.
+    if (top.current && top.current.getBoundingClientRect().top < -150) top.current.scrollIntoView({ block: 'start' })
   }
 
   if (!first) {
@@ -134,17 +120,25 @@ export default function Favorites() {
 
   return (
     <div className={styles.page}>
-      <h1>Bri's favorites</h1>
-      <div className={`${bar.bar} ${styles.switch}`} role="group" aria-label="Show">
-        {views.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>
-            {label}
-            {counts[id] ? <span className={bar.badge}>{counts[id]}</span> : null}
-          </button>
-        ))}
+      {/* The title is the switch: "Bri's favorite", then the one that's picked. */}
+      <div className={styles.head}>
+        <h1>
+          Bri's favorite<span className={styles.hidden}> {picked.label}</span>
+        </h1>
+        <div className={styles.switch} role="group" aria-label="Show">
+          {views.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>
+              {label.toLowerCase()}
+            </button>
+          ))}
+        </div>
       </div>
       <p className={styles.intro}>
-        {view === 'songs' && 'The songs I play the most, from all over my collection. Press play and let it run!'}
+        {view === 'songs' && (
+          <>
+            The songs I play the most, from all over my collection. <small>(30-second previews)</small>
+          </>
+        )}
         {view === 'albums' && (
           <>
             The CDs I can play from start to finish. <strong>NO SKIPS!!!!!</strong>
@@ -163,27 +157,18 @@ export default function Favorites() {
           artist={playing?.album.artist}
           src={playing?.preview?.previewUrl}
           cover="crown"
-          // With nothing playing, "next" is the first song, or a random one when shuffling.
           onPlay={() => pick(nextSong())}
-          onEnded={() => play(auto ? nextSong() : undefined)}
-          onShuffle={playRandom}
+          onEnded={songEnded}
+          // The page never turns by itself, so this goes to the one with the song on it.
+          onFind={() => turnTo(playingPage)}
+          onShuffle={pickRandom}
         >
           <PlayerToggle on={auto} label="Autoplay" title="Play the next song by itself" onChange={setAuto} />
           <PlayerToggle on={shuffle} label="Shuffle" title="Play in a random order" onChange={setShuffle} />
         </Player>
       )}
-      {playable.length > 0 && (view === 'songs' || playing) && (
-        <div className={styles.source}>
-          <AppleCredit href={playing?.preview?.trackViewUrl ?? playing?.preview?.collectionViewUrl} />
-        </div>
-      )}
-      {playing && (view !== 'songs' || playingPage !== page) && (
-        <p className={styles.find}>
-          <button type="button" onClick={() => turnTo(playingPage)}>
-            Show the song that's playing
-          </button>
-        </p>
-      )}
+      {/* With the songs, it goes under the list. */}
+      {playing && view !== 'songs' && <div className={styles.source}>{credit}</div>}
       {view === 'songs' && songs && songs.length > 1 && (
         <div className={styles.sort}>
           <span aria-hidden="true">Sort by</span>
@@ -205,51 +190,84 @@ export default function Favorites() {
         </div>
       )}
       {view === 'songs' && songs && songs.length > 0 && (
-        <ol className={styles.songs} start={page * perPage + 1}>
-          {songs.slice(page * perPage, (page + 1) * perPage).map((song) => {
-            const { key, title, album, preview } = song
-            const isPlaying = key === playingKey
-            return (
-              <li key={key} className={isPlaying ? styles.current : undefined}>
-                {album.artworkUrl ? (
-                  <img loading="lazy" {...cover(album.artworkUrl, 200)} alt="" width={46} height={46} />
-                ) : (
-                  <span className={styles.noCover} />
-                )}
-                <span className={styles.name}>
-                  <ExplicitTitle title={censor(title)} isExplicit={song.isExplicit} />
-                  <small>
-                    {album.artist}, <Link to={`/album/${album.id}`}>{album.title}</Link>
-                  </small>
-                </span>
-                {preview?.previewUrl ? (
-                  <button
-                    type="button"
-                    className={styles.play}
-                    aria-label={`${isPlaying ? 'Stop' : 'Play'} ${censor(title)}`}
-                    onClick={() => pick(isPlaying ? undefined : song)}
-                  >
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                      <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
-                    </svg>
-                  </button>
-                ) : (
-                  <span className={styles.noPreview}>No preview</span>
-                )}
-              </li>
-            )
-          })}
-        </ol>
+        <div className={styles.pages}>
+          <ol className={styles.songs} start={page * perPage + 1}>
+            {songs.slice(page * perPage, (page + 1) * perPage).map((song) => {
+              const { key, title, album, preview } = song
+              const isPlaying = key === playingKey
+              return (
+                <li key={key} className={isPlaying ? styles.current : undefined}>
+                  {album.artworkUrl ? (
+                    <img loading="lazy" {...cover(album.artworkUrl, 200)} alt="" width={46} height={46} />
+                  ) : (
+                    <span className={styles.noCover} />
+                  )}
+                  <span className={styles.name}>
+                    <span className={styles.song} title={censor(title)}>
+                      <ExplicitTitle title={censor(title)} isExplicit={song.isExplicit} />
+                    </span>
+                    <small>
+                      {album.artist}, <Link to={`/album/${album.id}`}>{album.title}</Link>
+                    </small>
+                  </span>
+                  {preview?.previewUrl ? (
+                    <button
+                      type="button"
+                      className={styles.play}
+                      aria-label={`${isPlaying ? 'Stop' : 'Play'} ${censor(title)}`}
+                      onClick={() => pick(isPlaying ? undefined : song)}
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                        <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
+                      </svg>
+                    </button>
+                  ) : (
+                    <span className={styles.noPreview}>No preview</span>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+          {/* Every other page, unseen and in the same spot, so the list is always as tall as its
+              tallest page and nothing jumps when it turns. No pictures, so nothing extra loads. */}
+          {Array.from({ length: Math.ceil(songs.length / perPage) }, (_, other) => other)
+            .filter((other) => other !== page)
+            .map((other) => (
+              <ul key={other} className={`${styles.songs} ${styles.unseen}`} aria-hidden="true">
+                {songs.slice(other * perPage, (other + 1) * perPage).map(({ key, title, album, preview, isExplicit }) => (
+                  <li key={key}>
+                    <span className={styles.noCover} />
+                    <span className={styles.name}>
+                      <span className={styles.song}>
+                        <ExplicitTitle title={censor(title)} isExplicit={isExplicit} />
+                      </span>
+                      <small>
+                        {album.artist}, {album.title}
+                      </small>
+                    </span>
+                    {preview?.previewUrl ? <span className={styles.play} /> : <span className={styles.noPreview}>No preview</span>}
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </div>
       )}
-      {view === 'songs' && songs && <Pager page={page} perPage={perPage} total={songs.length} name="Songs" onTurn={turnTo} />}
+      {view === 'songs' && songs && (
+        <div className={styles.end}>
+          <Pager page={page} perPage={perPage} total={songs.length} name="Songs" onTurn={turnTo} />
+          {playable.length > 0 && credit}
+        </div>
+      )}
       {view === 'albums' && favoriteAlbums?.length === 0 && <p>Bri is still picking favorite albums. Check back soon!</p>}
       {view === 'albums' && favoriteAlbums && favoriteAlbums.length > 0 && (
         <>
-          <IconKey albums={favoriteAlbums} />
+          <div className={styles.key}>
+            <IconKey albums={favoriteAlbums} />
+          </div>
           <ul className={styles.albums}>
             {favoriteAlbums.map((album) => (
               <li key={album.id}>
-                <AlbumCard album={album} isOwner={isOwner} />
+                <AlbumCard album={album} isOwner={isOwner} isBig />
                 {crownCount(album) > 0 && (
                   <p className={styles.count}>
                     <Crown /> {crownCount(album)} favorite {crownCount(album) === 1 ? 'song' : 'songs'}

@@ -2,6 +2,7 @@ import { cover as coverImage } from '../cover.ts'
 import { useRef, useState, type ReactNode } from 'react'
 import { FavoriteCrown } from './Crown.tsx'
 import styles from './Player.module.css'
+import tips from './Tip.module.css'
 
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
@@ -27,13 +28,15 @@ interface Props {
   // What the play button does before a song is picked. Without this it waits for one.
   onPlay?: () => void
   onEnded: () => void
+  // Clicking the song's name shows it in the list. Only needed when it can be on another page.
+  onFind?: () => void
   // Clicking the disc plays a random song.
   onShuffle: () => void
   // More buttons, such as PlayerToggle.
   children?: ReactNode
 }
 
-export default function Player({ title, artist, mark, src, cover, isFavorite, onPlay, onEnded, onShuffle, children }: Props) {
+export default function Player({ title, artist, mark, src, cover, isFavorite, onPlay, onEnded, onFind, onShuffle, children }: Props) {
   const audio = useRef<HTMLAudioElement>(null)
   const [paused, setPaused] = useState(true)
   const [time, setTime] = useState(0)
@@ -70,15 +73,17 @@ export default function Player({ title, artist, mark, src, cover, isFavorite, on
         />
       )}
 
-      <button
-        type="button"
-        className={[styles.disc, cover === 'crown' && styles.crownDisc, isPlaying && styles.spinning].filter(Boolean).join(' ')}
-        aria-label="Play a random song"
-        title="Play a random song"
-        onClick={onShuffle}
-      >
-        {cover === 'crown' ? <span className={styles.printedCrown} /> : cover && <img {...coverImage(cover, 200)} alt="" />}
-      </button>
+      {/* The label is on the outside, so it does not spin with the disc. */}
+      <span className={`${styles.discSpot} ${tips.tip}`} data-tip="Play a random song">
+        <button
+          type="button"
+          className={[styles.disc, cover === 'crown' && styles.crownDisc, isPlaying && styles.spinning].filter(Boolean).join(' ')}
+          aria-label="Play a random song"
+          onClick={onShuffle}
+        >
+          {cover === 'crown' ? <span className={styles.printedCrown} /> : cover && <img {...coverImage(cover, 200)} alt="" />}
+        </button>
+      </span>
 
       <button
         type="button"
@@ -102,13 +107,19 @@ export default function Player({ title, artist, mark, src, cover, isFavorite, on
           {failed && failedMessage()}
           {!failed && !title && (
             <>
-              <span>Pick a song to preview</span> <span>or tap the disc to shuffle</span>
+              <span>Pick a song</span> <span>or give the disc a spin</span>
             </>
           )}
           {!failed && title && (
             <>
               <span className={styles.name}>
-                {title}
+                {onFind ? (
+                  <button type="button" className={`${styles.find} ${tips.tip}`} data-tip="Show this song in the list" onClick={onFind}>
+                    <span>{title}</span>
+                  </button>
+                ) : (
+                  title
+                )}
                 {isFavorite && <> <FavoriteCrown /></>}
               </span>{' '}
               {artist && <span className={styles.artist}>{artist}</span>}
@@ -164,7 +175,7 @@ export default function Player({ title, artist, mark, src, cover, isFavorite, on
 // A button that stays on or off, and turns yellow when it is on.
 export function PlayerToggle({ on, label, title, onChange }: { on: boolean; label: string; title: string; onChange: (on: boolean) => void }) {
   return (
-    <button type="button" className={styles.toggle} aria-pressed={on} title={title} onClick={() => onChange(!on)}>
+    <button type="button" className={`${styles.toggle} ${tips.tip}`} aria-pressed={on} aria-description={title} data-tip={title} onClick={() => onChange(!on)}>
       {label}
     </button>
   )

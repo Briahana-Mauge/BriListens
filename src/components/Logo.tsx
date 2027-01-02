@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { countThing } from '../analytics.ts'
 import styles from './Logo.module.css'
+import tips from './Tip.module.css'
 
 const dark = '#141a26'
 
@@ -85,15 +86,18 @@ export default function Logo() {
           )}
         </svg>
       </Link>
-      <button
-        type="button"
-        className={styles.crown}
-        aria-label={headphones ? 'Switch the logo to earbuds' : 'Switch the logo to headphones'}
-        onClick={() => {
-          if (!headphones) countThing('surprise', 'Headphones')
-          setHeadphones(!headphones)
-        }}
-      />
+      {/* Keeps the surprise a surprise. */}
+      <span className={`${styles.crownSpot} ${tips.tip}`} data-tip={headphones ? 'Back to earbuds' : 'Click me!'}>
+        <button
+          type="button"
+          className={styles.crown}
+          aria-label={headphones ? 'Switch the logo to earbuds' : 'Switch the logo to headphones'}
+          onClick={() => {
+            if (!headphones) countThing('surprise', 'Headphones')
+            setHeadphones(!headphones)
+          }}
+        />
+      </span>
     </span>
   )
 }

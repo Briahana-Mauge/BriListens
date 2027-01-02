@@ -28,66 +28,66 @@
 }
 
 .details {
-  font-size: 14px;
+  font-size: max(12.5px, 0.875em);
 }
 .case {
+  /* A page can set --size for bigger ones. Everything else follows it. */
+  --s: var(--size, 200px);
   position: relative;
   display: block;
-  width: 200px;
-  height: 200px;
+  width: var(--s);
+  height: var(--s);
 }
 
 .case img {
   position: relative;
   display: block;
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
   object-fit: cover;
-  border-left: 8px solid #1a1f2b;
+  border-left: calc(var(--s) * 0.04) solid #1a1f2b;
   border-radius: 3px;
   box-shadow: 0 5px 14px rgb(0 0 0 / 45%);
 }
 .case::before {
   content: '';
   position: absolute;
-  top: 8px;
-  left: 46px;
-  width: 184px;
-  height: 184px;
+  top: 4%;
+  left: 23%;
+  width: 92%;
+  height: 92%;
   border-radius: 50%;
   background: var(--disc);
   box-shadow: 0 3px 9px rgb(0 0 0 / 40%);
 }
 
-/* Pointing at a CD, or scrolling to it on a phone, slides its disc out a little. */
+/* Pointing at a CD, or scrolling to it on a phone, pulls the disc halfway out, so half of its
+   center shows. The case moves a little the other way, which keeps the disc off the next album. */
+.case,
 .case::before {
   transition: transform 0.5s;
 }
 
-.card:hover .case::before,
-.card.peeking .case::before {
-  transform: translateX(40px) rotate(60deg);
+.card:hover .case,
+.card.peeking .case,
+.card.opening .case {
+  transform: translateX(calc(var(--s) * -0.1));
 }
 
-/* Choosing a CD slides its disc most of the way out before the album page opens. */
+.card:hover .case::before,
+.card.peeking .case::before {
+  transform: translateX(calc(var(--s) * 0.31)) rotate(90deg);
+}
+
+/* Choosing a CD slides its disc even farther before the album page opens. */
 .card.opening {
   position: relative;
   z-index: 1;
 }
 
 .card.opening .case::before {
-  transform: translateX(110px) rotate(180deg);
-}
-
-/* On phones the disc comes out far enough to show its center hole.
-   The min() keeps it from going past the edge of a narrow screen. */
-@media (max-width: 600px) {
-  .card.peeking .case::before {
-    transform: translateX(min(94px, calc(100vw - 268px))) rotate(120deg);
-  }
-
-  .card.opening .case::before {
-    transform: translateX(min(110px, calc(100vw - 268px))) rotate(240deg);
-  }
+  transform: translateX(calc(var(--s) * 0.55)) rotate(200deg);
 }
 
 /* A second disc behind the first, for albums with more than one CD. It follows the same moves. */
@@ -98,11 +98,11 @@
 .double::after {
   content: '';
   position: absolute;
-  top: 8px;
-  left: 62px;
+  top: 4%;
+  left: 31%;
   z-index: -1;
-  width: 184px;
-  height: 184px;
+  width: 92%;
+  height: 92%;
   border-radius: 50%;
   background: var(--disc);
   box-shadow: 0 3px 9px rgb(0 0 0 / 40%);
@@ -110,26 +110,24 @@
   transition: transform 0.5s;
 }
 
+/* The second disc reaches farther, so the case moves over more to keep it off the next album. */
+.card:hover .double,
+.card.peeking .double,
+.card.opening .double {
+  transform: translateX(calc(var(--s) * -0.16));
+}
+
 .card:hover .double::after,
 .card.peeking .double::after {
-  transform: translateX(40px) rotate(200deg);
+  transform: translateX(calc(var(--s) * 0.3)) rotate(230deg);
 }
 
 .card.opening .double::after {
-  transform: translateX(110px) rotate(320deg);
-}
-
-@media (max-width: 600px) {
-  .card.peeking .double::after {
-    transform: translateX(min(94px, calc(100vw - 284px))) rotate(260deg);
-  }
-
-  .card.opening .double::after {
-    transform: translateX(min(110px, calc(100vw - 284px))) rotate(380deg);
-  }
+  transform: translateX(calc(var(--s) * 0.55)) rotate(340deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .case,
   .double::after,
   .case::before {
     transition: none;

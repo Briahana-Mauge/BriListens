@@ -1,9 +1,19 @@
 .header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 16px 20px;
+  gap: 16px clamp(12px, 2vw, 20px);
   margin-bottom: 32px;
+}
+
+/* Lifts the logo so its letters line up with the menu, not with the menu and sign-in together. */
+@media (min-width: 600.02px) {
+  .header {
+    align-items: flex-start;
+  }
+
+  .header > :first-child {
+    margin-top: clamp(-12px, 14.2px - 2.54vw, -1px);
+  }
 }
 
 /* The menu, with my sign-in underneath. */
@@ -12,20 +22,32 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
+  min-width: 0;
 }
 
+/* Shrinks along with the logo (Logo.module.css), from about 1020px wide down to 600px. */
 .nav {
+  --side: clamp(6px, 3vw - 14.6px, 16px);
   display: flex;
   gap: 4px;
+  font-size: clamp(12.8px, 0.75vw + 8.34px, 16px);
   padding: 5px;
   background: linear-gradient(#5b6880, #1b2333 50%, #0b101b 51%, #2c3850);
   border-radius: 99px;
   box-shadow: 0 2px 5px rgb(0 0 0 / 40%), inset 0 1px rgb(255 255 255 / 50%);
 }
 
+/* One more button, which only I have, so they sit closer together. */
+.withAdmin {
+  --side: clamp(3.5px, max(1.61vw - 6.2px, 3.75vw - 22.3px), 16px);
+  font-size: clamp(12px, min(1.29vw + 4.26px, 0.75vw + 8.34px), 16px);
+  gap: clamp(0px, 1.5vw - 11.3px, 4px);
+}
+
 .nav a {
-  padding: 9px 16px;
+  padding: 0.56em var(--side);
   color: white;
+  white-space: nowrap;
   text-decoration: none;
   border-radius: 99px;
 }
@@ -81,7 +103,11 @@
 }
 
 /* On phones: the logo on top, then the menu across the full width. */
-@media (max-width: 760px) {
+@media (max-width: 600px) {
+  .header {
+    flex-wrap: wrap;
+  }
+
   .right {
     width: 100%;
   }
