@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { albumIcons, type Album } from '../albums.ts'
 import styles from './AlbumCard.module.css'
 import InsertsReminder from './InsertsReminder.tsx'
+import ScratchedReminder from './ScratchedReminder.tsx'
 import OnlyYou from './OnlyYou.tsx'
 import { AlbumIcon } from './AlbumIcon.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
@@ -60,9 +61,9 @@ export default function AlbumCard({ album, isOwner, isFirst = false }: { album: 
                     />
                 </span>
             )}
-            {isOwner && (album.needsInserts || album.isPrivate) && (
+            {isOwner && (album.needsInserts || album.doesNotPlay || album.isPrivate) && (
                 <span className={styles.reminder}>
-                    {album.isPrivate && <OnlyYou />} {album.needsInserts && <InsertsReminder />}
+                    {album.isPrivate && <OnlyYou />} {album.needsInserts && <InsertsReminder />} {album.doesNotPlay && <ScratchedReminder />}
                 </span>
             )}
             <span className={styles.title}>

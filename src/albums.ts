@@ -23,6 +23,8 @@ export interface AlbumInput {
   // A note to myself. Never saved with the album, because anyone can read those. It goes in
   // its own collection, which the rules open only for me.
   ownNote?: string
+  // My disc is too scratched to play. Saved beside my notes, so nobody else can read it either.
+  doesNotPlay?: boolean
   title: string
   artist: string
   edition: string
@@ -89,6 +91,8 @@ export interface AlbumInput {
   isHoliday?: boolean
   // Recorded at a concert.
   isLive?: boolean
+  // No album number, because it is not a studio album.
+  isMixtape?: boolean
 }
 
 export interface Album extends AlbumInput {
@@ -131,6 +135,7 @@ const optional = [
   'isSoundtrack',
   'isHoliday',
   'isLive',
+  'isMixtape',
 ] as const
 
 // "LaFace, Arista" becomes LaFace and Arista. Empty if I have not filled any in.
@@ -187,6 +192,7 @@ export function specialties(album: Album) {
   // A compilation can be filtered under several artists without being a joint album.
   if (!album.isCompilation && album.filterArtists && album.filterArtists.length > 1) names.push('Joint album')
   if (album.isLive) names.push('Live')
+  if (album.isMixtape) names.push('Mixtape')
   if (album.isSoundtrack) names.push('Soundtrack')
   return names
 }
@@ -216,10 +222,16 @@ async function loadFrom(db: Firestore, isPrivate: boolean): Promise<Album[]> {
   return snapshot.docs.map((item) => ({ ...(item.data() as AlbumInput), id: item.id, ...(isPrivate && { isPrivate }) }))
 }
 
-// My notes to myself, by album ID.
-async function loadOwnNotes(db: Firestore) {
+// What only I know about a CD, by album ID.
+type OwnInfo = Pick<AlbumInput, 'ownNote' | 'doesNotPlay'>
+async function loadOwnInfo(db: Firestore) {
   const snapshot = await getDocs(collection(db, 'privateNotes'))
-  return new Map(snapshot.docs.map((item) => [item.id, item.data().text as string]))
+  return new Map(
+    snapshot.docs.map((item): [string, OwnInfo] => {
+      const { text, doesNotPlay } = item.data() as { text?: string; doesNotPlay?: boolean }
+      return [item.id, { ...(text && { ownNote: text }), ...(doesNotPlay && { doesNotPlay }) }]
+    }),
+  )
 }
 
 // The public ones, from the combined copy when there is one. Fresh reads the real albums, and
@@ -240,9 +252,9 @@ async function loadAlbums(db: Firestore, fresh: boolean): Promise<Album[]> {
   const [open, hidden, notes] = await Promise.all([
     loadPublic(db, fresh),
     ifAllowed(() => loadFrom(db, true), []),
-    ifAllowed(() => loadOwnNotes(db), new Map<string, string>()),
+    ifAllowed(() => loadOwnInfo(db), new Map<string, OwnInfo>()),
   ])
-  const albums = [...open, ...hidden].map((album) => (notes.has(album.id) ? { ...album, ownNote: notes.get(album.id) } : album))
+  const albums = [...open, ...hidden].map((album) => ({ ...album, ...notes.get(album.id) }))
   return albums.sort((a, b) => compareArtists(a, b) || a.year - b.year)
 }
 
@@ -312,14 +324,15 @@ export async function getAlbum(db: Firestore, id: string): Promise<Album | null>
 }
 
 // Where an album is now, and the note that goes with it.
-type Before = Pick<Album, 'isPrivate' | 'ownNote'>
+type Before = Pick<Album, 'isPrivate'> & OwnInfo
 
-// Only when it changed, so nothing is lost if the old note did not load.
-function saveOwnNote(transaction: Transaction, db: Firestore, id: string, ownNote = '', before = '') {
-  const text = ownNote.trim()
-  if (text === before) return
+// Only when something changed, so nothing is lost if the old ones did not load.
+function saveOwnInfo(transaction: Transaction, db: Firestore, id: string, next: OwnInfo, before: OwnInfo = {}) {
+  const text = next.ownNote?.trim() ?? ''
+  const doesNotPlay = Boolean(next.doesNotPlay)
+  if (text === (before.ownNote ?? '') && doesNotPlay === Boolean(before.doesNotPlay)) return
   const ref = doc(db, 'privateNotes', id)
-  if (text) transaction.set(ref, { text })
+  if (text || doesNotPlay) transaction.set(ref, { ...(text && { text }), ...(doesNotPlay && { doesNotPlay }) })
   else transaction.delete(ref)
 }
 
@@ -334,21 +347,21 @@ const getRatings = async (db: Firestore, id: string) => (await getDocs(collectio
 
 // Each of these saves the album, my note, and the combined copy together, or none of them.
 
-export async function addAlbum(db: Firestore, { isPrivate, ownNote, ...input }: AlbumInput) {
+export async function addAlbum(db: Firestore, { isPrivate, ownNote, doesNotPlay, ...input }: AlbumInput) {
   const ref = doc(collection(db, home(isPrivate)))
   const album = withoutEmpty({ ...input, addedAt: Timestamp.now() })
   await runTransaction(db, async (transaction) => {
     const changeCopy = await openCopy(db, transaction)
     transaction.set(ref, album)
     if (!isPrivate) changeCopy(ref.id, album)
-    saveOwnNote(transaction, db, ref.id, ownNote)
+    saveOwnInfo(transaction, db, ref.id, { ownNote, doesNotPlay })
   })
   kept.delete(db)
   return ref.id
 }
 
 // input.isPrivate says where the album should be, and before.isPrivate where it is now.
-export async function updateAlbum(db: Firestore, id: string, { isPrivate, ownNote, ...input }: AlbumInput, before: Before = {}) {
+export async function updateAlbum(db: Firestore, id: string, { isPrivate, ownNote, doesNotPlay, ...input }: AlbumInput, before: Before = {}) {
   const from = doc(db, home(before.isPrivate), id)
   const isMoving = Boolean(isPrivate) !== Boolean(before.isPrivate)
   // So people can still delete their rating of a hidden CD along with their account.
@@ -363,7 +376,7 @@ export async function updateAlbum(db: Firestore, id: string, { isPrivate, ownNot
     if (isMoving) transaction.delete(from)
     changeCopy(id, isPrivate ? null : album)
     if (hidesRatings) transaction.set(doc(db, 'settings', 'hiddenAlbums'), { ids: arrayUnion(id) }, { merge: true })
-    saveOwnNote(transaction, db, id, ownNote, before.ownNote)
+    saveOwnInfo(transaction, db, id, { ownNote, doesNotPlay }, before)
   })
   kept.delete(db)
 }
@@ -377,7 +390,7 @@ export async function deleteAlbum(db: Firestore, id: string, before: Before = {}
     ratings.forEach(({ ref }) => transaction.delete(ref))
     transaction.delete(doc(db, 'pickCounts', id))
     changeCopy(id, null)
-    saveOwnNote(transaction, db, id, '', before.ownNote)
+    saveOwnInfo(transaction, db, id, {}, before)
   })
   kept.delete(db)
 }

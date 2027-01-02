@@ -67,13 +67,7 @@
    few CDs with more labels than that, still make it taller. */
 .details {
   --standard: 463px;
-  /* For my "Edit this CD" button. */
-  --edit: 0px;
-  min-height: calc(var(--standard) + var(--edit));
-}
-
-.details:has(.edit) {
-  --edit: 58px;
+  min-height: var(--standard);
 }
 
 /* From here down, the buttons for visitors take two lines. */
@@ -199,8 +193,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  flex-direction: row-reverse;
-  justify-content: flex-end;
   gap: 8px 12px;
   margin: 18px 0 0;
 }

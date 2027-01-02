@@ -185,6 +185,29 @@ test('the copy only needs one read', async () => {
   assert.equal((await listAlbums(env.unauthenticatedContext().firestore()))[0].title, 'Rumours')
 })
 
+test('a CD that does not play is only for me to know', async () => {
+  checkOwnerWith(async () => true)
+  const mine = ownerDb()
+  const visitor = env.unauthenticatedContext().firestore()
+  const id = await addAlbum(mine, { ...input, doesNotPlay: true })
+  await listAlbums(mine, { fresh: true })
+  const mineNow = async () => (await listAlbums(mine))[0]
+  const note = async () => (await getDoc(doc(mine, 'privateNotes', id))).data()
+  assert.equal((await mineNow()).doesNotPlay, true)
+  for (const path of ['albums/' + id, 'catalogue/all']) assert.ok(!JSON.stringify((await getDoc(doc(visitor, path))).data()).includes('doesNotPlay'), path)
+  assert.ok(!('doesNotPlay' in (await listAlbums(visitor))[0]))
+  // The note and the checkbox share a document, and neither erases the other.
+  await updateAlbum(mine, id, { ...input, doesNotPlay: true, ownNote: 'scratched' }, { doesNotPlay: true })
+  assert.deepEqual(await note(), { text: 'scratched', doesNotPlay: true })
+  await updateAlbum(mine, id, { ...input, ownNote: 'scratched' }, { doesNotPlay: true, ownNote: 'scratched' })
+  assert.deepEqual(await note(), { text: 'scratched' })
+  await updateAlbum(mine, id, { ...input, doesNotPlay: true }, { ownNote: 'scratched' })
+  assert.deepEqual(await note(), { doesNotPlay: true })
+  await deleteAlbum(mine, id, { doesNotPlay: true })
+  assert.equal(await note(), undefined)
+  checkOwnerWith(async () => false)
+})
+
 test('visitor averages stay in the copy, and never in the album', async () => {
   const mine = ownerDb()
   checkOwnerWith(async () => true)

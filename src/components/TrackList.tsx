@@ -32,7 +32,7 @@ interface Props {
 }
 
 // A song on the CD, one hidden inside another, or a special mention. Only the first has a number.
-type Row = Pick<CdSong, 'key' | 'title' | 'track'> & Partial<Pick<CdSong, 'number'>> & { preview?: AppleTrack; isInside?: boolean; alsoInside?: string[] }
+type Row = Pick<CdSong, 'key' | 'title' | 'track' | 'previewId'> & Partial<Pick<CdSong, 'number'>> & { preview?: AppleTrack; isInside?: boolean; alsoInside?: string[] }
 
 export default function TrackList({
     collectionId,
@@ -109,7 +109,11 @@ export default function TrackList({
     const everySong: Row[] = [...songs.flatMap((song) => [song, ...song.hiddenInside]), ...mentions]
     const playing = everySong.find((song) => song.key === playingKey)
     // Already there while the songs load, so nothing moves when they come in.
-    const hasPlayer = isLoading || Boolean(tracks) || everySong.some((song) => song.preview)
+    // When most songs have nothing to play, such as on a mixtape, one note says so instead of every
+    // line. Goes by the links, so it does not change while they load.
+    const playable = everySong.filter((song) => (song.track ? song.track.previewUrl : song.previewId)).length
+    const isMostlySilent = !isLoading && !error && everySong.length > 0 && playable < everySong.length / 2
+    const hasPlayer = isLoading || Boolean(tracks?.length) || everySong.some((song) => song.preview)
     const hasDiscs = songs.some(({ disc }) => disc !== songs[0].disc)
 
     const hasExplicit = tracks?.some((track) => track.trackExplicitness === 'explicit')
@@ -179,7 +183,7 @@ export default function TrackList({
                         </svg>
                     </button>
                 ) : (
-                    <span className={styles.noPreview}>No preview for this track</span>
+                    !isMostlySilent && <span className={styles.noPreview}>No preview for this track</span>
                 )}
             </li>
         )
@@ -198,6 +202,11 @@ export default function TrackList({
             {explicitness === 'explicit' && hasClean && !hasExplicit && (
                 <p className={styles.note}>
                     <strong>Note:</strong> These previews are from the clean version. Bri's copy is the explicit version.
+                </p>
+            )}
+            {isMostlySilent && (
+                <p className={styles.note}>
+                    {playable > 0 ? 'Only some of these songs have previews.' : 'There are no previews for this one.'} That's why Bri keeps the CD!
                 </p>
             )}
             {hasPlayer && (
