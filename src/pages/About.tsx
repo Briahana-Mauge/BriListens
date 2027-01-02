@@ -14,7 +14,18 @@ export default function About() {
       </p>
       <p>
         Music is still a huge part of my life. I love seeing it live, and so many of my memories have their own
-        soundtrack. This site is where I catalogue the CDs I own: my favorite albums, my collector's pieces, and the
+        soundtrack.
+      </p>
+      <p>I'm also a <em>millennial</em>, so collecting CDs was my pastime growing up, and it still is.</p>
+      <p className={styles.cheer}>Physical media FTW!</p>
+      <p>
+        The idea for this site came from a conversation with my brother about replacing the CDs I had when I was
+        younger. Along the way, I accidentally bought an album I already owned. Twice! My CDs live in a binder, but I'm
+        usually online when I'm looking for more. So why not keep a list of what I own online too? Now I can check
+        before I buy the same album a third time.
+      </p>
+      <p>
+        This site is where I catalogue the physical CDs I own: my favorite albums, my collector's pieces, and the
         staples in my household.
       </p>
       <p className={styles.name}>
