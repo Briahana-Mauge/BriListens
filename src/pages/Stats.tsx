@@ -6,6 +6,7 @@ import { useAuth } from '../auth.ts'
 import buttons from '../components/Button.module.css'
 import LoadingCD from '../components/LoadingCD.tsx'
 import MessageForm from '../components/MessageForm.tsx'
+import SignInButton from '../components/SignInButton.tsx'
 import StatsBoard from '../components/StatsBoard.tsx'
 import { db } from '../firebase.ts'
 import { compareRatings, enoughRatings, type Comparison } from '../comparing.ts'
@@ -170,6 +171,8 @@ export default function Stats() {
   const isEnough = compared !== null && compared.rated.length >= enoughRatings
   const gaps = isEnough ? biggestGaps(compared.rated) : []
   const isPersonal = Boolean(compared?.isPersonal)
+  // Any album will do once I have rated them all.
+  const ofMine = albums?.every(({ myRating }) => myRating) ? 'albums' : "of the albums I've rated"
   // How many more until they see their own.
   const toGo = compared?.own === undefined || isPersonal ? 0 : enoughRatings - compared.own
 
@@ -268,12 +271,15 @@ export default function Stats() {
     disagree: (<section className={styles.card}>
                 <h2>Where we disagree</h2>
                 <p className={styles.small}>
-                  {isPersonal ? 'The biggest gaps between my ratings and yours' : 'The biggest gaps between my ratings and the visitor average'}
+                  {isPersonal || (!isOwner && !isEnough) ? 'The biggest gaps between my ratings and yours' : 'The biggest gaps between my ratings and the visitor average'}
                 </p>
                 {!compared && <p className={styles.verdict}>Comparing ratings...</p>}
-                {/* Signed in, they get the countdown below instead. */}
-                {compared && !isEnough && toGo === 0 && (
-                  <p className={styles.verdict}>Not enough ratings yet. Rate a few albums to help fill this in!</p>
+                {/* Visitors get what they can do about it instead, below. */}
+                {compared && !isEnough && isOwner && (
+                  <p className={styles.verdict}>
+                    Waiting on visitors. So far, {compared.rated.length} of the {enoughRatings} albums this needs{' '}
+                    {compared.rated.length === 1 ? 'has' : 'have'} a rating from both of us.
+                  </p>
                 )}
                 {isEnough && gaps.length === 0 && (
                   <p className={styles.verdict}>{isPersonal ? 'You and I agree on everything so far!' : 'Visitors and I agree on everything so far!'}</p>
@@ -293,9 +299,22 @@ export default function Stats() {
                     ))}
                   </ul>
                 )}
+                {compared && !user && (
+                  <div className={isEnough ? `${styles.small} ${styles.toGo}` : styles.verdict}>
+                    <SignInButton label="Sign in" className={buttons.link} /> and rate {enoughRatings} {ofMine} to see how your ratings
+                    compare to mine.
+                  </div>
+                )}
                 {toGo > 0 && (
                   <p className={isEnough ? `${styles.small} ${styles.toGo}` : styles.verdict}>
-                    Rate {toGo} {compared?.own ? 'more ' : ''}of the albums I've rated to see how your ratings compare to mine.
+                    Rate {toGo} {compared?.own ? 'more ' : ''}
+                    {toGo === 1 && ofMine === 'albums' ? 'album' : ofMine} to see how your ratings compare to mine.
+                    {compared?.next && (
+                      <>
+                        {' '}
+                        Try <Link to={`/album/${compared.next.id}`}>{compared.next.title}</Link> next.
+                      </>
+                    )}
                   </p>
                 )}
               </section>),

@@ -32,8 +32,10 @@ export default function Catalogue({ db, onCount }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
 
   const load = useCallback(
-    () =>
-      listAlbums(db, { fresh: true })
+    // Fresh checks every album for changes made some other way. Once is enough: saving updates the
+    // combined copy too, so after that it only takes a few reads.
+    (fresh: boolean) =>
+      listAlbums(db, { fresh })
         .then((found) => {
           setAlbums(found)
           onCount(found.length)
@@ -43,7 +45,7 @@ export default function Catalogue({ db, onCount }: Props) {
   )
 
   useEffect(() => {
-    load()
+    load(true)
     // An album page may have been scrolled down when I clicked its Edit button.
     window.scrollTo(0, 0)
   }, [load])
@@ -65,7 +67,7 @@ export default function Catalogue({ db, onCount }: Props) {
     else await addAlbum(db, input)
     show(null)
     setMessage(`${isEdit ? 'Saved' : 'Added'} ${input.title}.`)
-    await load()
+    await load(false)
   }
 
   async function remove(album: Album) {
@@ -75,7 +77,7 @@ export default function Catalogue({ db, onCount }: Props) {
       await deleteAlbum(db, album.id, album)
       show(null)
       setMessage(`Deleted ${album.title}.`)
-      await load()
+      await load(false)
     } catch {
       setError(`Could not delete ${album.title}.`)
     }

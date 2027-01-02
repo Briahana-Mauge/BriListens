@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { countAlbums } from '../albums.ts'
+import { countAlbums, refreshAverages } from '../albums.ts'
 import { useAuth } from '../auth.ts'
 import AdminSuggestions from '../components/AdminSuggestions.tsx'
 import BackupSetting from '../components/BackupSetting.tsx'
@@ -11,6 +11,7 @@ import VisitorNumbers from '../components/VisitorNumbers.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
 import bar from '../components/SilverBar.module.css'
 import { db } from '../firebase.ts'
+import { getVisitorRatings } from '../ratings.ts'
 import { useWaitingCounts } from '../useWaitingCount.ts'
 import styles from './Admin.module.css'
 import { usePageTitle } from '../usePageTitle.ts'
@@ -34,7 +35,11 @@ export default function Admin() {
 
   useEffect(() => {
     // Only the number on a tab, so a failure just leaves it off.
-    if (db && isOwner) countAlbums(db).then(setCds, console.error)
+    if (!db || !isOwner) return
+    const store = db
+    countAlbums(store).then(setCds, console.error)
+    // For Stats, which works without the latest ones.
+    refreshAverages(store, async (id) => (await getVisitorRatings(store, id)).average).catch(console.error)
   }, [isOwner])
 
   function body() {

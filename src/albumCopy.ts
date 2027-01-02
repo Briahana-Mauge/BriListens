@@ -10,8 +10,9 @@ const copyRef = (db: Firestore) => doc(db, 'catalogue', 'all')
 
 // What is saved for an album, without its ID.
 export type SavedAlbum = AlbumInput & { addedAt?: Timestamp }
-// The copy also says which ones have comments, so the collection page can show it for free.
-type CopiedAlbum = SavedAlbum & Pick<Album, 'hasComments'>
+// The copy also says which ones have comments and what visitors rate them, so the collection and
+// stats pages can show it for free.
+type CopiedAlbum = SavedAlbum & Pick<Album, 'hasComments' | 'visitorAverage'>
 type Packed = Omit<CopiedAlbum, 'addedAt'> & { id: string; addedAt?: number }
 
 // Always in the same order, so two copies of the same albums are the same text.
@@ -46,7 +47,8 @@ export async function openCopy(db: Firestore, transaction: Parameters<Parameters
     // Without a copy, Admin makes one the next time it loads.
     if (!json) return
     const albums = unpack(json)
-    if (album) albums.set(id, { ...album, ...(albums.get(id)?.hasComments && { hasComments: true }) })
+    const { hasComments, visitorAverage } = albums.get(id) ?? {}
+    if (album) albums.set(id, { ...album, ...(hasComments && { hasComments }), ...(visitorAverage && { visitorAverage }) })
     else albums.delete(id)
     transaction.set(copyRef(db), { json: pack(albums) })
   }
@@ -65,12 +67,39 @@ export async function setCommented(db: Firestore, albumId: string, hasComments: 
   })
 }
 
+// Saves the visitor average of every public album. Only I can change the copy. Returns false when
+// there is no copy to put them in yet.
+export async function setAverages(db: Firestore, averageOf: (albumId: string) => Promise<number | null>): Promise<boolean> {
+  const before = jsonIn(await getDoc(copyRef(db)))
+  if (!before) return false
+  const averages = new Map(await Promise.all([...unpack(before).keys()].map(async (id) => [id, await averageOf(id)] as const)))
+  await runTransaction(db, async (transaction) => {
+    // Read again, in case an album was saved in the meantime.
+    const now = jsonIn(await transaction.get(copyRef(db)))
+    if (!now) return
+    const albums = new Map(
+      [...unpack(now)].map(([id, { visitorAverage, ...album }]) => {
+        const average = averages.has(id) ? averages.get(id) : visitorAverage
+        return [id, { ...album, ...(average && { visitorAverage: average }) }]
+      }),
+    )
+    const json = pack(albums)
+    if (json !== now) transaction.set(copyRef(db), { json })
+  })
+  return true
+}
+
 // Makes the copy the first time, and fixes it if an album was ever changed some other way, such
 // as in the Firebase console. Takes functions that load the real albums, and the IDs of the ones with comments.
 export async function repairCopy(db: Firestore, load: () => Promise<Album[]>, loadCommented: () => Promise<Set<string>>): Promise<Album[]> {
   const before = jsonIn(await getDoc(copyRef(db)))
   const [real, commented] = await Promise.all([load(), loadCommented()])
-  const albums = real.map((album) => (commented.has(album.id) ? { ...album, hasComments: true } : album))
+  // These are only in the copy, so they carry over.
+  const old = before ? unpack(before) : new Map<string, CopiedAlbum>()
+  const albums = real.map((album) => {
+    const visitorAverage = old.get(album.id)?.visitorAverage
+    return { ...album, ...(commented.has(album.id) && { hasComments: true }), ...(visitorAverage && { visitorAverage }) }
+  })
   const json = pack(new Map(albums.map(({ id, ...album }) => [id, album])))
   if (json !== before) {
     await runTransaction(db, async (transaction) => {

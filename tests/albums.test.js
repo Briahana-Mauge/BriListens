@@ -4,6 +4,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/fi
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
+import { setAverages } from '../src/albumCopy.ts'
 import { addAlbum, checkOwnerWith, countAlbums, deleteAlbum, getAlbum, listAlbums, updateAlbum } from '../src/albums.ts'
 
 const rules = readFileSync('firestore.rules', 'utf8')
@@ -182,4 +183,23 @@ test('the copy only needs one read', async () => {
     for (const { ref } of (await getDocs(collection(db, 'albums'))).docs) await deleteDoc(ref)
   })
   assert.equal((await listAlbums(env.unauthenticatedContext().firestore()))[0].title, 'Rumours')
+})
+
+test('visitor averages stay in the copy, and never in the album', async () => {
+  const mine = ownerDb()
+  checkOwnerWith(async () => true)
+  const id = await addAlbum(mine, input)
+  await listAlbums(mine, { fresh: true })
+  await setAverages(mine, async () => 3.5)
+  const seen = async () => (await listAlbums(env.unauthenticatedContext().firestore())).find((album) => album.id === id).visitorAverage
+  assert.equal(await seen(), 3.5)
+  // Editing the album, and checking the copy, both keep it.
+  await updateAlbum(mine, id, { ...input, myRating: 2 })
+  assert.equal(await seen(), 3.5)
+  await listAlbums(mine, { fresh: true })
+  assert.equal(await seen(), 3.5)
+  assert.ok(!('visitorAverage' in (await getDoc(doc(mine, 'albums', id))).data()))
+  await setAverages(mine, async () => null)
+  assert.equal(await seen(), undefined)
+  checkOwnerWith(async () => false)
 })
