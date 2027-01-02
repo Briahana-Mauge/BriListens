@@ -1,0 +1,52 @@
+.options {
+  display: flex;
+  align-items: center;
+}
+
+.sizes {
+  display: flex;
+  gap: 2px;
+}
+
+.options button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #465064;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.options button:hover {
+  color: #141a26;
+  background: rgb(20 26 38 / 9%);
+}
+
+.options [aria-pressed='true'] {
+  color: #1747bd;
+  background: rgb(255 255 255 / 65%);
+}
+
+.options button:focus-visible {
+  outline: 3px solid #245ce2;
+}
+
+/* On or off by itself, so a thin line sets it apart from the sizes. */
+.options .pages {
+  position: relative;
+  margin-left: 21px;
+}
+
+.pages::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: -11px;
+  width: 1px;
+  background: rgb(20 26 38 / 30%);
+}

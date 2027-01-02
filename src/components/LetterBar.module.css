@@ -3,21 +3,22 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 1px;
-  max-width: 1080px;
-  margin: 10px auto 0;
+  padding: 0 8px;
 }
 
+/* They share the whole row, so each one is easy to press. */
 .letters button {
-  min-width: 25px;
-  min-height: 25px;
-  padding: 1px 5px;
+  flex: 1 1 28px;
+  max-width: 52px;
+  min-height: 34px;
+  padding: 2px 4px;
   color: #1a45b0;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   background: none;
   border: 0;
-  border-radius: 7px;
+  border-radius: 99px;
   cursor: pointer;
 }
 
@@ -32,12 +33,4 @@
 
 .letters button:focus-visible {
   outline: 3px solid #245ce2;
-}
-
-/* Left out on phones, where it takes up rows, and search and the filters do the same job. It stays
-   while a letter is picked, so turning a phone sideways and back cannot leave anyone stuck. */
-@media (max-width: 760px) {
-  .letters:not(.inUse) {
-    display: none;
-  }
 }

@@ -16,6 +16,10 @@
   accent-color: #7fa6ff;
 }
 
+.discSpot {
+  display: grid;
+}
+
 .disc {
   position: relative;
   width: 64px;
@@ -108,14 +112,19 @@
 }
 
 .song {
-  flex: 1 1 220px;
+  /* Wide enough for each half of the hint to fit on one line. */
+  flex: 1 1 235px;
   display: grid;
   gap: 6px;
   min-width: 0;
 }
 
-.title {
+.title,
+.hint {
   min-width: 0;
+  /* Room for a name and the line under or over it, so the controls stay put from song to song. */
+  align-content: center;
+  min-height: 41px;
   line-height: 1.3;
 }
 
@@ -182,6 +191,40 @@
   width: 90px;
 }
 
+/* The song's name, when it can be clicked. */
+.find {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted rgb(255 255 255 / 60%);
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.find span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* So the underline is not cut off. */
+  padding-bottom: 3px;
+  margin-bottom: -3px;
+}
+
+.find:hover {
+  text-decoration: underline;
+}
+
+.find:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .extras {
   display: flex;
   gap: 8px;
@@ -242,19 +285,32 @@
   .title,
   .hint {
     grid-column: 3 / -1;
+    min-height: 62px;
   }
 
-  /* Long titles wrap here, since there is less room. Very long ones stop at three lines. */
+  /* Long titles wrap here, since there is less room. Very long ones stop at two, which
+     there is always room for. */
   .name {
     display: -webkit-box;
     white-space: normal;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
+  }
+
+  .find span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .hint {
     font-size: 14px;
     line-height: 1.35;
+  }
+
+  /* Fills each line, so it takes no more than three. */
+  .hint span {
+    display: inline;
   }
 
   .song input {

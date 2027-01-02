@@ -1,18 +1,15 @@
 import badge from '../assets/listen-on-apple-music.svg'
 import styles from './AppleCredit.module.css'
 
-// Apple asks for these words and its own badge wherever previews play, and the badge can't be
-// changed in any way. The terms: https://performance-partners.apple.com/search-api
-// The link is left out when there is nothing to open yet.
+// Apple asks for its own badge near previews, and it can't be changed in any way. This is as small
+// as Apple allows: 30 pixels tall. The words "provided courtesy of iTunes" are at the bottom of
+// every page, in App.tsx. The terms: https://performance-partners.apple.com/search-api
 export default function AppleCredit({ href }: { href?: string }) {
+  // Saves the badge's spot, so nothing moves when it shows up.
+  if (!href) return <span className={styles.badge} />
   return (
-    <div className={styles.credit}>
-      <span>Previews provided courtesy of iTunes</span>
-      {href && (
-        <a href={href} target="_blank" rel="noreferrer">
-          <img src={badge} alt="Listen on Apple Music" width={144} height={42} />
-        </a>
-      )}
-    </div>
+    <a className={styles.badge} href={href} target="_blank" rel="noreferrer">
+      <img src={badge} alt="Listen on Apple Music" width={103} height={30} />
+    </a>
   )
 }

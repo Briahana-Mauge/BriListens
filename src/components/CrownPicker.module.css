@@ -16,17 +16,18 @@
 /* Tall enough for a thumb, with the crown in the middle. */
 .spot {
   box-sizing: content-box;
-  padding: 11px 4px;
+  padding: var(--tall, 11px) 4px;
 }
 
 .spot > span {
-  inset: 11px 4px;
+  inset: var(--tall, 11px) 4px;
 }
 
 .half {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  /* A click just above or below the badge counts too, where the badge is small. */
+  top: var(--reach, 0);
+  bottom: var(--reach, 0);
   left: 0;
   width: 50%;
   cursor: pointer;

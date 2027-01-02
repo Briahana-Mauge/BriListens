@@ -1,3 +1,5 @@
+/* Works on buttons too, with the words in data-tip. It shows right away, and the browser's own label
+   (title) makes people wait. */
 .tip {
   position: relative;
 }
@@ -22,10 +24,14 @@
     opacity: 0;
     transform: translateX(-50%);
     transition: opacity 0.12s;
+    text-decoration: none;
+    text-align: center;
     pointer-events: none;
   }
 
-  .tip:hover::after {
+  .tip:hover::after,
+  .tip:focus-visible::after,
+  .tip:has(:focus-visible)::after {
     opacity: 1;
   }
 }

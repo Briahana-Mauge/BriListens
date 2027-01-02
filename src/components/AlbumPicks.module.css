@@ -12,7 +12,7 @@
   align-items: baseline;
   gap: 2px 12px;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: 12.5px;
 }
 
 .picks h2 {
@@ -32,17 +32,18 @@
   gap: 8px;
 }
 
-/* The crowns. Small enough to share the line with the buttons. */
+/* The crowns, the same height as the pills. */
 .buttons fieldset {
-  zoom: 0.76;
+  zoom: 0.725;
 }
 
+/* The same size as the pills in the other groups (.tags in Album.module.css). */
 .buttons button {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 7px 12px;
+  gap: 6px;
+  padding: 5px 14px;
   color: #141a26;
   font: inherit;
   font-size: 15px;
@@ -52,6 +53,13 @@
   border-radius: 99px;
   box-shadow: var(--raised);
   cursor: pointer;
+}
+
+/* Lets a thumb land a little above or below it. */
+.buttons button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 
 .buttons button:hover {
@@ -112,22 +120,74 @@
 
 @media (max-width: 760px) {
   .buttons {
-    gap: 6px;
+    gap: 10px 6px;
   }
 
   .buttons button {
     gap: 5px;
-    padding: 7px 10px;
-    font-size: 14px;
+    padding: 3px 10px;
+    font-size: 13px;
   }
 
   .buttons svg {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
   }
 
-  /* Bigger than on a computer, so they are easy to tap. */
+  /* The same size as the crowns in the other groups. */
   .buttons fieldset {
-    zoom: 0.88;
+    --tall: 8px;
+    --reach: -9px;
+    zoom: 0.65;
+  }
+}
+
+@media (min-width: 600.02px) {
+  .picks {
+    margin-bottom: 11px;
+  }
+
+  .top {
+    margin-bottom: 5px;
+  }
+}
+
+/* Shrinks with the window, so the crowns stay on the same line as the buttons. */
+@media (min-width: 820.02px) and (max-width: 1080px) {
+  .buttons {
+    gap: calc(0.77vw - 0.3px);
+  }
+
+  .buttons button {
+    gap: 5px;
+    padding-inline: calc(1.55vw - 2.7px);
+    font-size: calc(0.77vw + 6.7px);
+  }
+
+  .buttons svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (min-width: 960.02px) and (max-width: 1080px) {
+  .buttons fieldset {
+    zoom: 0.7;
+  }
+}
+
+@media (min-width: 820.02px) and (max-width: 960px) {
+  .buttons fieldset {
+    --tall: 12.9px;
+    zoom: 0.64;
+  }
+}
+
+/* On phones the crowns get a line of their own, so they can be big enough to tap half of one. */
+@media (max-width: 600px) {
+  .buttons fieldset {
+    --tall: 9px;
+    --reach: -4px;
+    zoom: 1.2;
   }
 }

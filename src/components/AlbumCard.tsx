@@ -9,7 +9,16 @@ import OnlyYou from './OnlyYou.tsx'
 import { AlbumIcon } from './AlbumIcon.tsx'
 import ExplicitTitle from './ExplicitTitle.tsx'
 
-export default function AlbumCard({ album, isOwner, isFirst = false }: { album: Album; isOwner: boolean; isFirst?: boolean }) {
+type Props = {
+    album: Album
+    isOwner: boolean
+    isFirst?: boolean
+    // Sharper pictures, for a page that sets --size to show them bigger.
+    isBig?: boolean
+}
+
+export default function AlbumCard({ album, isOwner, isFirst = false, isBig = false }: Props) {
+    const size = isBig ? 300 : 200
     const navigate = useNavigate()
     const [opening, setOpening] = useState(false)
     const card = useRef<HTMLAnchorElement>(null)
@@ -52,9 +61,9 @@ export default function AlbumCard({ album, isOwner, isFirst = false }: { album: 
                     <img
                         loading={isFirst ? 'eager' : 'lazy'}
                         fetchPriority={isFirst ? 'high' : 'auto'}
-                        {...cover(album.artworkUrl, 400)}
+                        {...cover(album.artworkUrl, size * 2)}
                         // Smaller ones for screens that are not extra sharp.
-                        srcSet={`${cover(album.artworkUrl, 200).src} 1x, ${cover(album.artworkUrl, 400).src} 2x`}
+                        srcSet={`${cover(album.artworkUrl, size).src} 1x, ${cover(album.artworkUrl, size * 2).src} 2x`}
                         alt=""
                         width={200}
                         height={200}

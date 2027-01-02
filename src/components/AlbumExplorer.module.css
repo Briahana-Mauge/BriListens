@@ -19,6 +19,22 @@
   border-radius: 6px;
 }
 
+.words {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+/* The next one is on the right edge. */
+.turn a:last-child .words {
+  text-align: right;
+}
+
+.words small {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
 .turn b {
   overflow: hidden;
   font-weight: 600;

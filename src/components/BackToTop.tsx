@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import styles from './BackToTop.module.css'
+import tips from './Tip.module.css'
 
 export default function BackToTop() {
   const [show, setShow] = useState(false)
@@ -21,7 +22,7 @@ export default function BackToTop() {
 
   if (!show) return null
   return (
-    <button type="button" className={styles.up} aria-label="Back to top" title="Back to top" onClick={goUp}>
+    <button type="button" className={`${styles.up} ${tips.tip}`} aria-label="Back to top" data-tip="Back to top" onClick={goUp}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 20V4M5 11l7-7 7 7" />
       </svg>

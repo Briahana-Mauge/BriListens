@@ -3,7 +3,7 @@
   display: inline-block;
   margin: 0 auto 0 8px;
   font-family: Michroma, sans-serif;
-  font-size: clamp(34px, 4.5vw, 46px);
+  font-size: clamp(27px, 4.5vw, 46px);
   font-weight: 400;
 }
 
@@ -21,12 +21,33 @@
   overflow: visible;
 }
 
-/* A button that looks like part of the drawing. */
-.crown {
+/* On phones the menu is under it, so it has more room. */
+@media (max-width: 600px) {
+  .logo {
+    font-size: 34px;
+  }
+}
+
+/* Doubled so it wins over the label's own position. */
+.crownSpot.crownSpot {
   position: absolute;
   left: 0.064em;
   top: 0;
   width: 0.64em;
+}
+
+/* The label goes under the whole logo, so it does not cover the name. */
+.crownSpot.crownSpot::after {
+  top: 250%;
+  left: 0;
+  transform: none;
+}
+
+/* A button that looks like part of the drawing. */
+.crown {
+  display: block;
+  position: relative;
+  width: 100%;
   aspect-ratio: 239 / 231;
   padding: 0;
   font-size: inherit;

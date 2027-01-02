@@ -23,8 +23,8 @@
   align-items: center;
   gap: 12px;
   box-sizing: border-box;
-  min-height: 48px;
-  /* Keeps long titles apart. Short ones stay the same height. */
+  /* Room for two lines, so every song is the same height, and so is a "Bonus track" under one. */
+  min-height: 52px;
   padding: 6px 8px 6px 12px;
   border-radius: 12px;
   break-inside: avoid;
@@ -55,9 +55,15 @@
   font-weight: 400;
 }
 
+/* Thicker letters, but no wider. Bold ones could push a long title onto another line, and move
+   every song under it. */
 .songs .current {
-  font-weight: 600;
   background: #fff;
+  -webkit-text-stroke: 0.6px currentColor;
+}
+
+.songs .current :is(button, [data-tip]) {
+  -webkit-text-stroke: 0;
 }
 
 .crown {
@@ -108,6 +114,8 @@
 
 .play:focus-visible,
 .footer {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 22px;
 }
 
@@ -132,4 +140,15 @@
 /* Holds about as much room as a CD's songs, so the rest of the page stays put. */
 .loading {
     min-height: 480px;
+}
+
+.heading small {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+@media (min-width: 600.02px) {
+  .heading {
+    margin: 8px 0 10px;
+  }
 }

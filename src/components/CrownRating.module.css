@@ -1,3 +1,8 @@
+.labelled {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 /* Yellow crowns on the same glossy blue as the pills. */
 .crowns {
   display: inline-flex;

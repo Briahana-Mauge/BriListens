@@ -49,7 +49,7 @@ export default function App() {
       <header className={styles.header}>
         <Logo />
         <div className={styles.right}>
-          <nav className={styles.nav} aria-label="Main">
+          <nav className={`${styles.nav} ${isOwner ? styles.withAdmin : ''}`} aria-label="Main">
             <NavLink to="/" end>
               Collection
             </NavLink>

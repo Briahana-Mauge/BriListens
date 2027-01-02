@@ -22,7 +22,7 @@ export default function Privacy() {
       <p>I made BriListens to share my CDs, not to collect your info. Here's everything the site keeps.</p>
 
       <h2>If you're just looking around</h2>
-      <p>You don't need an account.</p>
+      <p>You don't need an account. If you change how the albums are shown, only your device remembers it.</p>
 
       <h2>If you sign in</h2>
       <p>
@@ -85,7 +85,7 @@ export default function Privacy() {
         Email me at <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
       </p>
 
-      <p className={styles.updated}>Last updated: January 1, 2027</p>
+      <p className={styles.updated}>Last updated: January 2, 2027</p>
     </article>
   )
 }

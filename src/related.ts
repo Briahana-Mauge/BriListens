@@ -48,12 +48,16 @@ export interface RelatedArtist {
 
 // Artists in my collection who go with the ones on this CD. A pair only shows when I own CDs by both.
 export function relatedArtists(album: Album, albums: Album[], pairs: ArtistPair[]): RelatedArtist[] {
-  const mine = artistNames(album)
+  return relatedTo(artistNames(album), albums, pairs, album.id)
+}
+
+// The same, for artists by name. Covers never come from the album left out.
+export function relatedTo(mine: string[], albums: Album[], pairs: ArtistPair[], leftOut?: string): RelatedArtist[] {
   const isMine = (name: string) => mine.some((own) => plainText(own) === plainText(name))
   const found = new Map<string, RelatedArtist>()
   const add = (name: string, why: string) => {
     if (isMine(name) || found.has(plainText(name))) return
-    const theirs = albums.filter((other) => other.id !== album.id && artistNames(other).some((own) => plainText(own) === plainText(name)))
+    const theirs = albums.filter((other) => other.id !== leftOut && artistNames(other).some((own) => plainText(own) === plainText(name)))
     // One of their own before a joint album.
     const best = theirs.find((other) => artistNames(other).length === 1) ?? theirs[0]
     if (best) found.set(plainText(name), { name: artistNames(best).find((own) => plainText(own) === plainText(name)) ?? name, why, album: best })

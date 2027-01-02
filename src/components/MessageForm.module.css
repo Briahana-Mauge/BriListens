@@ -33,6 +33,13 @@
   border-radius: 12px;
 }
 
+.fields select {
+  padding-right: 42px;
+  text-overflow: ellipsis;
+  background: var(--dropdown);
+  appearance: none;
+}
+
 .fields select:focus-visible {
   outline: 3px solid #245ce2;
   outline-offset: 2px;

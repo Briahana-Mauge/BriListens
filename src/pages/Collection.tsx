@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { decadeOf } from '../stats.ts'
 import { countThing } from '../analytics.ts'
@@ -7,11 +7,21 @@ import { artistNames, compareArtists, compareNames, hasWords, letterOf, otherArt
 import { useAuth } from '../auth.ts'
 import { db } from '../firebase.ts'
 import AlbumCard from '../components/AlbumCard.tsx'
+import AlbumRow from '../components/AlbumRow.tsx'
 import { IconKey } from '../components/AlbumIcon.tsx'
+import Pager from '../components/Pager.tsx'
 import LetterBar from '../components/LetterBar.tsx'
+import SizePicker from '../components/SizePicker.tsx'
+import { savedPages, savedSize, type CoverSize } from '../coverSize.ts'
 import CollectionFilters, { type Filter } from '../components/CollectionFilters.tsx'
 import styles from './Collection.module.css'
+import tips from '../components/Tip.module.css'
+import { getArtistPairs, relatedTo, type ArtistPair } from '../related.ts'
+import { useColumns } from '../useColumns.ts'
 import { usePageTitle } from '../usePageTitle.ts'
+
+// About how many albums go on a page, rounded up to fill the last row.
+const pageSizes: Record<CoverSize, number> = { small: 28, medium: 20, large: 20, list: 40 }
 
 
 // What was searched and picked, for each visit to this page in the browser's history. Going back
@@ -26,6 +36,13 @@ interface Picks {
   sortBy: string
   search: string
   letter: string
+  turned: Turned
+}
+// The first album on the page they turned to, and the picks it goes with. Changing any of those
+// starts again from the first page.
+interface Turned {
+  picks: string
+  start: number
 }
 const remembered = new Map<string, Picks>()
 
@@ -58,10 +75,16 @@ export default function Collection() {
   const [sortBy, setSortBy] = useState(before?.sortBy ?? '')
   const [search, setSearch] = useState(before?.search ?? '')
   const [letter, setLetter] = useState(before?.letter ?? '')
+  const [size, setSize] = useState(savedSize)
+  const [hasPages, setHasPages] = useState(savedPages)
+  const [turned, setTurned] = useState<Turned>(before?.turned ?? { picks: '', start: 0 })
+  const [grid, columns] = useColumns(`${size} ${albums === null}`)
+  const top = useRef<HTMLDivElement>(null)
+  const [pairs, setPairs] = useState<ArtistPair[] | null>(null)
 
   useEffect(() => {
-    remembered.set(key, { genre, year, artist, label, number, specialty, sortBy, search, letter })
-  }, [key, genre, year, artist, label, number, specialty, sortBy, search, letter])
+    remembered.set(key, { genre, year, artist, label, number, specialty, sortBy, search, letter, turned })
+  }, [key, genre, year, artist, label, number, specialty, sortBy, search, letter, turned])
 
   useEffect(() => {
     const fetchAlbums = async () => {
@@ -79,6 +102,13 @@ export default function Collection() {
 
     fetchAlbums()
   }, [])
+
+  // Only asked for once someone picks an artist, because most visits never need it.
+  const needsPairs = artist !== '' && pairs === null
+  useEffect(() => {
+    if (!db || !needsPairs) return
+    getArtistPairs(db).then(setPairs, console.error)
+  }, [needsPairs])
 
   const otherNames = otherArtistNames(albums ?? [])
   const namesOf = (album: Album) => otherNames.filter((other) => artistNames(album).includes(other.artist)).map((other) => other.name)
@@ -134,6 +164,20 @@ export default function Collection() {
     if (sortBy === 'Artist Z to A') return compareArtists(b, a)
     return 0
   })
+  const perPage = hasPages ? Math.ceil(pageSizes[size] / columns) * columns : Math.max(1, visibleAlbums?.length ?? 0)
+  const picks = [genre, year, artist, label, number, specialty, sortBy, search, pickedLetter].join('|')
+  // Keeps the same albums in view when the size or the window changes, even though the pages do.
+  const start = turned.picks === picks && turned.start < (visibleAlbums?.length ?? 0) ? turned.start : 0
+  // So picking a letter and then All starts from the first page, not the one from before.
+  if (albums && turned.start > 0 && turned.picks !== picks) setTurned({ picks, start: 0 })
+  const page = Math.floor(start / perPage)
+
+  function turnTo(next: number) {
+    setTurned({ picks, start: next * perPage })
+    // From the buttons at the bottom to the first album on the new page.
+    top.current?.scrollIntoView({ block: 'start' })
+  }
+
   // Takes a link's filter out of the address once the filters change, so a refresh does not bring it back.
   const change = (set: (value: string) => void) => (value: string) => {
     set(value)
@@ -160,6 +204,8 @@ export default function Collection() {
     setLetter('')
     if (params.size > 0) setParams({}, { replace: true })
   }
+  const related = artist && albums && pairs ? relatedTo([wantedArtist], albums, pairs) : []
+
   return (
     <>
       <h1 className={styles.hidden}>Bri's CD collection</h1>
@@ -190,6 +236,8 @@ export default function Collection() {
           },
         }}
         onClear={clearFilters}
+        letters={letters.length > 1 && <LetterBar by={byAlbum ? 'Albums' : 'Artists'} letters={letters} picked={pickedLetter} onPick={setLetter} />}
+        isLetterPicked={pickedLetter !== ''}
       />
 
       {error && <p role="alert">{error}</p>}
@@ -197,7 +245,6 @@ export default function Collection() {
       {albums?.length === 0 && <p> No albums yet.</p>}
       {albums && albums.length > 0 && visibleAlbums?.length === 0 && <p>No albums match the current filters.</p>}
 
-      {letters.length > 1 && <LetterBar by={byAlbum ? 'Albums' : 'Artists'} letters={letters} picked={pickedLetter} onPick={setLetter} />}
       {/* Always here, so screen readers announce it when it changes. */}
       <p className={styles.showing} role="status">
         {albums && visibleAlbums && visibleAlbums.length > 0 && visibleAlbums.length < albums.length && (
@@ -206,16 +253,55 @@ export default function Collection() {
           </>
         )}
       </p>
-      <IconKey albums={visibleAlbums ?? []} />
-      <ul className={styles.grid}>
-        {visibleAlbums?.map((album, index) => (
+      {related.length > 0 && (
+        <p className={styles.related}>
+          Related artists:
+          {related.map(({ name, why }) => (
+            <button
+              key={name}
+              type="button"
+              className={tips.tip}
+              data-tip={why}
+              aria-description={why}
+              onClick={() => {
+                // Starts over, so an old filter does not hide them.
+                clearFilters()
+                setArtist(name)
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </p>
+      )}
+      {visibleAlbums && visibleAlbums.length > 0 && (
+        <div className={styles.tools} ref={top}>
+          <IconKey albums={visibleAlbums} />
+          <SizePicker
+            size={size}
+            onPick={setSize}
+            hasPages={hasPages}
+            onPages={(on) => {
+              setHasPages(on)
+              setTurned({ picks, start: 0 })
+            }}
+          />
+        </div>
+      )}
+      <ul ref={grid} className={size === 'list' ? styles.list : `${styles.grid} ${styles[size]}`}>
+        {visibleAlbums?.slice(page * perPage, (page + 1) * perPage).map((album, index) => (
 
           <li key={album.id}>
-            <AlbumCard album={album} isOwner={isOwner} isFirst={index < 4} />
+            {size === 'list' ? (
+              <AlbumRow album={album} isOwner={isOwner} />
+            ) : (
+              <AlbumCard album={album} isOwner={isOwner} isFirst={index < 4} isBig={size === 'large'} />
+            )}
           </li>
 
         ))}
       </ul>
+      <Pager page={page} perPage={perPage} total={visibleAlbums?.length ?? 0} name="Albums" onTurn={turnTo} />
     </>
   )
 }
