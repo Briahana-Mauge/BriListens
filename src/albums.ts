@@ -361,6 +361,7 @@ export async function deleteAlbum(db: Firestore, id: string, before: Before = {}
     const changeCopy = await openCopy(db, transaction)
     transaction.delete(doc(db, home(before.isPrivate), id))
     ratings.forEach(({ ref }) => transaction.delete(ref))
+    transaction.delete(doc(db, 'pickCounts', id))
     changeCopy(id, null)
     saveOwnNote(transaction, db, id, '', before.ownNote)
   })

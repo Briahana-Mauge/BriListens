@@ -83,6 +83,7 @@ const pageNames: Record<string, string> = {
   '/about': 'About',
   '/privacy': 'Privacy',
   '/account': 'Account',
+  '/my-cds': 'My CDs',
 }
 
 const albumId = (path: string) => path.match(/^\/album\/([^/]+)/)?.[1]

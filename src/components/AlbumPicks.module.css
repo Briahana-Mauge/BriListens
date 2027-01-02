@@ -1,0 +1,133 @@
+.picks {
+  margin-bottom: 18px;
+}
+
+.waiting {
+  visibility: hidden;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.picks h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.picks p {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The crowns. Small enough to share the line with the buttons. */
+.buttons fieldset {
+  zoom: 0.76;
+}
+
+.buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 12px;
+  color: #141a26;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--silver);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: var(--raised);
+  cursor: pointer;
+}
+
+.buttons button:hover {
+  filter: brightness(1.05);
+}
+
+.buttons button:focus-visible,
+.upc button:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+.buttons svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Yellow, so a picked one does not look like the blue facts about my CD above it. */
+.buttons [aria-pressed='true'] {
+  background: var(--yellow);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%), inset 0 0 0 1.5px #141a26;
+}
+
+.buttons [aria-pressed='true'] [data-fill] {
+  fill: currentColor;
+}
+
+.picks .upc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.upc button {
+  min-height: 32px;
+  padding: 5px 14px;
+  color: #141a26;
+  font: inherit;
+  font-weight: 600;
+  background: white;
+  border: 1.5px dashed #141a26;
+  border-radius: 99px;
+  cursor: pointer;
+  user-select: text;
+}
+
+.picks .problem {
+  color: #8f1020;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .buttons {
+    gap: 6px;
+  }
+
+  .buttons button {
+    gap: 5px;
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+
+  .buttons svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Bigger than on a computer, so they are easy to tap. */
+  .buttons fieldset {
+    zoom: 0.88;
+  }
+}

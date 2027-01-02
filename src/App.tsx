@@ -14,6 +14,7 @@ import Account from './pages/Account.tsx'
 import Album from './pages/Album.tsx'
 import Collection from './pages/Collection.tsx'
 import Favorites from './pages/Favorites.tsx'
+import MyCds from './pages/MyCds.tsx'
 import NotFound from './pages/NotFound.tsx'
 import Privacy from './pages/Privacy.tsx'
 import Stats from './pages/Stats.tsx'
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/about" element={<About />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/my-cds" element={<MyCds />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/suggest" element={<Suggest />} />

@@ -29,11 +29,13 @@ export default function Privacy() {
         Google shares your name, email, and profile photo with the site's sign-in system. I'm the only person who can
         look them up there. They're never shown to other visitors, and I never see your password.
       </p>
+      <p>If you customize the Stats page, your layouts are saved to your account. Other visitors can't see them.</p>
 
       <h2>What everyone can see</h2>
       <ul>
         <li>Your username</li>
         <li>Your comments and album suggestions, once I approve them</li>
+        <li>How many people favorited, own, or want each album.</li>
         <li>
           The average rating for each album. The site doesn't show who gave which rating, but ratings are stored
           publicly under a random ID that could be matched to your username.

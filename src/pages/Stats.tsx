@@ -1,12 +1,16 @@
 import { cover } from '../cover.ts'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { albumNumberName, listAlbums, type Album } from '../albums.ts'
+import { useAuth } from '../auth.ts'
 import buttons from '../components/Button.module.css'
 import LoadingCD from '../components/LoadingCD.tsx'
+import StatsBoard from '../components/StatsBoard.tsx'
 import { db } from '../firebase.ts'
+import { getLayouts, saveLayouts } from '../layouts.ts'
 import { getVisitorRatings } from '../ratings.ts'
 import { biggestGaps, collectionStats, type Count, type Gap } from '../stats.ts'
+import type { BoxId, Saved } from '../statsLayout.ts'
 import styles from './Stats.module.css'
 import { usePageTitle } from '../usePageTitle.ts'
 
@@ -91,6 +95,36 @@ export default function Stats() {
   const [pick, setPick] = useState(0)
   const [rated, setRated] = useState<Gap[] | null>(null)
 
+  const { user, loading } = useAuth()
+  const uid = user?.uid
+  // Whose layouts they are, so one person's never show for the next.
+  const [theirs, setTheirs] = useState<{ uid: string; saved: Saved | null } | null>(null)
+  const saved = theirs && theirs.uid === uid ? theirs.saved : null
+  const layoutFailed = theirs !== null && theirs.uid === uid && theirs.saved === null
+
+  useEffect(() => {
+    if (!db || !uid) return
+    getLayouts(db, uid).then(
+      (found) => setTheirs({ uid, saved: found }),
+      (caught) => {
+        console.error(caught)
+        setTheirs({ uid, saved: null })
+      },
+    )
+  }, [uid])
+
+  // Shows right away. If it can't be saved, the page goes back to how it was.
+  async function save(next: Saved) {
+    if (!db || !uid) return
+    setTheirs({ uid, saved: next })
+    try {
+      await saveLayouts(db, uid, next)
+    } catch (caught) {
+      setTheirs({ uid, saved })
+      throw caught
+    }
+  }
+
   useEffect(() => {
     if (!db) return
     const store = db
@@ -126,24 +160,15 @@ export default function Stats() {
   const mostDecade = stats ? Math.max(...stats.decades.map(({ count }) => count)) : 1
   const gaps = rated && rated.length >= enoughRatings ? biggestGaps(rated) : []
 
-  return (
-    <div className={styles.page}>
-      <h1>By the numbers</h1>
-      {error && <p role="alert">{error}</p>}
-      {!albums && !error && <LoadingCD message="Counting CDs..." />}
-      {albums?.length === 0 && <p>No albums yet.</p>}
-      {albums && stats && picked && (
-        <>
-          <p className={styles.intro}>What {albums.length} albums say about me.</p>
-          <div className={styles.tiles}>
-            <Tile number={albums.length}>albums</Tile>
-            <Tile number={stats.lastYear - stats.firstYear}>{`years of music, ${stats.firstYear} to ${stats.lastYear}`}</Tile>
-            <Tile number={stats.debuts}>debut albums</Tile>
-            <Tile number={stats.crownedSongs}>crowned songs</Tile>
-          </div>
+  // Waits for sign-in and their layout too, so the page doesn't rearrange itself in front of them.
+  const isReady = albums && !loading && (!user || saved || layoutFailed)
 
-          <div className={styles.two}>
-            <section className={styles.card}>
+  const contents: Partial<Record<BoxId, ReactNode>> = albums && stats && picked ? {
+    albums: <Tile number={albums.length}>albums</Tile>,
+    years: <Tile number={stats.lastYear - stats.firstYear}>{`years of music, ${stats.firstYear} to ${stats.lastYear}`}</Tile>,
+    debuts: <Tile number={stats.debuts}>debut albums</Tile>,
+    crowned: <Tile number={stats.crownedSongs}>crowned songs</Tile>,
+    decades: (<section className={styles.card}>
               <h2>
                 {stats.topDecade.count * 2 > albums.length ? 'Mostly' : 'More from'} the {stats.topDecade.name}
               </h2>
@@ -162,51 +187,40 @@ export default function Stats() {
                   </li>
                 ))}
               </ul>
-            </section>
-            <section className={styles.card}>
+            </section>),
+    genres: (<section className={styles.card}>
               <h2>Top genres</h2>
               <p className={styles.small}>Some albums have more than one. Click a name to see them.</p>
               <Bars counts={stats.genres} filter="genre" />
-            </section>
-          </div>
-
-          <div className={styles.two}>
-            <section className={styles.card}>
+            </section>),
+    artists: (<section className={styles.card}>
               <h2>Most collected artists</h2>
               <p className={styles.small}>Albums by each artist. Click a name to see them.</p>
               <Bars counts={stats.artists} filter="artist" />
-            </section>
-            <section className={styles.card}>
+            </section>),
+    labels: (<section className={styles.card}>
               <h2>Most collected labels</h2>
               <p className={styles.small}>Albums on each label. Click a name to see them.</p>
               <Bars counts={stats.labels} filter="label" />
-            </section>
-          </div>
-
-          <div className={styles.four}>
-            <Featured
+            </section>),
+    earliest: <Featured
               heading="Earliest release"
               album={stats.oldest}
               note={cameOut(stats.oldest)}
-            />
-            <Featured heading="Latest release" album={stats.latest} note={cameOut(stats.latest)} />
-            <Featured
+            />,
+    latest: <Featured heading="Latest release" album={stats.latest} note={cameOut(stats.latest)} />,
+    newest: (<Featured
               heading="Newest addition"
               album={stats.newest}
               note={stats.newest.addedAt ? `Added ${longDate(stats.newest.addedAt.toDate())}` : String(stats.newest.year)}
-            />
-            {stats.furthest?.albumNumber && (
-              <Featured
+            />),
+    deep: stats.furthest?.albumNumber && (<Featured
                 heading="Deep in the discography"
                 subheading="Somebody's been cranking out albums!"
                 album={stats.furthest}
                 note={`Their ${albumNumberName(stats.furthest.albumNumber).toLowerCase()} studio album`}
-              />
-            )}
-          </div>
-
-          {stats.oneAndDone.length > 0 && (
-            <section className={styles.card}>
+              />),
+    once: stats.oneAndDone.length > 0 && (<section className={styles.card}>
               <h2>So good, they only did it once</h2>
               <p className={styles.small}>One studio album, no follow-up needed. Mic drop! 🎤</p>
               <ul className={styles.covers}>
@@ -222,11 +236,8 @@ export default function Stats() {
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-
-          <div className={styles.two}>
-            <section className={styles.card}>
+            </section>),
+    clean: (<section className={styles.card}>
               <h2>Clean or explicit?</h2>
               <p className={styles.small}>Clean includes albums with no curse words to begin with.</p>
               <Bars
@@ -240,15 +251,15 @@ export default function Stats() {
                   ? 'Right down the middle!'
                   : `${Math.round((Math.max(stats.clean, stats.explicit) / albums.length) * 100)}% ${stats.clean > stats.explicit ? 'clean' : 'explicit'}!`}
               </p>
-            </section>
-            {rated && (
-              <section className={styles.card}>
+            </section>),
+    disagree: (<section className={styles.card}>
                 <h2>Where we disagree</h2>
                 <p className={styles.small}>The biggest gaps between my ratings and yours</p>
-                {rated.length < enoughRatings && (
+                {!rated && <p className={styles.verdict}>Comparing ratings...</p>}
+                {rated && rated.length < enoughRatings && (
                   <p className={styles.verdict}>Not enough ratings yet. Rate a few albums and see if we match!</p>
                 )}
-                {rated.length >= enoughRatings && gaps.length === 0 && <p className={styles.verdict}>We agree on everything so far!</p>}
+                {rated && rated.length >= enoughRatings && gaps.length === 0 && <p className={styles.verdict}>We agree on everything so far!</p>}
                 {gaps.length > 0 && (
                   <ul className={styles.gaps}>
                     {gaps.map(({ album, bri, visitors }) => (
@@ -264,11 +275,8 @@ export default function Stats() {
                     ))}
                   </ul>
                 )}
-              </section>
-            )}
-          </div>
-
-          <section className={styles.card}>
+              </section>),
+    random: (<section className={styles.card}>
             <h2>Not sure what to listen to?</h2>
             <p className={styles.small}>Here's a random CD for you to check out.</p>
             <div className={`${styles.featured} ${styles.pick}`}>
@@ -290,8 +298,29 @@ export default function Stats() {
                 </p>
               </div>
             </div>
-          </section>
-        </>
+          </section>),
+  } : {}
+
+  return (
+    <div className={styles.page}>
+      {!(isReady && stats) && <h1>By the numbers</h1>}
+      {error && <p role="alert">{error}</p>}
+      {layoutFailed && <p role="alert">Your layouts did not load. Reload to try again.</p>}
+      {!isReady && !error && <LoadingCD message="Counting CDs..." />}
+      {albums?.length === 0 && <p>No albums yet.</p>}
+      {isReady && stats && (
+        <StatsBoard
+          heading={
+            <>
+              <h1>By the numbers</h1>
+              <p className={styles.intro}>What {albums.length} albums say about me.</p>
+            </>
+          }
+          contents={contents}
+          saved={saved}
+          isSignedIn={user !== null}
+          onSave={save}
+        />
       )}
     </div>
   )

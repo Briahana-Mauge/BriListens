@@ -43,11 +43,16 @@ export default function AccountControls() {
       {user ? (
         <>
           <span>Signed in as {username ?? user.displayName ?? user.email}</span>
-          {/* Where they can delete it. Mine can't be deleted, so I don't need it. */}
+          {/* Their lists, and where they can delete the account. I don't need either one. */}
           {!isOwner && (
-            <Link to="/account" className={buttons.link}>
-              Account
-            </Link>
+            <>
+              <Link to="/my-cds" className={buttons.link}>
+                My CDs
+              </Link>
+              <Link to="/account" className={buttons.link}>
+                Account
+              </Link>
+            </>
           )}
           <button type="button" className={buttons.silver} onClick={signOut}>
             Sign out

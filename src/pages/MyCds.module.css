@@ -1,0 +1,85 @@
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.page h1 {
+  margin: 0;
+}
+
+.intro {
+  margin: 8px 0 18px;
+  font-size: 18px;
+}
+
+/* Holds its line, so the covers don't jump when it fills in. */
+.message {
+  min-height: 24px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 28px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.covers a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.covers a:hover strong {
+  text-decoration: underline;
+}
+
+.covers a:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.covers strong {
+  display: block;
+  margin-top: 10px;
+}
+
+.covers strong + span {
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.actions button {
+  min-height: 30px;
+}
+
+.empty {
+  padding: 28px;
+  text-align: center;
+  background: rgb(255 255 255 / 50%);
+  border-radius: 20px;
+  box-shadow: inset 0 1px #fff, 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.empty p {
+  margin: 0 0 16px;
+}
+
+@media (max-width: 600px) {
+  .covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 14px;
+  }
+}

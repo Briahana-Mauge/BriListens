@@ -84,6 +84,96 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == name;
     }
 
+    // The albums someone marked as a favorite, one they own, or one they want. Only they can see
+    // their lists. Every change is about one album, named in `last`, and has to change that
+    // album's totals in the same moment.
+    match /picks/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      // Empty it first, so the totals stay right.
+      allow delete: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.favorite.size() + resource.data.own.size() + resource.data.want.size() == 0;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['favorite', 'own', 'want', 'last'])
+        && shortText(request.resource.data.last, 100)
+        && changesOnePick(resource == null ? noPicks() : resource.data, request.resource.data)
+        && totalsFollow(resource == null ? noPicks() : resource.data, request.resource.data);
+    }
+    // How many people picked each album. Anyone can read it, and it never says who.
+    match /pickCounts/{albumId} {
+      allow get: if true;
+      allow delete: if isOwner();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['favorite', 'own', 'want'])
+        && getAfter(/databases/$(database)/documents/picks/$(request.auth.uid)).data.last == albumId
+        && addsUp(
+          resource == null ? { 'favorite': 0, 'own': 0, 'want': 0 } : resource.data,
+          request.resource.data,
+          exists(/databases/$(database)/documents/picks/$(request.auth.uid)) ? get(/databases/$(database)/documents/picks/$(request.auth.uid)).data : noPicks(),
+          getAfter(/databases/$(database)/documents/picks/$(request.auth.uid)).data,
+          albumId);
+    }
+    function noPicks() {
+      return { 'favorite': [], 'own': [], 'want': [] };
+    }
+    function has(list, albumId) {
+      return albumId in list ? 1 : 0;
+    }
+    function listChanges(old, new, albumId) {
+      return new is list
+        && new.size() <= 1000
+        && new.toSet().size() == new.size()
+        && new.toSet().difference(old.toSet()).hasOnly([albumId])
+        && old.toSet().difference(new.toSet()).hasOnly([albumId]);
+    }
+    function changesOnePick(old, new) {
+      return listChanges(old.favorite, new.favorite, new.last)
+        && listChanges(old.own, new.own, new.last)
+        && listChanges(old.want, new.want, new.last)
+        && !(new.last in new.own && new.last in new.want);
+    }
+    function addsUp(oldTotals, newTotals, old, new, albumId) {
+      return newTotals.favorite == oldTotals.favorite + has(new.favorite, albumId) - has(old.favorite, albumId)
+        && newTotals.own == oldTotals.own + has(new.own, albumId) - has(old.own, albumId)
+        && newTotals.want == oldTotals.want + has(new.want, albumId) - has(old.want, albumId);
+    }
+    function totalsFollow(old, new) {
+      let totals = /databases/$(database)/documents/pickCounts/$(new.last);
+      let adds = has(new.favorite, new.last) > has(old.favorite, new.last)
+        || has(new.own, new.last) > has(old.own, new.last)
+        || has(new.want, new.last) > has(old.want, new.last);
+      // Only for albums in the collection. One I deleted has no totals, and can still be taken off.
+      return (!adds || exists(/databases/$(database)/documents/albums/$(new.last)))
+        && (existsAfter(totals)
+          ? addsUp(exists(totals) ? get(totals).data : { 'favorite': 0, 'own': 0, 'want': 0 }, getAfter(totals).data, old, new, new.last)
+          : !adds);
+    }
+
+    // How someone arranged the Stats page. Only that person can see it. Two layouts at most.
+    match /layouts/{uid} {
+      allow get, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['layouts', 'showing'])
+        && request.resource.data.showing is int
+        && request.resource.data.showing >= -1
+        && request.resource.data.showing < request.resource.data.layouts.size()
+        && request.resource.data.layouts is list
+        && request.resource.data.layouts.size() <= 2
+        && (request.resource.data.layouts.size() < 1 || isLayout(request.resource.data.layouts[0]))
+        && (request.resource.data.layouts.size() < 2 || isLayout(request.resource.data.layouts[1]));
+    }
+    function isLayout(layout) {
+      return layout is map
+        && layout.keys().hasOnly(['name', 'color', 'boxes'])
+        && shortText(layout.name, 30)
+        && shortText(layout.color, 20)
+        && layout.boxes is list
+        && layout.boxes.size() <= 30
+        && layout.boxes.join(',').size() <= 600;
+    }
+
     match /albums/{albumId} {
       allow read: if true;
       allow write: if isOwner();

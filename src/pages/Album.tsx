@@ -10,6 +10,7 @@ import OnlyYou from '../components/OnlyYou.tsx'
 import { AlbumIcon } from '../components/AlbumIcon.tsx'
 import { PreviousNext, RelatedArtists } from '../components/AlbumExplorer.tsx'
 import Comments from '../components/Comments.tsx'
+import CrownRating from '../components/CrownRating.tsx'
 import ExplicitTitle from '../components/ExplicitTitle.tsx'
 import LoadingCD from '../components/LoadingCD.tsx'
 import Ratings from '../components/Ratings.tsx'
@@ -198,8 +199,17 @@ export default function Album() {
                   </li>
                 )}
                 {album.explicitness !== 'na' && <li>{lyrics[album.explicitness]}</li>}
+                {/* My rating. It has a pill of its own. */}
+                {album.myRating ? (
+                  <li className={styles.rating}>
+                    <CrownRating rating={album.myRating} />
+                  </li>
+                ) : (
+                  <li>Not rated yet</li>
+                )}
               </ul>
-              <Ratings key={album.id} albumId={album.id} brisRating={album.myRating} />
+              {/* Nobody else can see a private CD, so there is nothing for visitors to say. */}
+              {!album.isPrivate && <Ratings key={album.id} albumId={album.id} upc={album.upc} />}
               {isOwner && (
                 <p className={styles.edit}>
                   {album.needsInserts && <InsertsReminder />}
