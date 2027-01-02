@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth.ts'
-import { contactEmail } from '../contact.ts'
 import { db } from '../firebase.ts'
 import { addSuggestion, albumKey, maxReasonLength, suggestionProblem, type PickedAlbum, type Suggestion } from '../suggestions.ts'
 import { useUsername } from '../useUsername.ts'
@@ -93,7 +92,7 @@ export default function SuggestForm({ suggestions, ownedId, onSent }: Props) {
       />
       <form className={form.form} onSubmit={send} style={{ marginTop: 18 }}>
         <label>
-          Why should Bri hear it? (optional)
+          Why should Bri hear it or get it? (optional)
           <textarea rows={2} maxLength={maxReasonLength} value={reason} onChange={(event) => setReason(event.target.value)} />
         </label>
         {problem && <div role="alert">{problem}</div>}
@@ -106,10 +105,11 @@ export default function SuggestForm({ suggestions, ownedId, onSent }: Props) {
       </form>
       {!loading && !user && (
         <p style={{ margin: '14px 0 0', fontSize: 14 }}>
-          Don't want to sign in? Email your pick to{' '}
-          <a href={`mailto:${contactEmail}?subject=${encodeURIComponent('An album for Bri')}`} style={{ color: '#1a48b0', fontWeight: 600 }}>
-            {contactEmail}
-          </a>
+          Don't want to sign in?{' '}
+          <Link to="/contact?about=cd" style={{ color: '#1a48b0', fontWeight: 600 }}>
+            Send me your pick
+          </Link>{' '}
+          instead. It goes to my email, and not on this page.
         </p>
       )}
       <p role="status" style={{ margin: message ? '12px 0 0' : 0, fontWeight: 600 }}>

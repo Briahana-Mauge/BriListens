@@ -122,7 +122,7 @@ export default function MyCds() {
                         type="button"
                         className={buttons.link}
                         disabled={saving}
-                        aria-label={`I got ${album.title}!`}
+                        aria-label={`I got it! ${album.title}`}
                         onClick={() => change(album, 'own', `Nice! ${album.title} moved to "I own it".`)}
                       >
                         I got it!

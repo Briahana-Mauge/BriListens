@@ -1,3 +1,17 @@
+.whole {
+  display: grid;
+  gap: 16px;
+}
+
+/* The same size as the rest of the form, wherever it is. */
+.album {
+  font-size: 16px;
+}
+
+.album p {
+  margin-block: 0;
+}
+
 .fields {
   display: grid;
   gap: 14px;
