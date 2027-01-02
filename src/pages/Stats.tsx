@@ -8,15 +8,12 @@ import LoadingCD from '../components/LoadingCD.tsx'
 import MessageForm from '../components/MessageForm.tsx'
 import StatsBoard from '../components/StatsBoard.tsx'
 import { db } from '../firebase.ts'
+import { compareRatings, enoughRatings, type Comparison } from '../comparing.ts'
 import { getLayouts, saveLayouts } from '../layouts.ts'
-import { getVisitorRatings } from '../ratings.ts'
-import { biggestGaps, collectionStats, type Count, type Gap } from '../stats.ts'
+import { biggestGaps, collectionStats, type Count } from '../stats.ts'
 import type { BoxId, Saved } from '../statsLayout.ts'
 import styles from './Stats.module.css'
 import { usePageTitle } from '../usePageTitle.ts'
-
-// How many albums need both my rating and a visitor's before comparing says anything.
-const enoughRatings = 5
 
 const longDate = (date: Date, timeZone?: string) =>
   date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone })
@@ -94,9 +91,10 @@ export default function Stats() {
   const [albums, setAlbums] = useState<Album[] | null>(null)
   const [error, setError] = useState('')
   const [pick, setPick] = useState(0)
-  const [rated, setRated] = useState<Gap[] | null>(null)
+  // Whose ratings are beside mine depends on who is signed in.
+  const [comparison, setComparison] = useState<(Comparison & { uid?: string }) | null>(null)
 
-  const { user, loading } = useAuth()
+  const { user, loading, isOwner } = useAuth()
   const uid = user?.uid
   // Whose layouts they are, so one person's never show for the next.
   const [theirs, setTheirs] = useState<{ uid: string; saved: Saved | null } | null>(null)
@@ -128,26 +126,35 @@ export default function Stats() {
 
   useEffect(() => {
     if (!db) return
-    const store = db
-    listAlbums(store)
-      .then(async (found) => {
+    listAlbums(db)
+      .then((found) => {
         setAlbums(found)
         setPick(Math.floor(Math.random() * found.length))
-        // Only the ones I rated, because there is nothing to compare the rest to.
-        const mine = found.filter(({ myRating }) => myRating)
-        const visitors = await Promise.all(mine.map(({ id }) => getVisitorRatings(store, id)))
-        setRated(
-          mine.flatMap((album, index) => {
-            const { average } = visitors[index]
-            return average === null ? [] : { album, bri: album.myRating!, visitors: Math.round(average * 10) / 10 }
-          }),
-        )
       })
       .catch((caught) => {
         console.error(caught)
         setError('Some of the numbers did not load. Reload to try again.')
       })
   }, [])
+
+  // I rate in Admin, so for me it is always the visitor average.
+  const comparing = isOwner ? undefined : uid
+  useEffect(() => {
+    if (!db || loading || !albums) return
+    let isCurrent = true
+    compareRatings(db, albums, comparing).then(
+      (found) => {
+        if (isCurrent) setComparison({ ...found, uid: comparing })
+      },
+      (caught) => {
+        console.error(caught)
+        setError('Some of the numbers did not load. Reload to try again.')
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [albums, loading, comparing])
 
   const stats = useMemo(() => (albums?.length ? collectionStats(albums) : null), [albums])
   const picked = albums?.[pick]
@@ -159,7 +166,12 @@ export default function Stats() {
   }
 
   const mostDecade = stats ? Math.max(...stats.decades.map(({ count }) => count)) : 1
-  const gaps = rated && rated.length >= enoughRatings ? biggestGaps(rated) : []
+  const compared = comparison?.uid === comparing ? comparison : null
+  const isEnough = compared !== null && compared.rated.length >= enoughRatings
+  const gaps = isEnough ? biggestGaps(compared.rated) : []
+  const isPersonal = Boolean(compared?.isPersonal)
+  // How many more until they see their own.
+  const toGo = compared?.own === undefined || isPersonal ? 0 : enoughRatings - compared.own
 
   // Waits for sign-in and their layout too, so the page doesn't rearrange itself in front of them.
   const isReady = albums && !loading && (!user || saved || layoutFailed)
@@ -255,26 +267,36 @@ export default function Stats() {
             </section>),
     disagree: (<section className={styles.card}>
                 <h2>Where we disagree</h2>
-                <p className={styles.small}>The biggest gaps between my ratings and yours</p>
-                {!rated && <p className={styles.verdict}>Comparing ratings...</p>}
-                {rated && rated.length < enoughRatings && (
-                  <p className={styles.verdict}>Not enough ratings yet. Rate a few albums and see if we match!</p>
+                <p className={styles.small}>
+                  {isPersonal ? 'The biggest gaps between my ratings and yours' : 'The biggest gaps between my ratings and the visitor average'}
+                </p>
+                {!compared && <p className={styles.verdict}>Comparing ratings...</p>}
+                {/* Signed in, they get the countdown below instead. */}
+                {compared && !isEnough && toGo === 0 && (
+                  <p className={styles.verdict}>Not enough ratings yet. Rate a few albums to help fill this in!</p>
                 )}
-                {rated && rated.length >= enoughRatings && gaps.length === 0 && <p className={styles.verdict}>We agree on everything so far!</p>}
+                {isEnough && gaps.length === 0 && (
+                  <p className={styles.verdict}>{isPersonal ? 'You and I agree on everything so far!' : 'Visitors and I agree on everything so far!'}</p>
+                )}
                 {gaps.length > 0 && (
                   <ul className={styles.gaps}>
-                    {gaps.map(({ album, bri, visitors }) => (
+                    {gaps.map(({ album, bri, theirs }) => (
                       <li key={album.id}>
                         <Link to={`/album/${album.id}`}>{album.title}</Link>
                         <span>
                           Me: <b>{bri}</b>
                         </span>
                         <span>
-                          You: <b>{visitors}</b>
+                          {isPersonal ? 'You' : 'Visitors'}: <b>{theirs}</b>
                         </span>
                       </li>
                     ))}
                   </ul>
+                )}
+                {toGo > 0 && (
+                  <p className={isEnough ? `${styles.small} ${styles.toGo}` : styles.verdict}>
+                    Rate {toGo} {compared?.own ? 'more ' : ''}of the albums I've rated to see how your ratings compare to mine.
+                  </p>
                 )}
               </section>),
     random: (<section className={styles.card}>

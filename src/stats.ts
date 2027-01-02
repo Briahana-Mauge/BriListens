@@ -53,14 +53,15 @@ export function collectionStats(albums: Album[]) {
   }
 }
 
+// My rating beside someone else's: the visitor average, or one person's own.
 export interface Gap {
   album: Album
   bri: number
-  visitors: number
+  theirs: number
 }
 
-// The albums visitors and I rate most differently, biggest difference first.
+// The albums we rate most differently, biggest difference first.
 export function biggestGaps(rated: Gap[], most = 5): Gap[] {
-  const size = ({ bri, visitors }: Gap) => Math.abs(bri - visitors)
+  const size = ({ bri, theirs }: Gap) => Math.abs(bri - theirs)
   return rated.filter((gap) => size(gap) > 0).sort((a, b) => size(b) - size(a)).slice(0, most)
 }

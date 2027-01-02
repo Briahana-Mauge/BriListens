@@ -221,6 +221,10 @@ a.row:hover,
   font-weight: 600;
 }
 
+.card .toGo {
+  margin-top: 14px;
+}
+
 /* A row of small covers, each one a link. */
 .covers {
   display: grid;

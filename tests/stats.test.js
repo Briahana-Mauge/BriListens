@@ -35,7 +35,7 @@ test('keeps everyone who is tied, unless the tie is very long', () => {
 })
 
 test('finds the biggest disagreements', () => {
-  const gaps = biggestGaps([{ album: 'same', bri: 4, visitors: 4 }, { album: 'small', bri: 4, visitors: 3.5 }, { album: 'big', bri: 1, visitors: 5 }])
+  const gaps = biggestGaps([{ album: 'same', bri: 4, theirs: 4 }, { album: 'small', bri: 4, theirs: 3.5 }, { album: 'big', bri: 1, theirs: 5 }])
   assert.deepEqual(gaps.map((gap) => gap.album), ['big', 'small'])
 })
 
