@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { addAlbum, deleteAlbum, genreNames, labelNames, listAlbums, updateAlbum, type Album, type AlbumInput } from '../albums.ts'
 import { compareNames, hasWords } from '../artists.ts'
 import InsertsReminder from './InsertsReminder.tsx'
+import ScratchedReminder from './ScratchedReminder.tsx'
 import OnlyYou from './OnlyYou.tsx'
 import AlbumForm from './AlbumForm.tsx'
 import styles from './Catalogue.module.css'
@@ -27,6 +28,7 @@ export default function Catalogue({ db, onCount }: Props) {
   const [deleting, setDeleting] = useState(false)
   const [search, setSearch] = useState('')
   const [onlyNeedsInserts, setOnlyNeedsInserts] = useState(false)
+  const [onlyScratched, setOnlyScratched] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -85,11 +87,13 @@ export default function Catalogue({ db, onCount }: Props) {
   }
 
   const needInserts = albums?.filter((album) => album.needsInserts).length ?? 0
+  const scratched = albums?.filter((album) => album.doesNotPlay).length ?? 0
   const found = albums?.filter(
     (album) =>
       hasWords(`${album.title} ${album.artist} ${album.ownNote ?? ''}`, search) &&
       // Shows everything again once the last one is fixed.
-      (!onlyNeedsInserts || needInserts === 0 || album.needsInserts),
+      (!onlyNeedsInserts || needInserts === 0 || album.needsInserts) &&
+      (!onlyScratched || scratched === 0 || album.doesNotPlay),
   )
 
   return (
@@ -164,6 +168,12 @@ export default function Catalogue({ db, onCount }: Props) {
               Show only CDs that need artwork and liner notes ({needInserts})
             </label>
           )}
+          {scratched > 0 && (
+            <label className={styles.only}>
+              <input type="checkbox" checked={onlyScratched} onChange={(event) => setOnlyScratched(event.target.checked)} />
+              Show only CDs that don't play ({scratched})
+            </label>
+          )}
           {albums && albums.length > 0 && found?.length === 0 && <p>No CDs match that search.</p>}
           <ul className={styles.list}>
             {found?.map((album) => (
@@ -188,7 +198,7 @@ export default function Catalogue({ db, onCount }: Props) {
                       {album.artist}, {album.year}
                     </small>
                     {album.ownNote && <small className={styles.ownNote}>{album.ownNote}</small>}
-                    {album.isPrivate && <OnlyYou />} {album.needsInserts && <InsertsReminder />}
+                    {album.isPrivate && <OnlyYou />} {album.needsInserts && <InsertsReminder />} {album.doesNotPlay && <ScratchedReminder />}
                   </span>
                 </button>
               </li>

@@ -6,6 +6,7 @@ import { getSongs, getTracks } from '../apple.ts'
 import { useAuth } from '../auth.ts'
 import buttons from '../components/Button.module.css'
 import InsertsReminder from '../components/InsertsReminder.tsx'
+import ScratchedReminder from '../components/ScratchedReminder.tsx'
 import OnlyYou from '../components/OnlyYou.tsx'
 import { AlbumIcon } from '../components/AlbumIcon.tsx'
 import { PreviousNext, RelatedArtists } from '../components/AlbumExplorer.tsx'
@@ -81,7 +82,7 @@ export default function Album() {
   // The collection is already here when someone flips from CD to CD, so the next one shows at once.
   const album = loaded?.id === id ? loaded : (collection.find((one) => one.id === id) ?? loaded)
   // These come with the collection, and only when I am the one signed in.
-  const ownNote = isOwner ? collection.find((one) => one.id === id)?.ownNote : undefined
+  const { ownNote, doesNotPlay } = (isOwner && collection.find((one) => one.id === id)) || {}
   usePageTitle(album ? `${album.title} by ${album.artist}` : undefined)
 
   useEffect(() => {
@@ -124,6 +125,17 @@ export default function Album() {
   }, [id, collection])
 
   const hiddenTracks = album ? countHiddenTracks(album) : 0
+  // Right under the cover, or with the details on a CD that has none.
+  const edit = isOwner && album && (
+    <p className={styles.edit}>
+      <Link className={buttons.silver} to={`/admin?edit=${album.id}`}>
+        Edit this CD
+      </Link>
+      {album.needsInserts && <InsertsReminder />}
+      {doesNotPlay && <ScratchedReminder />}
+      {album.isPrivate && <OnlyYou />}
+    </p>
+  )
 
   return (
     <>
@@ -135,8 +147,11 @@ export default function Album() {
           <PreviousNext album={album} albums={collection} />
           <div className={album.artworkUrl ? styles.top : undefined}>
             {album.artworkUrl && (
-              <div className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
-                <img {...cover(album.artworkUrl, 600)} alt="" width={300} height={300} />
+              <div>
+                <div className={album.discCount ? `${styles.case} ${styles.double}` : styles.case}>
+                  <img {...cover(album.artworkUrl, 600)} alt="" width={300} height={300} />
+                </div>
+                {edit}
               </div>
             )}
             <div className={styles.details}>
@@ -210,15 +225,7 @@ export default function Album() {
               </ul>
               {/* Nobody else can see a private CD, so there is nothing for visitors to say. */}
               {!album.isPrivate && <Ratings key={album.id} albumId={album.id} upc={album.upc} />}
-              {isOwner && (
-                <p className={styles.edit}>
-                  {album.needsInserts && <InsertsReminder />}
-                  {album.isPrivate && <OnlyYou />}
-                  <Link className={buttons.silver} to={`/admin?edit=${album.id}`}>
-                    Edit this CD
-                  </Link>
-                </p>
-              )}
+              {!album.artworkUrl && edit}
               {ownNote && (
                 <p className={styles.ownNote}>
                   <b>Note to self:</b> {ownNote}

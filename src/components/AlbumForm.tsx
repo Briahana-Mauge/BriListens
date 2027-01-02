@@ -4,6 +4,7 @@ import type { AppleAlbum } from '../apple.ts'
 import { readExtraSong } from '../trackOrder.ts'
 import styles from './AlbumForm.module.css'
 import AppleSearch from './AppleSearch.tsx'
+import CrownPicker from './CrownPicker.tsx'
 import NamesInput from './NamesInput.tsx'
 import Panel from './Panel.tsx'
 import TrackPicker from './TrackPicker.tsx'
@@ -24,6 +25,7 @@ function toFields(album?: Album) {
     genre: album?.genre ?? '',
     artworkUrl: album?.artworkUrl ?? '',
     needsInserts: album?.needsInserts ?? false,
+    doesNotPlay: album?.doesNotPlay ?? false,
     isPrivate: album?.isPrivate ?? false,
     ownNote: album?.ownNote ?? '',
     myNotes: album?.myNotes ?? '',
@@ -50,6 +52,7 @@ function toFields(album?: Album) {
     isSoundtrack: album?.isSoundtrack ?? false,
     isHoliday: album?.isHoliday ?? false,
     isLive: album?.isLive ?? false,
+    isMixtape: album?.isMixtape ?? false,
     isOnlyAlbum: album?.isOnlyAlbum ?? false,
     isFinalAlbum: album?.isFinalAlbum ?? false,
   }
@@ -95,6 +98,8 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
     }))
   }
 
+  // Compilations and mixtapes don't count as one of the artist's studio albums.
+  const isStudio = !fields.isCompilation && !fields.isMixtape
   const extraTracks = fields.extraTracks.split('\n').map((name) => name.trim()).filter(Boolean)
 
   async function submit(event: FormEvent) {
@@ -136,10 +141,10 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
         upc: fields.upc.replace(/\D/g, '') || undefined,
         hiddenTrackIds: fields.hiddenTrackIds.length ? fields.hiddenTrackIds : undefined,
         discCount: Number(fields.discCount) > 1 ? Number(fields.discCount) : undefined,
-        albumNumber: fields.albumNumber && !fields.isCompilation ? Number(fields.albumNumber) : undefined,
+        albumNumber: fields.albumNumber && isStudio ? Number(fields.albumNumber) : undefined,
         // Only a debut can be someone's only album, so this goes if I change the number.
-        isOnlyAlbum: fields.isOnlyAlbum && fields.albumNumber === '1' && !fields.isCompilation,
-        isFinalAlbum: fields.isFinalAlbum && fields.albumNumber !== '1' && !fields.isCompilation,
+        isOnlyAlbum: fields.isOnlyAlbum && fields.albumNumber === '1' && isStudio,
+        isFinalAlbum: fields.isFinalAlbum && fields.albumNumber !== '1' && isStudio,
       })
     } catch (caught) {
       setError(`Could not save (${(caught as { code?: string }).code ?? 'unknown error'}).`)
@@ -156,7 +161,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
     </label>
   )
 
-  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'isOnlyAlbum' | 'isFinalAlbum' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts' | 'isPrivate'
+  type ToggleKey = 'isCompilation' | 'isSoundtrack' | 'isHoliday' | 'isLive' | 'isMixtape' | 'isOnlyAlbum' | 'isFinalAlbum' | 'hasDvd' | 'hasComputerExtras' | 'favorite' | 'favoriteCover' | 'needsInserts' | 'doesNotPlay' | 'isPrivate'
   const toggle = (key: ToggleKey, label: string) => (
     <label className={key.startsWith('favorite') ? `${styles.toggle} ${styles.favorite}` : styles.toggle}>
       <input type="checkbox" checked={fields[key]} onChange={(e) => set(key, e.target.checked)} />
@@ -222,8 +227,9 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
               {toggle('isSoundtrack', 'Soundtrack')}
               {toggle('isHoliday', 'Holiday')}
               {toggle('isLive', 'Live')}
+              {toggle('isMixtape', 'Mixtape')}
             </div>
-            {!fields.isCompilation && (
+            {isStudio && (
               <label className={styles.field}>
                 Which album is it for this artist?
                 <select value={fields.albumNumber} onChange={(e) => set('albumNumber', e.target.value)}>
@@ -237,10 +243,10 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
                 <small>Count only studio albums. Leave this as "Not set" for anything else.</small>
               </label>
             )}
-            {!fields.isCompilation && fields.albumNumber === '1' && (
+            {isStudio && fields.albumNumber === '1' && (
               <div className={styles.toggles}>{toggle('isOnlyAlbum', "This is the artist's only studio album")}</div>
             )}
-            {!fields.isCompilation && fields.albumNumber !== '1' && (
+            {isStudio && fields.albumNumber !== '1' && (
               <div className={styles.toggles}>{toggle('isFinalAlbum', "This is the artist's final studio album")}</div>
             )}
             <label className={styles.field}>
@@ -283,6 +289,7 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
               {toggle('hasComputerExtras', 'Has CD-ROM extras')}
             </div>
             <div className={styles.toggles}>{toggle('needsInserts', 'Needs artwork and liner notes (only you see this)')}</div>
+            <div className={styles.toggles}>{toggle('doesNotPlay', "CD doesn't play (only you see this)")}</div>
             <div className={styles.toggles}>{toggle('isPrivate', 'Only I can see this CD')}</div>
             <label className={`${styles.field} ${styles.wide}`}>
               Notes to myself
@@ -297,17 +304,18 @@ export default function AlbumForm({ album, knownLabels, knownGenres, onSave, onC
             <div className={styles.toggles}>{toggle('favorite', 'Favorite album')}
               {toggle('favoriteCover', 'Favorite cover art')}
             </div>
-            <label className={styles.field}>
+            <div className={styles.field}>
               My rating
-              <select value={fields.myRating} onChange={(e) => set('myRating', e.target.value)}>
-                <option value="">Not rated</option>
-                {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((crowns) => (
-                  <option key={crowns} value={crowns}>
-                    {crowns} {crowns === 1 ? 'crown' : 'crowns'}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <div className={styles.rating}>
+                <CrownPicker value={fields.myRating ? Number(fields.myRating) : null} onChange={(crowns) => set('myRating', String(crowns))} />
+                {fields.myRating && (
+                  <button type="button" onClick={() => set('myRating', '')}>
+                    Remove
+                  </button>
+                )}
+              </div>
+              <small>{fields.myRating ? `${fields.myRating} out of 5` : 'Not rated. Click a crown, or half of one.'}</small>
+            </div>
             <label className={`${styles.field} ${styles.wide}`}>
               My notes
               <textarea rows={4} value={fields.myNotes} onChange={(e) => set('myNotes', e.target.value)} />
