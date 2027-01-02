@@ -82,6 +82,7 @@ const pageNames: Record<string, string> = {
   '/suggest': 'Suggest',
   '/about': 'About',
   '/privacy': 'Privacy',
+  '/contact': 'Contact',
   '/account': 'Account',
   '/my-cds': 'My CDs',
 }

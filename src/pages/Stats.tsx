@@ -5,6 +5,7 @@ import { albumNumberName, listAlbums, type Album } from '../albums.ts'
 import { useAuth } from '../auth.ts'
 import buttons from '../components/Button.module.css'
 import LoadingCD from '../components/LoadingCD.tsx'
+import MessageForm from '../components/MessageForm.tsx'
 import StatsBoard from '../components/StatsBoard.tsx'
 import { db } from '../firebase.ts'
 import { getLayouts, saveLayouts } from '../layouts.ts'
@@ -321,6 +322,13 @@ export default function Stats() {
           isSignedIn={user !== null}
           onSave={save}
         />
+      )}
+      {isReady && stats && (
+        <section className={`${styles.card} ${styles.idea}`}>
+          <h2>What else would you like to see?</h2>
+          <p className={styles.small}>Have an idea for another stat? Send it to me!</p>
+          <MessageForm topics={['An idea for the Stats page']} label="Your idea" button="Send my idea" />
+        </section>
       )}
     </div>
   )

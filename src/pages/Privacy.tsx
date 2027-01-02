@@ -31,6 +31,12 @@ export default function Privacy() {
       </p>
       <p>If you customize the Stats page, your layouts are saved to your account. Other visitors can't see them.</p>
 
+      <h2>If you send me a message</h2>
+      <p>
+        A service called Formspree sends it to my email and keeps a copy for me. Your email address is optional, and I only
+        use it to answer you.
+      </p>
+
       <h2>What everyone can see</h2>
       <ul>
         <li>Your username</li>
@@ -51,6 +57,7 @@ export default function Privacy() {
           <a href="https://policies.google.com/technologies/partner-sites">Google Analytics</a> and its cookies.
         </li>
         <li>Netlify hosts the site.</li>
+        <li>Formspree delivers the messages people send me.</li>
         <li>Apple provides song previews and most album covers. A few covers come from Wikipedia and other sites.</li>
       </ul>
       <p>Like any website you visit, these companies can see basic details such as your IP address.</p>
@@ -68,8 +75,9 @@ export default function Privacy() {
       <h2>If you change your mind</h2>
       <p>
         You can change or delete anything you post, or delete everything at once on{' '}
-        <Link to="/account">your account page</Link>. After that, only two things stay with me: old backups of the site, until I
-        replace them, and a list of every album people suggest, without who suggested it.
+        <Link to="/account">your account page</Link>. After that, only three things stay with me: old backups of the site, until I
+        replace them, a list of every album people suggest, without who suggested it, and any messages you sent me. Email me
+        if you want those deleted too.
       </p>
 
       <h2>Questions?</h2>

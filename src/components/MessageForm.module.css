@@ -1,0 +1,39 @@
+.fields {
+  display: grid;
+  gap: 14px;
+}
+
+.fields select {
+  display: block;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 8px 14px;
+  color: #141a26;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  background: white;
+  border: 1px solid #8793a5;
+  border-radius: 12px;
+}
+
+.fields select:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+}
+
+.fields > div {
+  margin-top: 0;
+}
+
+.sent {
+  font-weight: 600;
+}
+
+/* Out of sight, for robots that fill in every box. */
+.fields .trap {
+  position: absolute;
+  left: -9999px;
+}

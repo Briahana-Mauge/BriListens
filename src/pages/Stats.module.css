@@ -52,6 +52,16 @@
   margin-top: 14px;
 }
 
+/* The box for ideas, under everything people can arrange. */
+.idea {
+  max-width: 640px;
+  margin-top: 32px;
+}
+
+.idea form {
+  margin-top: 14px;
+}
+
 /* Under the heading, with room before the album. */
 .card .subheading {
   margin: 2px 0 10px;

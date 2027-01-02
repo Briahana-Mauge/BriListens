@@ -13,6 +13,7 @@ import About from './pages/About.tsx'
 import Account from './pages/Account.tsx'
 import Album from './pages/Album.tsx'
 import Collection from './pages/Collection.tsx'
+import Contact from './pages/Contact.tsx'
 import Favorites from './pages/Favorites.tsx'
 import MyCds from './pages/MyCds.tsx'
 import NotFound from './pages/NotFound.tsx'
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/account" element={<Account />} />
           <Route path="/my-cds" element={<MyCds />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/suggest" element={<Suggest />} />
@@ -79,6 +81,7 @@ export default function App() {
       <footer>
         <MotionNote />
         <p className={styles.credit}>
+          <Link to="/contact">Contact</Link>
           <Link to="/privacy">Privacy</Link>
           <span>
             Built by <a href="https://bricoded.com">BriCoded</a>

@@ -9,4 +9,5 @@
 - [Stats](https://brilistens.bricoded.com/stats): the collection by decade, genre, artist, and label
 - [Suggest](https://brilistens.bricoded.com/suggest): albums visitors have suggested
 - [About](https://brilistens.bricoded.com/about): the story behind the site
+- [Contact](https://brilistens.bricoded.com/contact): send Bri a message
 - [Privacy](https://brilistens.bricoded.com/privacy): what the site saves
