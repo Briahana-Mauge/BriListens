@@ -10,7 +10,8 @@ const ownerUids = (import.meta.env.VITE_OWNER_UID ?? '')
   .map((uid) => uid.trim())
   .filter(Boolean)
 
-const isOwnerId = (user: User | null) => user !== null && ownerUids.includes(user.uid)
+export const isOwnerUid = (uid: string) => ownerUids.includes(uid)
+const isOwnerId = (user: User | null) => user !== null && isOwnerUid(user.uid)
 
 // Waits for sign-in to finish loading, so my private CDs come in the first time.
 checkOwnerWith(async () => {
@@ -56,6 +57,23 @@ export async function signOutUser() {
 // makes sure it is really them, and not someone else using their computer.
 export async function confirmWithGoogle() {
   if (auth?.currentUser) await reauthenticateWithPopup(auth.currentUser, new GoogleAuthProvider())
+}
+
+// Google lets the site read my visitor numbers for an hour. Kept only in memory, never saved.
+let analytics: { token: string; until: number } | null = null
+export const analyticsToken = () => (analytics && analytics.until > Date.now() ? analytics.token : null)
+
+export function forgetAnalytics() {
+  analytics = null
+}
+
+export async function connectAnalytics() {
+  if (!auth?.currentUser) return
+  const provider = new GoogleAuthProvider()
+  provider.addScope('https://www.googleapis.com/auth/analytics.readonly')
+  const result = await reauthenticateWithPopup(auth.currentUser, provider)
+  const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken
+  if (token) analytics = { token, until: Date.now() + 55 * 60_000 }
 }
 
 export async function deleteSignIn() {

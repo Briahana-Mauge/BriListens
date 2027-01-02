@@ -7,6 +7,7 @@ import BackupSetting from '../components/BackupSetting.tsx'
 import Catalogue from '../components/Catalogue.tsx'
 import FavoritesSetting from '../components/FavoritesSetting.tsx'
 import RelatedSetting from '../components/RelatedSetting.tsx'
+import VisitorNumbers from '../components/VisitorNumbers.tsx'
 import WaitingComments from '../components/WaitingComments.tsx'
 import bar from '../components/SilverBar.module.css'
 import { db } from '../firebase.ts'
@@ -18,6 +19,7 @@ const tabs = [
   { id: 'cds', label: 'CDs' },
   { id: 'comments', label: 'Comments' },
   { id: 'suggestions', label: 'Suggestions' },
+  { id: 'visitors', label: 'Visitors' },
   { id: 'settings', label: 'Settings' },
 ]
 
@@ -72,6 +74,7 @@ export default function Admin() {
         {tab === 'comments' && <WaitingComments db={db} />}
         {tab !== 'cds' && <h2 className={styles.hidden}>{tabs.find(({ id }) => id === tab)?.label}</h2>}
         {tab === 'suggestions' && <AdminSuggestions db={db} />}
+        {tab === 'visitors' && <VisitorNumbers db={db} />}
         {tab === 'settings' && (
           <>
             <FavoritesSetting db={db} />

@@ -227,6 +227,7 @@ export default function Album() {
               key={`songs-${album.id}`}
               collectionId={album.itunesCollectionId}
               explicitness={album.explicitness}
+              artist={album.artist}
               artworkUrl={album.artworkUrl}
               hiddenTrackIds={album.hiddenTrackIds}
               explicitTrackIds={album.explicitTrackIds}

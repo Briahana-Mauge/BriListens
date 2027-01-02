@@ -49,6 +49,8 @@ It runs entirely on free plans, with no server of its own.
 
 **Matching the CD in my hand.** Apple's track list often differs from my copy. I can hide songs, reorder them, fix explicit labels, split discs, and add what Apple doesn't have, down to the secret song hidden at the end of the last track.
 
+**Seeing who stops by.** A private dashboard shows me daily visitors, new usernames, where people came from, and the most visited pages, using Google Analytics.
+
 **A page that holds still.** Flipping between albums used to make everything jump around. Now the top of the page keeps a standard height, and the songs and covers on either side load early, so the next CD is ready before you click. Covers load only as people scroll to them, which took the first visit on a computer from about 6 MB to 1.4 MB.
 
 **Small on purpose.** The only libraries in the finished site are React, React Router, and Firebase. The charts, the carousel, and the music player are all built from scratch.

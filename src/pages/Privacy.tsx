@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
+import { asksHere, choose, useChoice } from '../analytics.ts'
+import buttons from '../components/Button.module.css'
 import { contactEmail } from '../contact.ts'
 import about from './About.module.css'
 import styles from './Privacy.module.css'
@@ -8,6 +10,7 @@ import { usePageTitle } from '../usePageTitle.ts'
 // Keep this true. Update it, and the date, whenever the site starts saving something new.
 export default function Privacy() {
   usePageTitle('Privacy')
+  const counted = useChoice() === 'yes'
   // The link here is at the bottom of other pages, so start this one at the top.
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -19,7 +22,7 @@ export default function Privacy() {
       <p>I made BriListens to share my CDs, not to collect your info. Here's everything the site keeps.</p>
 
       <h2>If you're just looking around</h2>
-      <p>You don't need an account. I don't use ads or tracking.</p>
+      <p>You don't need an account.</p>
 
       <h2>If you sign in</h2>
       <p>
@@ -39,11 +42,26 @@ export default function Privacy() {
 
       <h2>Who helps run the site</h2>
       <ul>
-        <li>Google handles sign-in and the database.</li>
+        {/* Google's terms require naming Google Analytics and its cookies. */}
+        <li>
+          Google handles sign-in, the database, and visitor stats, such as which pages people open, which songs they
+          play, and what they search for. The stats use{' '}
+          <a href="https://policies.google.com/technologies/partner-sites">Google Analytics</a> and its cookies.
+        </li>
         <li>Netlify hosts the site.</li>
         <li>Apple provides song previews and most album covers. A few covers come from Wikipedia and other sites.</li>
       </ul>
       <p>Like any website you visit, these companies can see basic details such as your IP address.</p>
+
+      {/* Only for people who were asked, so they can change their answer. */}
+      {asksHere && (
+        <p>
+          <span role="status">{counted ? 'You said I can count your visits.' : "Your visits aren't being counted."}</span>{' '}
+          <button type="button" className={buttons.link} onClick={() => choose(counted ? 'no' : 'yes')}>
+            {counted ? 'Stop counting me' : 'Count me'}
+          </button>
+        </p>
+      )}
 
       <h2>If you change your mind</h2>
       <p>

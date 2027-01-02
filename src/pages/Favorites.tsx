@@ -1,6 +1,7 @@
 import { cover } from '../cover.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { countThing } from '../analytics.ts'
 import { listAlbums, type Album } from '../albums.ts'
 import { compareNames } from '../artists.ts'
 import { useAuth } from '../auth.ts'
@@ -92,6 +93,12 @@ export default function Favorites() {
     setHeard(song ? [...heard, song.key] : [])
   }
 
+  // Only songs people pick, not the ones that play by themselves.
+  function pick(song?: FavoriteSong) {
+    if (song) countThing('song', `${song.title}, ${song.album.artist}`)
+    play(song)
+  }
+
   function show(next: FavoritesView) {
     setParams(next === first ? {} : { show: next }, { replace: true })
   }
@@ -113,7 +120,7 @@ export default function Favorites() {
   function playRandom() {
     // Leave out the current song, so every click plays something new.
     const choices = playable.filter((song) => song.key !== playingKey)
-    if (choices.length) play(choices[Math.floor(Math.random() * choices.length)])
+    if (choices.length) pick(choices[Math.floor(Math.random() * choices.length)])
   }
 
   if (!first) {
@@ -157,7 +164,7 @@ export default function Favorites() {
           src={playing?.preview?.previewUrl}
           cover="crown"
           // With nothing playing, "next" is the first song, or a random one when shuffling.
-          onPlay={() => play(nextSong())}
+          onPlay={() => pick(nextSong())}
           onEnded={() => play(auto ? nextSong() : undefined)}
           onShuffle={playRandom}
         >
@@ -220,7 +227,7 @@ export default function Favorites() {
                     type="button"
                     className={styles.play}
                     aria-label={`${isPlaying ? 'Stop' : 'Play'} ${censor(title)}`}
-                    onClick={() => play(isPlaying ? undefined : song)}
+                    onClick={() => pick(isPlaying ? undefined : song)}
                   >
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                       <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />

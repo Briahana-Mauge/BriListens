@@ -1,0 +1,191 @@
+.connect {
+  margin: 0 0 12px;
+}
+
+.small {
+  margin: -12px 0 0;
+  font-size: 14px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.tile {
+  margin: 0;
+  padding: 18px 20px;
+  font-size: 15px;
+  background: rgb(255 255 255 / 50%);
+  border-radius: 20px;
+  box-shadow: inset 0 1px #fff, 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+.tile strong {
+  display: block;
+  font-size: 42px;
+  line-height: 1.05;
+}
+
+.lengths {
+  margin: 20px 0;
+}
+
+/* A bar for each day. The words show when I point at one or tap it. */
+.plot {
+  position: relative;
+  display: flex;
+  height: 180px;
+  margin: 26px 0 0 44px;
+  border-bottom: 1px solid #8793a5;
+}
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid rgb(20 26 38 / 14%);
+}
+
+.line b {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -9px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 1px;
+}
+
+.day i {
+  width: 100%;
+  max-width: 24px;
+  background: #245ce2;
+  border-radius: 4px 4px 0 0;
+}
+
+.day:hover i {
+  background: #1747bd;
+}
+
+.day::after {
+  content: attr(data-words);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 1;
+  padding: 5px 10px;
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+  background: #141a26;
+  border-radius: 8px;
+  translate: -50%;
+  visibility: hidden;
+}
+
+/* Near the edges, so it stays on the page. */
+.day:nth-last-child(-n + 5)::after {
+  right: 0;
+  left: auto;
+  translate: none;
+}
+
+.day:hover::after {
+  visibility: visible;
+}
+
+.dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0 44px;
+  font-size: 13px;
+}
+
+.list {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.list summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.list summary:focus-visible {
+  outline: 3px solid #245ce2;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.list ul {
+  margin: 8px 0 0;
+  padding: 0;
+  columns: 160px;
+  list-style: none;
+}
+
+.heading {
+  margin: 28px 0 14px;
+  font-size: 20px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.rows {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  font-size: 15px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.rows i {
+  display: block;
+  height: 16px;
+  background: #245ce2;
+  border-radius: 0 4px 4px 0;
+}
+
+.rows b {
+  min-width: 34px;
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile strong {
+    font-size: 34px;
+  }
+
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rows li {
+    grid-template-columns: 116px minmax(0, 1fr) auto;
+  }
+}

@@ -1,9 +1,11 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import styles from './App.module.css'
+import { useCountVisits } from './analytics.ts'
 import { useAuth } from './auth.ts'
 import AccountControls from './components/AccountControls.tsx'
 import BackToTop from './components/BackToTop.tsx'
+import CountMe from './components/CountMe.tsx'
 import Logo from './components/Logo.tsx'
 import MotionNote from './components/MotionNote.tsx'
 import { useWaitingCounts } from './useWaitingCount.ts'
@@ -35,7 +37,8 @@ function useStartAtTop() {
 
 export default function App() {
   useStartAtTop()
-  const { isOwner } = useAuth()
+  const { loading, isOwner } = useAuth()
+  useCountVisits(loading, isOwner)
   const { comments, suggestions } = useWaitingCounts(isOwner)
   const waiting = comments + suggestions
 
@@ -82,6 +85,7 @@ export default function App() {
         <p className={styles.covers}>Album covers and previews provided courtesy of iTunes.</p>
       </footer>
       <BackToTop />
+      <CountMe />
     </>
   )
 }

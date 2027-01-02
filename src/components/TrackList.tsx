@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { countThing } from '../analytics.ts'
 import type { Explicitness } from '../albums.ts'
 import { getSongs, getTracks, savedSongs, savedTracks, type AppleTrack } from '../apple.ts'
 import { censor } from '../censor.ts'
@@ -14,6 +15,7 @@ interface Props {
     collectionId?: number
     // What my own copy is, which may differ from Apple's version.
     explicitness: Explicitness
+    artist: string
     artworkUrl: string
     // My corrections to Apple's list, made in Admin.
     hiddenTrackIds?: number[]
@@ -35,6 +37,7 @@ type Row = Pick<CdSong, 'key' | 'title' | 'track'> & Partial<Pick<CdSong, 'numbe
 export default function TrackList({
     collectionId,
     explicitness,
+    artist,
     artworkUrl,
     hiddenTrackIds,
     explicitTrackIds,
@@ -114,10 +117,15 @@ export default function TrackList({
     const hasSwearing = everySong.some(({ title, alsoInside = [] }) => [title, ...alsoInside].some((name) => censor(name) !== name))
     const shown = (title: string) => (showUncensored ? title : censor(title))
 
+    function pick(song: Row) {
+        countThing('song', `${song.title}, ${artist}`)
+        setPlayingKey(song.key)
+    }
+
     function playRandom() {
         // Leave out the current song, so every click plays something new.
         const choices = everySong.filter((song) => song.preview?.previewUrl && song.key !== playingKey)
-        if (choices.length) setPlayingKey(choices[Math.floor(Math.random() * choices.length)].key)
+        if (choices.length) pick(choices[Math.floor(Math.random() * choices.length)])
     }
 
     // Such as "Hidden track", "Special bonus track", or "Hidden bonus track". A special mention is not on the CD, so it is neither.
@@ -164,7 +172,7 @@ export default function TrackList({
                         type="button"
                         className={styles.play}
                         aria-label={`${isPlaying ? 'Stop' : 'Play'} ${shown(title)}`}
-                        onClick={() => setPlayingKey(isPlaying ? null : key)}
+                        onClick={() => (isPlaying ? setPlayingKey(null) : pick(song))}
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                             <path d={isPlaying ? 'M5 5h14v14H5z' : 'M7 4l14 8-14 8z'} />
